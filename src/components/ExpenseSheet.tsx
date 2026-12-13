@@ -35,7 +35,7 @@ const METHOD_ICON: Record<PaymentMethod, ReactNode> = {
 /** Compact "label + current value" button that opens an inline picker below it. */
 function SelectButton({ label, value, icon, active, onClick }: { label: string; value: string; icon: ReactNode; active: boolean; onClick: () => void }) {
   return (
-    <button onClick={onClick} className={`flex min-w-0 items-center gap-2.5 rounded-2xl border px-2.5 py-2 text-start ${active ? 'border-aurora/60 bg-aurora/10' : 'border-line bg-surface-2'}`}>
+    <button onClick={onClick} className={`flex w-full min-w-0 items-center gap-2.5 rounded-2xl border px-2.5 py-2 text-start ${active ? 'border-aurora/60 bg-aurora/10' : 'border-line bg-surface-2'}`}>
       {icon}
       <span className="min-w-0 flex-1">
         <span className="block text-[10px] font-semibold uppercase tracking-wide text-muted">{label}</span>
