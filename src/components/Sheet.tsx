@@ -2,12 +2,16 @@
 
 import { AnimatePresence, motion, useDragControls, type PanInfo } from 'framer-motion'
 import { X } from 'lucide-react'
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 
 export function Sheet({
   open, onClose, title, children, footer, tall, bare,
 }: { open: boolean; onClose: () => void; title?: ReactNode; children: ReactNode; footer?: ReactNode; tall?: boolean; bare?: boolean }) {
   const drag = useDragControls()
+  // Rendered into <body> so parents with overflow, filters or masks (e.g. the header) can't trap or clip the sheet.
+  const [portalTarget, setPortalTarget] = useState<HTMLElement | null>(null)
+  useEffect(() => setPortalTarget(document.body), [])
   useEffect(() => {
     if (!open) return
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
@@ -24,7 +28,8 @@ export function Sheet({
     if (info.offset.y > 120 || info.velocity.y > 600) onClose()
   }
 
-  return (
+  if (!portalTarget) return null
+  return createPortal(
     <AnimatePresence>
       {open && (
         <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center" role="dialog" aria-modal>
@@ -60,6 +65,7 @@ export function Sheet({
           </motion.div>
         </div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    portalTarget,
   )
 }
