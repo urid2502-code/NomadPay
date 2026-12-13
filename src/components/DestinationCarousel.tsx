@@ -19,7 +19,7 @@ export function flagBackground(d: Destination, angle = 145) {
   return [
     `radial-gradient(120% 95% at 100% 100%, color-mix(in srgb, ${b} 42%, transparent) 0%, transparent 58%)`,
     `radial-gradient(90% 70% at 0% 0%, color-mix(in srgb, ${a} 35%, transparent) 0%, transparent 70%)`,
-    `linear-gradient(${angle}deg, color-mix(in srgb, ${a} 58%, #031716) 0%, color-mix(in srgb, ${a} 28%, #031716) 100%)`,
+    `linear-gradient(${angle}deg, color-mix(in srgb, ${a} 58%, #0a0a0b) 0%, color-mix(in srgb, ${a} 28%, #0a0a0b) 100%)`,
   ].join(', ')
 }
 

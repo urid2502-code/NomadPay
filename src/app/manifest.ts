@@ -1,19 +1,19 @@
-import type { MetadataRoute } from 'next'
+﻿import type { MetadataRoute } from 'next'
 import { asset } from '@/lib/config'
 
 export const dynamic = 'force-static'
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'NomadPay — Travel Budget & Expenses',
+    name: 'NomadPay ג€” Travel Budget & Expenses',
     short_name: 'NomadPay',
     description: 'Offline-first travel budget with Apple Pay automation, multi-currency and splits.',
     start_url: asset('/'),
     scope: asset('/'),
     display: 'standalone',
     orientation: 'portrait',
-    background_color: '#07090E',
-    theme_color: '#07090E',
+    background_color: '#121214',
+    theme_color: '#121214',
     categories: ['finance', 'travel'],
     icons: [
       { src: asset('/icons/icon-192.png'), sizes: '192x192', type: 'image/png', purpose: 'any' },
