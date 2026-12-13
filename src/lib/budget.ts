@@ -129,13 +129,20 @@ export function summarize(trip: Trip, destinations: Destination[], expenses: Exp
   const todaySpent = phase === 'active' ? daily.get(today) ?? 0 : 0
 
   const dailyTarget = dest ? destinationDailyTarget(dest) : budget / totalDays
-  const avgDaily = elapsedDays > 0 ? spentToDate / elapsedDays : 0
+  // Before departure, average the planned spending over the trip days it already covers (start → last logged day).
+  let lastDay = ''
+  for (const date of daily.keys()) if (date > lastDay) lastDay = date
+  const plannedDays = phase === 'upcoming' && lastDay >= startDate ? diffDays(startDate, lastDay < endDate ? lastDay : endDate) + 1 : 0
+  const avgDays = phase === 'upcoming' ? plannedDays : elapsedDays
+  const avgDaily = avgDays > 0 ? (phase === 'upcoming' ? spent : spentToDate) / avgDays : 0
   const beforeToday = spent - todaySpent
   const todayAllowance = daysLeft > 0 ? Math.max(0, (budget - beforeToday) / daysLeft) : 0
   const todayLeft = todayAllowance - todaySpent
   const pace = dailyTarget > 0 ? avgDaily / dailyTarget : 0
   const runwayDays = avgDaily > 0 ? Math.max(0, remaining) / avgDaily : Infinity
-  const projected = phase === 'finished' ? spent : spent + avgDaily * Math.max(0, daysLeft - (todaySpent > 0 ? 1 : 0))
+  const projected = phase === 'finished' ? spent
+    : phase === 'upcoming' ? spent + avgDaily * Math.max(0, totalDays - plannedDays)
+    : spent + avgDaily * Math.max(0, daysLeft - (todaySpent > 0 ? 1 : 0))
 
   return {
     label: dest ? dest.name : trip.name,

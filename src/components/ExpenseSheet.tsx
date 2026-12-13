@@ -14,7 +14,7 @@ import { CURRENCIES, currencyInfo, formatMoney, roundMoney } from '@/lib/currenc
 import { diffDays, formatDay, relativeDayLabel, todayISO } from '@/lib/dates'
 import { uid } from '@/lib/ids'
 import type { CategoryId, Expense, ExpenseSplit, PaymentMethod, SplitMode } from '@/lib/types'
-import { Glyph } from './CategoryIcon'
+import { CategoryTile } from './CategoryIcon'
 import { ApplePayBadge } from './ExpenseRow'
 import { Flag } from './Flag'
 import { applyKey, Keypad } from './Keypad'
@@ -269,7 +269,7 @@ function ExpenseForm() {
             <SelectButton
               active={picker === 'category'} onClick={() => setPicker((p) => (p === 'category' ? null : 'category'))}
               label={t('Category')} value={cats.meta(category).label}
-              icon={<span className="grid size-8 place-items-center rounded-lg" style={{ background: `${cats.meta(category).color}26`, color: cats.meta(category).color }}><Glyph glyph={cats.meta(category).glyph} className="size-4" /></span>}
+              icon={<CategoryTile color={cats.meta(category).color} glyph={cats.meta(category).glyph} className="size-8 rounded-lg" glyphClass="size-4" />}
             />
           </div>
           <SelectButton
@@ -315,7 +315,7 @@ function ExpenseForm() {
                       className={`flex flex-col items-center gap-1 rounded-2xl px-1 py-2.5 ${on ? 'ring-2' : 'bg-surface-2 active:bg-surface-3'}`}
                       style={on ? { background: `${c.color}22`, ['--tw-ring-color' as string]: c.color } : undefined}
                     >
-                      <span className="grid size-9 place-items-center rounded-xl" style={{ background: `${c.color}26`, color: c.color }}><Glyph glyph={c.glyph} className="size-[18px]" /></span>
+                      <CategoryTile color={c.color} glyph={c.glyph} className="size-9 rounded-xl" glyphClass="size-[18px]" />
                       <span className="line-clamp-2 text-center text-[11px] font-semibold leading-tight">{c.label}</span>
                     </button>
                   )

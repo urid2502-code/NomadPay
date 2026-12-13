@@ -9,19 +9,34 @@ export interface CategoryMeta {
 }
 
 export const CATEGORIES: CategoryMeta[] = [
-  { id: 'accommodation', label: 'Accommodation', color: '#9B8CFF', glyph: 'accommodation' },
-  { id: 'food', label: 'Food & Drink', color: '#FFA94D', glyph: 'food' },
-  { id: 'transport', label: 'Transport', color: '#19D3C5', glyph: 'transport' },
-  { id: 'flights', label: 'Flights', color: '#5CB8FF', glyph: 'flights' },
-  { id: 'activities', label: 'Activities & Treks', color: '#4ADE80', glyph: 'activities' },
-  { id: 'shopping', label: 'Shopping & Gear', color: '#FF7AB8', glyph: 'shopping' },
-  { id: 'connectivity', label: 'SIM & Tech', color: '#3D9BFF', glyph: 'connectivity' },
-  { id: 'health', label: 'Health & Visas', color: '#FF6B6B', glyph: 'health' },
-  { id: 'nightlife', label: 'Nightlife', color: '#C77DFF', glyph: 'nightlife' },
-  { id: 'coffee', label: 'Coffee', color: '#D9A066', glyph: 'coffee' },
-  { id: 'services', label: 'Services', color: '#8FA8B8', glyph: 'services' },
-  { id: 'other', label: 'Misc', color: '#A7B8C2', glyph: 'other' },
+  { id: 'accommodation', label: 'Accommodation', color: '#7C5CFF', glyph: 'accommodation' },
+  { id: 'food', label: 'Food & Drink', color: '#FF8A1F', glyph: 'food' },
+  { id: 'transport', label: 'Transport', color: '#0A84FF', glyph: 'transport' },
+  { id: 'flights', label: 'Flights', color: '#38BDF8', glyph: 'flights' },
+  { id: 'activities', label: 'Activities & Treks', color: '#22C55E', glyph: 'activities' },
+  { id: 'shopping', label: 'Shopping & Gear', color: '#FF3B8D', glyph: 'shopping' },
+  { id: 'connectivity', label: 'SIM & Tech', color: '#14C8B4', glyph: 'connectivity' },
+  { id: 'health', label: 'Health & Visas', color: '#FF453A', glyph: 'health' },
+  { id: 'nightlife', label: 'Nightlife', color: '#C454F5', glyph: 'nightlife' },
+  { id: 'coffee', label: 'Coffee', color: '#B9773E', glyph: 'coffee' },
+  { id: 'services', label: 'Services', color: '#F7C531', glyph: 'services' },
+  { id: 'other', label: 'Misc', color: '#8E8E93', glyph: 'other' },
 ]
+
+/** Vivid swatches offered for custom categories. */
+export const CATEGORY_SWATCHES = ['#7C5CFF', '#FF8A1F', '#0A84FF', '#22C55E', '#FF3B8D', '#14C8B4', '#FF453A', '#C454F5', '#F7C531', '#38BDF8']
+
+/** Glossy filled tile for a category colour (light top edge → slightly deeper bottom). */
+export const tileBackground = (c: string) =>
+  `linear-gradient(150deg, color-mix(in srgb, ${c} 72%, white) 0%, ${c} 55%, color-mix(in srgb, ${c} 82%, black) 100%)`
+
+/** White glyphs on saturated tiles, dark ones on light colours like yellow. */
+export function glyphOn(c: string): string {
+  const n = parseInt(c.replace('#', '').slice(0, 6), 16)
+  if (Number.isNaN(n)) return '#fff'
+  const lum = (0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255
+  return lum > 0.68 ? '#1C1A12' : '#fff'
+}
 
 const byId = new Map<string, CategoryMeta>(CATEGORIES.map((c) => [c.id, c]))
 // categories renamed in v2 keep resolving for old backups

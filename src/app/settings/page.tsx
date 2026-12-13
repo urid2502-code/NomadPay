@@ -11,13 +11,11 @@ import { PageSkeleton } from '@/components/ExpenseRow'
 import { LogoMark, Wordmark } from '@/components/Logo'
 import { ShortcutGuideSheet } from '@/components/ShortcutGuide'
 import { Segmented, SectionTitle } from '@/components/ui'
-import { CATEGORIES } from '@/lib/categories'
+import { CATEGORIES, CATEGORY_SWATCHES as SWATCHES } from '@/lib/categories'
 import { useAppState, useT, type Lang, type Theme } from '@/lib/client/store'
 import { currencyInfo, CURRENCIES, FALLBACK_RATES, rateToHome } from '@/lib/currencies'
 import { uid } from '@/lib/ids'
 import type { BuiltinCategoryId } from '@/lib/types'
-
-const SWATCHES = ['#19D3C5', '#5CB8FF', '#4ADE80', '#FFA94D', '#FF7AB8', '#C77DFF', '#FF6B6B', '#8FA8B8']
 
 const GoogleIcon = () => (
   <svg viewBox="0 0 48 48" className="size-5" aria-hidden>

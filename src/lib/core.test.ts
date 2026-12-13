@@ -87,6 +87,15 @@ describe('budget', () => {
     expect(s.pace).toBe(1)
     expect(s.todayAllowance).toBeCloseTo((1000 - 150) / 9)
   })
+  it('averages planned spending over the covered trip days before departure', () => {
+    const s = summarize(trip, [thailand], [
+      exp({ homeAmount: 100, date: '2026-12-01' }),
+      exp({ homeAmount: 200, date: '2026-12-03' }),
+    ], 'th', '2026-11-20')
+    expect(s.phase).toBe('upcoming')
+    expect(s.avgDaily).toBe(100)
+    expect(s.projected).toBe(300 + 100 * 7)
+  })
   it('counts only your share of split expenses and reports per-day pace delta', () => {
     const s = summarize(trip, [thailand], [
       exp({ homeAmount: 300, date: '2026-12-01', split: { paidBy: 'b', mode: 'equal', shares: { a: 1, b: 1, c: 1 } } }),

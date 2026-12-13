@@ -21,7 +21,21 @@ import { formatDay, todayISO } from '@/lib/dates'
 
 const ExpenseMap = dynamic(() => import('@/components/ExpenseMap'), { ssr: false, loading: () => <Skeleton className="h-72 w-full" /> })
 
-const METHOD_COLORS: Record<string, string> = { apple_pay: '#8FA8B8', cash: '#19D3C5', card: '#5CB8FF', wise_revolut: '#C77DFF', transfer: '#F5B544' }
+const METHOD_COLORS: Record<string, string> = { apple_pay: '#7C5CFF', cash: '#22C55E', card: '#0A84FF', wise_revolut: '#FF3B8D', transfer: '#F7C531' }
+const TAG_COLORS = ['#0A84FF', '#FF3B8D', '#22C55E', '#FF8A1F', '#C454F5', '#14C8B4']
+const barFill = (c: string) => `linear-gradient(90deg, color-mix(in srgb, ${c} 65%, white), ${c})`
+
+/** Vertical gradient defs shared by the bar charts. */
+const GradientDefs = ({ items }: { items: [string, string, string][] }) => (
+  <defs>
+    {items.map(([id, top, bottom]) => (
+      <linearGradient key={id} id={id} x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stopColor={top} />
+        <stop offset="100%" stopColor={bottom} />
+      </linearGradient>
+    ))}
+  </defs>
+)
 
 function ChartTooltip({ active, payload, label, home }: { active?: boolean; payload?: { name?: string; value?: number; color?: string; fill?: string }[]; label?: string; home: string }) {
   if (!active || !payload?.length) return null
@@ -61,7 +75,7 @@ export function StatsView() {
   const topCats = useMemo(() => categoryBreakdown(live(expenses), false, me).slice(0, 5).map((c) => c.category), [expenses, me])
   const byDest = useMemo(() => destinations.map((d) => {
     const s = summarize(trip, destinations, expenses, d.id, today)
-    const row: Record<string, string | number> = { name: d.name, avg: Math.round(s.avgDaily), target: Math.round(s.dailyTarget), budget: Math.round(s.budget) }
+    const row: Record<string, string | number> = { id: d.id, color: d.gradient?.[0] ?? '#0A84FF', name: d.name, avg: Math.round(s.avgDaily), target: Math.round(s.dailyTarget), budget: Math.round(s.budget) }
     let other = 0
     for (const e of live(expenses)) {
       if (e.destinationId !== d.id || e.excludeFromBudget) continue
@@ -102,7 +116,7 @@ export function StatsView() {
           <div className="relative size-40 shrink-0" dir="ltr">
             <ResponsiveContainer>
               <PieChart>
-                <Pie data={breakdown} dataKey="value" nameKey="category" innerRadius="68%" outerRadius="100%" paddingAngle={2} stroke="none" cornerRadius={4} animationDuration={700}>
+                <Pie data={breakdown} dataKey="value" nameKey="category" innerRadius="66%" outerRadius="100%" paddingAngle={3} stroke="none" cornerRadius={6} animationDuration={700}>
                   {breakdown.map((c) => <Cell key={c.category} fill={cats.meta(c.category).color} />)}
                 </Pie>
               </PieChart>
@@ -132,7 +146,7 @@ export function StatsView() {
               <div className="min-w-0 flex-1">
                 <div className="flex justify-between text-sm"><span className="font-semibold">{cats.meta(c.category).label}</span><span className="num font-semibold">{formatMoney(c.value, home)}</span></div>
                 <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-surface-3">
-                  <motion.div className="h-full rounded-full" style={{ background: cats.meta(c.category).color }} initial={{ width: 0 }} animate={{ width: `${(c.value / Math.max(1, breakdown[0].value)) * 100}%` }} transition={{ delay: i * 0.05, type: 'spring', stiffness: 90, damping: 18 }} />
+                  <motion.div className="h-full rounded-full" style={{ background: barFill(cats.meta(c.category).color) }} initial={{ width: 0 }} animate={{ width: `${(c.value / Math.max(1, breakdown[0].value)) * 100}%` }} transition={{ delay: i * 0.05, type: 'spring', stiffness: 90, damping: 18 }} />
                 </div>
               </div>
             </div>
@@ -150,14 +164,15 @@ export function StatsView() {
           {daily.length ? (
             <ResponsiveContainer>
               <ComposedChart data={daily} margin={{ left: -4, right: 4, top: 4 }}>
+                <GradientDefs items={[['gSpent', '#38BDF8', '#0A84FF'], ['gOver', '#FF8A1F', '#FF453A']]} />
                 <CartesianGrid vertical={false} stroke="var(--line)" />
                 <XAxis dataKey="date" {...axis} tickFormatter={(d: string) => formatDay(d, { day: 'numeric' })} minTickGap={12} />
                 <YAxis {...axis} width={54} tickFormatter={(v: number) => formatMoney(v, home, { compact: true })} />
                 <Tooltip content={<ChartTooltip home={home} />} cursor={{ fill: 'var(--line)' }} />
                 <Bar dataKey="spent" name={t('Spent')} radius={[5, 5, 0, 0]} animationDuration={700}>
-                  {daily.map((d) => <Cell key={d.date} fill={d.spent > d.target ? '#F2706B' : '#19D3C5'} fillOpacity={d.date === today ? 1 : 0.75} />)}
+                  {daily.map((d) => <Cell key={d.date} fill={d.spent > d.target ? 'url(#gOver)' : 'url(#gSpent)'} fillOpacity={d.date === today ? 1 : 0.8} />)}
                 </Bar>
-                <Line dataKey="target" name={t('Target')} stroke="#FBBF24" strokeDasharray="5 4" dot={false} strokeWidth={2} type="stepAfter" />
+                <Line dataKey="target" name={t('Target')} stroke="#F7C531" strokeDasharray="5 4" dot={false} strokeWidth={2} type="stepAfter" />
               </ComposedChart>
             </ResponsiveContainer>
           ) : <div className="grid h-full place-items-center text-sm text-muted">{t('Starts {date}', { date: formatDay(summary.startDate) })}</div>}
@@ -181,7 +196,7 @@ export function StatsView() {
                 {topCats.map((c, i) => (
                   <Bar key={c} dataKey={c} stackId="s" name={cats.meta(c).label} fill={cats.meta(c).color} radius={i === topCats.length - 1 ? [0, 0, 0, 0] : undefined} animationDuration={800} />
                 ))}
-                <Bar dataKey="other_rest" stackId="s" name={t('Other')} fill="#7C8D96" radius={[6, 6, 0, 0]} />
+                <Bar dataKey="other_rest" stackId="s" name={t('Other')} fill="#636366" radius={[6, 6, 0, 0]} />
               </BarChart>
             ) : (
               <BarChart data={byDest} margin={{ left: -4, right: 4, top: 4 }} barGap={4}>
@@ -190,8 +205,10 @@ export function StatsView() {
                 <YAxis {...axis} width={54} tickFormatter={(v: number) => formatMoney(v, home, { compact: true })} />
                 <Tooltip content={<ChartTooltip home={home} />} cursor={{ fill: 'var(--line)' }} />
                 <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 11 }} />
-                <Bar dataKey="target" name={t('Target')} fill="#FBBF24" fillOpacity={0.45} radius={[6, 6, 0, 0]} />
-                <Bar dataKey="avg" name={t('Avg daily')} fill="#19D3C5" radius={[6, 6, 0, 0]} animationDuration={800} />
+                <Bar dataKey="target" name={t('Target')} fill="#F7C531" fillOpacity={0.35} radius={[6, 6, 0, 0]} />
+                <Bar dataKey="avg" name={t('Avg daily')} fill="#0A84FF" radius={[6, 6, 0, 0]} animationDuration={800}>
+                  {byDest.map((d) => <Cell key={d.id as string} fill={d.color as string} />)}
+                </Bar>
               </BarChart>
             )}
           </ResponsiveContainer>
@@ -230,8 +247,8 @@ export function StatsView() {
         <>
           <SectionTitle>{t('Top tags')}</SectionTitle>
           <div className="flex flex-wrap gap-2">
-            {tags.map(([x, v]) => (
-              <span key={x} className="num rounded-full bg-cyan/10 px-3 py-1.5 text-xs font-semibold text-cyan"><span dir="ltr">{x}</span> · {formatMoney(v, home)}</span>
+            {tags.map(([x, v], i) => (
+              <span key={x} className="num rounded-full px-3 py-1.5 text-xs font-semibold" style={{ background: `${TAG_COLORS[i % TAG_COLORS.length]}22`, color: TAG_COLORS[i % TAG_COLORS.length] }}><span dir="ltr">{x}</span> · {formatMoney(v, home)}</span>
             ))}
           </div>
         </>

@@ -1,6 +1,7 @@
 'use client'
 
 import { useCategories } from '@/lib/client/hooks'
+import { glyphOn, tileBackground } from '@/lib/categories'
 import type { BuiltinCategoryId, CategoryId } from '@/lib/types'
 
 export const GLYPHS: Record<BuiltinCategoryId, string[]> = {
@@ -36,9 +37,19 @@ export function CategoryIcon({ id, size = 'md' }: { id: CategoryId; size?: 'sm' 
   const m = meta(id)
   const box = size === 'sm' ? 'size-8 rounded-[10px]' : size === 'lg' ? 'size-12 rounded-2xl' : 'size-10 rounded-xl'
   const glyph = size === 'sm' ? 'size-4' : size === 'lg' ? 'size-6' : 'size-5'
+  return <CategoryTile color={m.color} glyph={m.glyph} className={box} glyphClass={glyph} />
+}
+
+/** Filled, glossy colour tile with the category glyph — used everywhere a category is shown. */
+export function CategoryTile({ color, glyph, className, glyphClass }: { color: string; glyph: BuiltinCategoryId; className: string; glyphClass: string }) {
   return (
-    <span className={`${box} grid shrink-0 place-items-center`} style={{ background: `${m.color}1f`, boxShadow: `inset 0 0 0 1px ${m.color}33`, color: m.color }}>
-      <Glyph glyph={m.glyph} className={glyph} />
+    <span
+      className={`${className} grid shrink-0 place-items-center`}
+      style={{ background: tileBackground(color), boxShadow: `inset 0 1px 0 rgba(255,255,255,0.28), 0 4px 12px -5px ${color}` }}
+    >
+      <svg viewBox="0 0 24 24" fill="none" stroke={glyphOn(color)} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className={glyphClass} aria-hidden>
+        {GLYPHS[glyph].map((d) => <path key={d} d={d} />)}
+      </svg>
     </span>
   )
 }
