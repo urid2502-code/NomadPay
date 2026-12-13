@@ -11,13 +11,14 @@ import { guessCategory, PAYMENT_METHODS } from '@/lib/categories'
 import { useCategories } from '@/lib/client/hooks'
 import { useApp, useT } from '@/lib/client/store'
 import { CURRENCIES, currencyInfo, formatMoney, roundMoney } from '@/lib/currencies'
-import { addDays, diffDays, relativeDayLabel, todayISO } from '@/lib/dates'
+import { diffDays, formatDay, relativeDayLabel, todayISO } from '@/lib/dates'
 import { uid } from '@/lib/ids'
 import type { CategoryId, Expense, ExpenseSplit, PaymentMethod, SplitMode } from '@/lib/types'
 import { Glyph } from './CategoryIcon'
 import { ApplePayBadge } from './ExpenseRow'
 import { Flag } from './Flag'
 import { applyKey, Keypad } from './Keypad'
+import { RangeCalendar } from './RangeCalendar'
 import { Sheet } from './Sheet'
 import { haptic, Pill, Segmented, Toggle } from './ui'
 
@@ -71,7 +72,8 @@ function ExpenseForm() {
   const destCurrency = (id: string | null) => destinations.find((d) => d.id === id)?.currency
 
   const [expr, setExpr] = useState(base?.amount ? String(base.amount) : '')
-  const [currency, setCurrency] = useState(base?.currency ?? destCurrency(initialDest) ?? home)
+  // New expenses default to the currency of the last one saved (then the destination's, then home).
+  const [currency, setCurrency] = useState(() => base?.currency ?? localStorage.getItem('np-last-currency') ?? destCurrency(initialDest) ?? home)
   const [currencyTouched, setCurrencyTouched] = useState(!!base?.currency)
   const [category, setCategory] = useState<CategoryId>(base?.category ?? 'food')
   const [categoryTouched, setCategoryTouched] = useState(!!base?.category)
@@ -96,6 +98,8 @@ function ExpenseForm() {
   })
   const [picker, setPicker] = useState<'category' | 'method' | 'currency' | null>(null)
   const [textFocus, setTextFocus] = useState(false)
+  const [keypadOpen, setKeypadOpen] = useState(true)
+  const [dateOpen, setDateOpen] = useState(false)
 
   useEffect(() => {
     if (destTouched) return
@@ -165,6 +169,7 @@ function ExpenseForm() {
       updatedAt: now,
     }
     localStorage.setItem('np-last-method', method)
+    localStorage.setItem('np-last-currency', currency)
     await saveExpense(e)
     closeSheet()
     showToast(`${existing ? t('Updated') : t('Saved')} · ${formatMoney(homeAmount, home)} ${cats.meta(category).label}`, 'success')
@@ -185,7 +190,7 @@ function ExpenseForm() {
 
   return (
     <>
-      <div className="flex items-center gap-2 px-5 pb-2">
+      <div className="flex items-center gap-2 px-5 pb-2" onPointerDownCapture={() => setKeypadOpen(false)}>
         <label className="relative inline-flex min-w-0 items-center gap-1.5 rounded-full bg-surface-2 px-3 py-1.5 text-[13px] font-semibold">
           <Flag d={dest ?? { flag: '🌍' }} size="xs" />
           <span className="truncate">{dest?.name ?? t('No destination')}</span>
@@ -203,11 +208,10 @@ function ExpenseForm() {
             <option value="">{t('No destination')}</option>
           </select>
         </label>
-        <label className="relative inline-flex items-center gap-1.5 rounded-full bg-surface-2 px-3 py-1.5 text-[13px] font-semibold">
-          <CalendarDays className="size-3.5 text-muted" />
-          <span className="num">{relativeDayLabel(date, today)}</span>
-          <input type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} className="absolute inset-0 opacity-0" aria-label={t('Date')} />
-        </label>
+        <button onClick={() => { setDateOpen((v) => !v); setPicker(null) }} className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-semibold ${dateOpen ? 'bg-aurora/15 text-aurora' : 'bg-surface-2'}`}>
+          {spreadDays > 1 ? <CalendarRange className="size-3.5" /> : <CalendarDays className="size-3.5 text-muted" />}
+          <span className="num">{spreadDays > 1 ? `${formatDay(date)} – ${formatDay(spreadUntil)}` : relativeDayLabel(date, today)}</span>
+        </button>
         <div className="ms-auto flex items-center gap-1.5">
           {existing && (
             <button onClick={remove} className="grid size-9 place-items-center rounded-full bg-coral/10 text-coral" aria-label={t('Delete')}>
@@ -220,15 +224,32 @@ function ExpenseForm() {
         </div>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-3">
+      <div
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-3"
+        // Tapping anything except the amount puts the keypad away; tapping the amount toggles it.
+        onPointerDownCapture={(e) => { if (!(e.target as HTMLElement).closest('[data-amount]')) setKeypadOpen(false) }}
+      >
+        <AnimatePresence initial={false}>
+          {dateOpen && (
+            <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.2 }} className="overflow-hidden">
+              <div className="pb-2 pt-1">
+                <RangeCalendar start={date} end={spreadUntil} onChange={(start, end) => { setDate(start); setSpreadUntil(end) }} />
+                <button onClick={() => setDateOpen(false)} className="mt-2 w-full rounded-xl bg-surface-2 py-2 text-sm font-bold text-aurora">{t('Done')}</button>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
         <div className="flex flex-col items-center pb-1 pt-2">
           <div className="flex items-baseline gap-2" dir="ltr">
             <button onClick={() => setPicker((p) => (p === 'currency' ? null : 'currency'))} className="rounded-xl bg-surface-2 px-2.5 py-1 text-base font-bold text-muted transition-colors hover:text-ink">
               {info.symbol} <span className="text-xs">{currency}</span>
             </button>
-            <motion.span key={display.length} initial={{ scale: 0.97 }} animate={{ scale: 1 }} className={`num font-display ${fontSize} font-extrabold tracking-tight`}>
-              {display}
-            </motion.span>
+            <button data-amount onClick={() => { setKeypadOpen((v) => !v); haptic(5) }} aria-label={t('Amount')} className={`rounded-2xl px-1.5 ${keypadOpen ? '' : 'bg-surface-2/60'}`}>
+              <motion.span key={display.length} initial={{ scale: 0.97 }} animate={{ scale: 1 }} className={`num font-display block ${fontSize} font-extrabold tracking-tight ${keypadOpen ? '' : 'text-muted'}`}>
+                {display}
+              </motion.span>
+            </button>
           </div>
           <div className="num mt-1 flex min-h-5 flex-wrap items-center justify-center gap-1.5 text-sm text-muted">
             {hasOperator(expr) && amount > 0 && <span className="font-semibold text-ink">= {formatMoney(amount, currency, { decimals: info.decimals ? 2 : 0 })}</span>}
@@ -331,30 +352,6 @@ function ExpenseForm() {
           />
         </div>
 
-        {/* Spread a multi-night stay or rental evenly over several days. */}
-        <div className="mt-3 flex items-center gap-2.5 rounded-2xl bg-surface-2 px-3 py-2.5 text-sm">
-          <CalendarRange className="size-4 shrink-0 text-muted" />
-          {spreadDays > 1 ? (
-            <>
-              <span className="min-w-0 flex-1">
-                <span className="block font-semibold">{t('{n} days', { n: spreadDays })} · {relativeDayLabel(date, today)} → {relativeDayLabel(spreadUntil, today)}</span>
-                {homeAmount > 0 && <span className="num block text-xs text-muted">{t('{amount}/day', { amount: formatMoney(homeAmount / spreadDays, home, { decimals: 0 }) })}</span>}
-              </span>
-              <label className="relative shrink-0 rounded-lg bg-surface px-2 py-1 text-xs font-semibold text-aurora">
-                {t('Change')}
-                <input type="date" min={addDays(date, 1)} value={spreadUntil} onChange={(e) => setSpreadUntil(e.target.value)} className="absolute inset-0 opacity-0" aria-label={t('Until')} />
-              </label>
-              <button onClick={() => setSpreadUntil('')} className="grid size-7 shrink-0 place-items-center rounded-full bg-surface text-muted" aria-label={t('Clear')}><X className="size-3.5" /></button>
-            </>
-          ) : (
-            <label className="relative flex flex-1 items-center justify-between font-semibold">
-              {t('Spread over several days')}
-              <span className="text-xs font-semibold text-aurora">{t('Choose end date')}</span>
-              <input type="date" min={addDays(date, 1)} value={spreadUntil || addDays(date, 1)} onChange={(e) => setSpreadUntil(e.target.value)} className="absolute inset-0 opacity-0" aria-label={t('Until')} />
-            </label>
-          )}
-        </div>
-
         {/* Splitting stays available for trips with companions; every other extra option was removed to keep this screen simple. */}
         {trip.people.length > 1 && (
           <div className="mt-3 rounded-2xl bg-surface-2 px-3">
@@ -406,7 +403,7 @@ function ExpenseForm() {
 
       <div className="safe-bottom border-t border-line bg-surface px-4 pt-3">
         <AnimatePresence initial={false}>
-          {!textFocus && (
+          {keypadOpen && !textFocus && (
             <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden" dir="ltr">
               <div className="pb-2.5"><Keypad onKey={(k) => setExpr((x) => applyKey(x, k))} /></div>
             </motion.div>
