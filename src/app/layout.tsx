@@ -1,11 +1,13 @@
 import type { Metadata, Viewport } from 'next'
-import { Heebo, Plus_Jakarta_Sans } from 'next/font/google'
+import { Heebo, Inter, Plus_Jakarta_Sans } from 'next/font/google'
 import { Providers } from '@/components/Providers'
 import { asset } from '@/lib/config'
 import './globals.css'
 
 const jakarta = Plus_Jakarta_Sans({ subsets: ['latin'], variable: '--font-jakarta', display: 'swap' })
 const heebo = Heebo({ subsets: ['hebrew', 'latin'], variable: '--font-heebo', display: 'swap' })
+// Amounts: Inter has crisp tabular digits and its own ₪ / € / ₫ glyphs (latin-ext), so symbol and digits match.
+const inter = Inter({ subsets: ['latin', 'latin-ext'], variable: '--font-inter', display: 'swap' })
 
 export const metadata: Metadata = {
   title: 'NomadPay · Travel Budget & Expenses',
@@ -35,7 +37,7 @@ const bootScript = `try{var d=document.documentElement;var t=localStorage.getIte
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" dir="ltr" className={`${jakarta.variable} ${heebo.variable}`} suppressHydrationWarning>
+    <html lang="en" dir="ltr" className={`${jakarta.variable} ${heebo.variable} ${inter.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: bootScript }} />
       </head>

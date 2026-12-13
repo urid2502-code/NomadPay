@@ -96,10 +96,12 @@ export default function HomePage() {
               {dest?.budgetInput && dest.budgetInput.currency !== home && (
                 <div className="num text-[11px] text-[#BFE3E5]/60">{t('Budget')} {formatMoney(dest.budgetInput.amount, dest.budgetInput.currency)}</div>
               )}
-              <div className="mt-2.5 inline-flex items-center gap-1.5 rounded-full bg-black/20 px-2.5 py-1 text-[11px] font-semibold" style={{ color: heroTone }}>
-                <span className="size-1.5 rounded-full" style={{ background: heroTone }} />
-                <span className="num">{pace.text}</span>
-              </div>
+              {pace.text && (
+                <div className="mt-2.5 inline-flex items-center gap-1.5 rounded-full bg-black/20 px-2.5 py-1 text-[11px] font-semibold" style={{ color: heroTone }}>
+                  <span className="size-1.5 rounded-full" style={{ background: heroTone }} />
+                  <span className="num">{pace.text}</span>
+                </div>
+              )}
             </div>
           </div>
           <div className="num relative mt-4 flex justify-between border-t border-white/10 pt-3 text-[11px] text-[#BFE3E5]/70">

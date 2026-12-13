@@ -9,7 +9,7 @@ import { addDays, spanDays, todayISO } from '@/lib/dates'
 import { COUNTRY_CURRENCY, countryCodeOf, flagEmojiFromCode, flagPalette } from '@/lib/flags'
 import { uid } from '@/lib/ids'
 import type { Destination } from '@/lib/types'
-import { CountryPicker } from './CountryPicker'
+import { CountryField } from './CountryField'
 import { Flag } from './Flag'
 import { Sheet } from './Sheet'
 import { Segmented } from './ui'
@@ -36,15 +36,14 @@ export function DestinationEditor({ value, onClose, onDelete, onSaved }: { value
   const set = <K extends keyof Destination>(k: K, v: Destination[K]) => setD((x) => ({ ...x, [k]: v }))
   const flagColors = flagPalette(countryCodeOf(d))
 
-  /** Picking a country sets its flag, fills an empty/auto name and suggests the local currency. */
+  /** Picking a country sets its name, flag, colours and suggests the local currency. */
   const pickCountry = (code: string) => {
     const names = new Intl.DisplayNames(['en'], { type: 'region' })
-    const prevAuto = d.countryCode ? names.of(d.countryCode) : ''
     setD((x) => ({
       ...x,
       countryCode: code,
       flag: code ? flagEmojiFromCode(code) : '🌏',
-      name: !x.name.trim() || x.name === prevAuto ? (code ? names.of(code) ?? x.name : x.name) : x.name,
+      name: code ? names.of(code) ?? x.name : x.name,
       currency: COUNTRY_CURRENCY[code] ?? x.currency,
       gradient: flagPalette(code) ?? x.gradient,
     }))
@@ -75,12 +74,7 @@ export function DestinationEditor({ value, onClose, onDelete, onSaved }: { value
         </div>
       }
     >
-      <div className="relative mb-2 flex items-center gap-3 overflow-hidden rounded-2xl border border-line bg-surface-2 p-3 ps-4">
-        <span className="absolute inset-y-0 start-0 w-1" style={{ background: `linear-gradient(180deg, ${d.gradient[0]}, ${d.gradient[1]})` }} />
-        <span className="grid size-14 shrink-0 place-items-center rounded-xl bg-surface"><Flag d={d} size="lg" /></span>
-        <input className="min-w-0 flex-1 bg-transparent text-2xl font-bold outline-none placeholder:text-faint" placeholder={t('Country / region')} value={d.name} dir="auto" onChange={(e) => set('name', e.target.value)} />
-      </div>
-      <CountryPicker value={countryCodeOf(d)} onChange={pickCountry} />
+      <CountryField d={d} onName={(v) => set('name', v)} onPick={pickCountry} />
       <div className="mb-1.5 flex flex-wrap items-center gap-2">
         {[...(flagColors ? [flagColors] : []), ...GRADIENTS].map((g, i) => {
           const selected = d.gradient.join() === g.join()
