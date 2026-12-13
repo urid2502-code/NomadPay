@@ -330,6 +330,22 @@ export const HE: Record<string, string> = {
   '{n} travellers': '{n} מטיילים',
   '{n}% of days': '{n}% מהימים',
   '{spent} of {budget}': '{spent} מתוך {budget}',
+  'Log Apple Pay automatically': 'רישום Apple Pay אוטומטי',
+  'Copy one link · one-minute setup': 'העתקת קישור אחד · הגדרה של דקה',
+  'Create the automation': 'יוצרים אוטומציה',
+  'Shortcuts → Automation → + → Transaction. Pick your cards, choose “Run Immediately” → Next → New Blank Automation.':
+    'קיצורים ← אוטומציה ← + ← עסקה. בוחרים את הכרטיסים, „הפעל מיד” ← הבא ← אוטומציה ריקה חדשה.',
+  'Search for the action and paste your link into it.': 'מחפשים את הפעולה „קבל תוכן של URL” ומדביקים בה את הקישור.',
+  'Send two values': 'שולחים שני ערכים',
+  'Tap the arrow on the action: Method POST, Request Body JSON, then add:': 'לוחצים על החץ בפעולה: Method POST, Request Body JSON, ומוסיפים:',
+  'Pay once with Apple Pay – the expense appears in NomadPay with the right trip, currency and category.':
+    'משלמים פעם אחת ב-Apple Pay – ההוצאה מופיעה ב-NomadPay עם הטיול, המטבע והקטגוריה הנכונים.',
+  'Tap your card – the expense logs itself': 'מצמידים את הכרטיס – ההוצאה נרשמת לבד',
+  'Apple only allows this through a Shortcuts automation, so it takes one minute to set up once.':
+    'אפל מאפשרת את זה רק דרך אוטומציה בקיצורים, ולכן צריך הגדרה חד־פעמית של דקה.',
+  'Link copied': 'הקישור הועתק',
+  'Copy my link': 'העתקת הקישור שלי',
+  'The link contains your personal key – keep it private.': 'הקישור כולל את המפתח האישי שלך – אל תשתפו אותו.',
   'No return date': 'בלי תאריך חזרה',
   'The trip keeps going until you set an end date': 'הטיול ממשיך עד שתגדירו תאריך סיום',
   '{n} days so far': '{n} ימים עד עכשיו',

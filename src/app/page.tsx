@@ -1,7 +1,7 @@
 'use client'
 
 import { motion } from 'framer-motion'
-import { ArrowRight, CalendarClock, TrendingUp, Users, Wallet } from 'lucide-react'
+import { ArrowRight, CalendarClock, Pencil, TrendingUp, Users, Wallet } from 'lucide-react'
 import Link from 'next/link'
 import { useEffect, useMemo } from 'react'
 import { AppHeader, ScopeSwitcher } from '@/components/AppHeader'
@@ -23,7 +23,7 @@ import { computeBalances, simplifyDebts } from '@/lib/split'
 const HERO_TONE = { good: '#2DF5E0', idle: '#9EE7F5', caution: '#FFC857', over: '#FF8A85' } as const
 
 export default function HomePage() {
-  const { ready, trip, destinations, expenses, settlements, scope, setScope, openSheet } = useAppState('ready', 'trip', 'destinations', 'expenses', 'settlements', 'scope', 'setScope', 'openSheet')
+  const { ready, trip, destinations, expenses, settlements, scope, setScope, openSheet, setScopeEdit } = useAppState('ready', 'trip', 'destinations', 'expenses', 'settlements', 'scope', 'setScope', 'openSheet', 'setScopeEdit')
   const t = useT()
   const paceLabel = usePaceLabel()
   const today = todayISO()
@@ -72,15 +72,18 @@ export default function HomePage() {
           key={scope}
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
+          whileTap={{ scale: 0.985 }}
           transition={{ type: 'spring', stiffness: 260, damping: 28 }}
-          className="relative overflow-hidden rounded-[26px] border border-[#2DF5E0]/15 p-5 text-[#E6F0F1] shadow-[0_18px_50px_-24px_rgba(25,211,197,0.55)]"
+          onClick={() => setScopeEdit(scope)}
+          role="button" aria-label={t('Edit')}
+          className="relative cursor-pointer overflow-hidden rounded-[26px] border border-[#2DF5E0]/15 p-5 text-[#E6F0F1] shadow-[0_18px_50px_-24px_rgba(25,211,197,0.55)]"
           style={{ background: dest ? flagBackground(dest) : 'linear-gradient(135deg, #0A7075 0%, #0C969C 42%, #2F7FD6 78%, #6B5BD6 100%)' }}
         >
           <div className="pointer-events-none absolute -end-20 -top-24 size-64 rounded-full bg-[#2DF5E0]/20 blur-3xl" />
           <div className="pointer-events-none absolute -bottom-24 -start-16 size-56 rounded-full bg-[#C77DFF]/30 blur-3xl" />
           <div className="relative flex items-center justify-between text-[12px] font-medium text-[#BFE3E5]/80">
             <span className="truncate">{dest ? <span className="inline-flex items-center gap-1.5"><Flag d={dest} size="sm" />{dest.name}</span> : t('Total trip')}</span>
-            <span className="num">{summary.phase === 'upcoming' ? t('Upcoming') : t('Day {n} of {total}', { n: summary.elapsedDays, total: summary.totalDays })}</span>
+            <span className="num inline-flex items-center gap-1.5">{summary.phase === 'upcoming' ? t('Upcoming') : t('Day {n} of {total}', { n: summary.elapsedDays, total: summary.totalDays })}<Pencil className="size-3 opacity-70" /></span>
           </div>
           <div className="relative mt-3 flex items-center gap-5">
             <RadialGauge progress={spentRatio} marker={summary.phase === 'active' ? elapsedRatio : undefined} color={heroTone} track="rgba(230,240,241,0.14)" size={124} stroke={10}>

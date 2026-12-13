@@ -128,8 +128,8 @@ export default function SettingsPage() {
         <button onClick={() => setGuide(true)} className="card flex w-full items-center gap-3 p-4 text-start">
           <span className="grid size-11 place-items-center rounded-2xl bg-aurora/10 text-aurora"><Smartphone className="size-5" /></span>
           <span className="flex-1">
-            <span className="block font-bold">{t('iOS Shortcut setup guide')}</span>
-            <span className="block text-xs text-muted">{t('Webhook URL, bearer token & 60-second walkthrough')}</span>
+            <span className="block font-bold">{t('Log Apple Pay automatically')}</span>
+            <span className="block text-xs text-muted">{t('Copy one link · one-minute setup')}</span>
           </span>
         </button>
 

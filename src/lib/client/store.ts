@@ -122,6 +122,9 @@ interface AppState {
   showToast: (message: string, tone?: Toast['tone'], action?: Toast['action']) => void
   openSheet: (opts?: Omit<SheetState, 'open'>) => void
   closeSheet: () => void
+  /** Trip or destination currently being edited from Home ('trip' or a destination id). */
+  scopeEdit: string | null
+  setScopeEdit: (id: string | null) => void
 }
 
 const EMPTY_TRIP: Trip = {
@@ -434,6 +437,10 @@ export const useApp = create<AppState>((set, get) => {
     sync: { user: null, hookToken: null, cursor: 0, pending: 0, status: 'idle', lastSyncAt: null },
     toast: null,
     sheet: { open: false },
+    scopeEdit: null,
+    setScopeEdit(id) {
+      set({ scopeEdit: id })
+    },
 
     init() {
       initPromise ??= initialize()

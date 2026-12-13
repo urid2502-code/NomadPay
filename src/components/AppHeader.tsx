@@ -1,9 +1,8 @@
 'use client'
 
 import { motion } from 'framer-motion'
-import { CloudOff, Globe2, LogIn, Pencil, Plus, RefreshCw } from 'lucide-react'
+import { Globe2, Pencil, Plus, UserRound } from 'lucide-react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
 import { useState, type ReactNode } from 'react'
 import { useAppState, useT } from '@/lib/client/store'
 import { DestinationEditor } from './DestinationEditor'
@@ -11,36 +10,37 @@ import { Flag } from './Flag'
 import { LogoMark, Wordmark } from './Logo'
 import { TripSheet } from './TripSheet'
 
-export function SyncBadge() {
-  const { sync, online, syncNow } = useAppState('sync', 'online', 'syncNow')
+/** Top-right account button: Google photo + first name (opens Settings). A dot shows sync problems. */
+export function ProfileButton() {
+  const { sync, online } = useAppState('sync', 'online')
   const t = useT()
-  const router = useRouter()
-  const signedOut = !sync.user
-  const label = !online ? t('Offline') : signedOut ? t('Sign in') : sync.status === 'syncing' ? t('Syncing') : sync.status === 'error' ? t('Sync error') : sync.pending ? t('{n} queued', { n: sync.pending }) : t('Synced')
-  const color = !online || sync.status === 'error' ? 'text-amber' : signedOut ? 'text-aurora' : 'text-muted'
+  const user = sync.user
+  const name = user ? (user.name?.split(' ')[0] || user.email.split('@')[0]) : t('Sign in')
+  const dot = !online ? 'bg-amber' : sync.status === 'error' ? 'bg-coral' : sync.status === 'syncing' || sync.pending ? 'bg-aurora animate-pulse' : null
   return (
-    <button
-      onClick={() => (signedOut || sync.status === 'error' ? router.push('/settings') : void syncNow())}
-      title={sync.error ?? (sync.lastSyncAt ? new Date(sync.lastSyncAt).toLocaleTimeString() : undefined)}
-      className={`inline-flex items-center gap-1 rounded-full bg-surface-2 px-2 py-1 text-[11px] font-semibold ${color}`}
-    >
-      {!online ? <CloudOff className="size-3" /> : signedOut ? <LogIn className="size-3" /> : <RefreshCw className={`size-3 ${sync.status === 'syncing' ? 'animate-spin' : ''}`} />}
-      <span className="num">{label}</span>
-    </button>
+    <Link href="/settings" className="inline-flex max-w-[45%] shrink-0 items-center gap-2 rounded-full bg-surface-2 py-1 pe-3 ps-1 text-[13px] font-semibold active:bg-surface-3" aria-label={t('Settings')}>
+      <span className="relative shrink-0">
+        {user?.avatar
+          ? <img src={user.avatar} alt="" referrerPolicy="no-referrer" className="size-7 rounded-full object-cover" />
+          : <span className="grid size-7 place-items-center rounded-full bg-aurora/15 text-aurora">{user ? name.slice(0, 1).toUpperCase() : <UserRound className="size-4" />}</span>}
+        {dot && <span className={`absolute -bottom-0.5 -end-0.5 size-2.5 rounded-full ring-2 ring-surface-2 ${dot}`} />}
+      </span>
+      <span className={`truncate ${user ? '' : 'text-aurora'}`} dir="auto">{name}</span>
+    </Link>
   )
 }
 
-/** Same header on every page: the NomadPay wordmark followed by the page name ("NomadPay - Feed"). */
+/** Same header on every page: the NomadPay wordmark, plus the account button. `page` names the screen for screen readers. */
 export function AppHeader({ page, children }: { page: string; children?: ReactNode }) {
   return (
     <header className="glass sticky top-0 z-30 border-b border-line pt-[env(safe-area-inset-top)]">
       <div className="mx-auto max-w-lg px-4 pb-2.5 pt-3">
         <div className="flex items-center gap-2">
           <Link href="/" aria-label="NomadPay"><LogoMark className="size-9" /></Link>
-          <h1 className="min-w-0 flex-1 truncate font-display text-[20px] font-extrabold leading-tight tracking-tight" dir="ltr">
-            <Wordmark /> <span className="text-muted">-</span> <span dir="auto">{page}</span>
+          <h1 className="min-w-0 flex-1 truncate font-display text-[20px] font-extrabold leading-tight tracking-tight" dir="ltr" aria-label={`NomadPay – ${page}`}>
+            <Wordmark />
           </h1>
-          <SyncBadge />
+          <ProfileButton />
         </div>
         {children}
       </div>
@@ -48,12 +48,11 @@ export function AppHeader({ page, children }: { page: string; children?: ReactNo
   )
 }
 
-/** Total trip ↔ destination switcher shared by Home and Stats. Tapping the active "Total trip" edits the trip. */
+/** Total trip ↔ destination switcher shared by Home and Stats. Tapping the active pill edits that trip / country. */
 export function ScopeSwitcher() {
-  const { scope, setScope, destinations, showToast } = useAppState('scope', 'setScope', 'destinations', 'showToast')
+  const { scope, setScope, destinations, showToast, scopeEdit, setScopeEdit, deleteDestination } = useAppState('scope', 'setScope', 'destinations', 'showToast', 'scopeEdit', 'setScopeEdit', 'deleteDestination')
   const t = useT()
   const [adding, setAdding] = useState(false)
-  const [editingTrip, setEditingTrip] = useState(false)
   // Newest leg first (latest start date), after "Total trip".
   const newestFirst = [...destinations].sort((a, b) => b.startDate.localeCompare(a.startDate) || b.endDate.localeCompare(a.endDate))
   const items = [{ id: 'trip', label: t('Total trip'), d: null }, ...newestFirst.map((d) => ({ id: d.id, label: d.name, d }))]
@@ -62,11 +61,11 @@ export function ScopeSwitcher() {
       {items.map((i) => {
         const active = scope === i.id
         return (
-          <button key={i.id} onClick={() => (active && !i.d ? setEditingTrip(true) : setScope(i.id))} className={`relative shrink-0 rounded-full px-3 py-1.5 text-[13px] font-semibold transition-colors ${active ? (i.d ? 'text-white' : 'text-on-accent') : 'text-muted hover:text-ink'}`}>
+          <button key={i.id} onClick={() => (active ? setScopeEdit(i.id) : setScope(i.id))} className={`relative shrink-0 rounded-full px-3 py-1.5 text-[13px] font-semibold transition-colors ${active ? (i.d ? 'text-white' : 'text-on-accent') : 'text-muted hover:text-ink'}`}>
             {active && <motion.span layoutId="scope-pill" className="neon-glow absolute inset-0 rounded-full bg-gradient-to-r from-neon to-aurora" style={i.d ? { background: `linear-gradient(90deg, ${i.d.gradient[0]}, ${i.d.gradient[1]})`, boxShadow: `0 6px 20px -8px ${i.d.gradient[0]}` } : undefined} transition={{ type: 'spring', stiffness: 500, damping: 38 }} />}
             <span className="relative inline-flex items-center gap-1.5">
               {i.d ? <Flag d={i.d} size="xs" /> : <Globe2 className="size-3.5" />}{i.label}
-              {active && !i.d && <Pencil className="size-3" aria-label={t('Edit')} />}
+              {active && <Pencil className="size-3" aria-label={t('Edit')} />}
             </span>
           </button>
         )
@@ -86,7 +85,13 @@ export function ScopeSwitcher() {
         onDelete={() => setAdding(false)}
         onSaved={(d) => { setAdding(false); setScope(d.id); showToast(t('{name} saved', { name: d.name }), 'success') }}
       />
-      <TripSheet open={editingTrip} onClose={() => setEditingTrip(false)} />
+      <TripSheet open={scopeEdit === 'trip'} onClose={() => setScopeEdit(null)} />
+      <DestinationEditor
+        key={`edit-${scopeEdit ?? 'none'}`}
+        value={destinations.find((d) => d.id === scopeEdit) ?? null}
+        onClose={() => setScopeEdit(null)}
+        onDelete={async (id) => { await deleteDestination(id); setScopeEdit(null); setScope('trip'); showToast(t('Destination removed'), 'info') }}
+      />
     </div>
   )
 }
