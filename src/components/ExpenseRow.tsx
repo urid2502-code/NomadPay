@@ -1,0 +1,137 @@
+'use client'
+
+import { animate, motion, useMotionValue, useTransform, type PanInfo } from 'framer-motion'
+import { CalendarRange, EyeOff, Pencil, Trash2, Users } from 'lucide-react'
+import { useRef } from 'react'
+import { useApp, useT } from '@/lib/client/store'
+import { formatMoney } from '@/lib/currencies'
+import { formatDay } from '@/lib/dates'
+import { isShared } from '@/lib/split'
+import type { Expense, HomeCurrency, PaymentMethod } from '@/lib/types'
+import { CategoryIcon } from './CategoryIcon'
+import { haptic } from './ui'
+
+export function ApplePayBadge({ small }: { small?: boolean }) {
+  return (
+    <span dir="ltr" className={`inline-flex items-center gap-0.5 rounded-md bg-ink font-semibold text-bg ${small ? 'px-1 py-px text-[9px]' : 'px-1.5 py-0.5 text-[10px]'}`}>
+      <svg viewBox="0 0 14 17" className={small ? 'size-2' : 'size-2.5'} fill="currentColor" aria-hidden>
+        <path d="M11.6 9c0-2 1.7-3 1.8-3.1-1-1.4-2.5-1.6-3-1.6-1.3-.1-2.5.8-3.1.8-.7 0-1.6-.8-2.7-.7C3.2 4.4 1.9 5.2 1.2 6.5c-1.5 2.6-.4 6.4 1 8.5.7 1 1.5 2.1 2.6 2.1s1.4-.7 2.7-.7 1.6.7 2.7.7 1.8-1 2.5-2.1c.8-1.2 1.1-2.3 1.1-2.4 0 0-2.2-.8-2.2-3.6ZM9.5 3c.6-.7 1-1.7.9-2.7-.8 0-1.9.6-2.5 1.3-.5.6-1 1.6-.9 2.6.9.1 1.9-.5 2.5-1.2Z" />
+      </svg>
+      Pay
+    </span>
+  )
+}
+
+const METHOD_DOT: Record<PaymentMethod, string> = {
+  apple_pay: 'bg-ink', card: 'bg-indigo', cash: 'bg-emerald', wise_revolut: 'bg-cyan', transfer: 'bg-gold',
+}
+
+const THRESHOLD = 88
+
+/**
+ * Expense list row. Tap to edit; with `swipe`, drag left to delete (with undo) or right to edit.
+ * Gestures are physical (left = delete) in both LTR and RTL.
+ */
+export function ExpenseRow({ e, home, onClick, showDate, swipe }: { e: Expense; home: HomeCurrency; onClick?: () => void; showDate?: boolean; swipe?: boolean }) {
+  const t = useT()
+  const x = useMotionValue(0)
+  // Set while a drag is in progress so the pointer-up that ends a swipe is not treated as a tap.
+  const dragged = useRef(false)
+  const editOpacity = useTransform(x, [0, THRESHOLD], [0, 1])
+  const deleteOpacity = useTransform(x, [-THRESHOLD, 0], [1, 0])
+  const foreign = e.currency !== home
+
+  const onDragEnd = async (_: unknown, info: PanInfo) => {
+    setTimeout(() => { dragged.current = false }, 50)
+    if (info.offset.x < -THRESHOLD) {
+      haptic(20)
+      await animate(x, -480, { duration: 0.18 })
+      const { deleteExpense, saveExpense, showToast } = useApp.getState()
+      await deleteExpense(e.id)
+      showToast(t('Deleted “{title}”', { title: e.title }), 'info', { label: t('Undo'), run: () => void saveExpense({ ...e, deleted: undefined }) })
+      return
+    }
+    if (info.offset.x > THRESHOLD) {
+      haptic(10)
+      onClick?.()
+    }
+    animate(x, 0, { type: 'spring', stiffness: 500, damping: 40 })
+  }
+
+  const row = (
+    <>
+      <CategoryIcon id={e.category} />
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-1.5">
+          <span className="truncate text-[15px] font-semibold" dir="auto">{e.title}</span>
+          {e.source === 'apple_pay' && <ApplePayBadge small />}
+        </div>
+        <div className="mt-0.5 flex items-center gap-1.5 text-xs text-muted">
+          <span className={`size-1.5 shrink-0 rounded-full ${METHOD_DOT[e.paymentMethod] ?? 'bg-muted'}`} />
+          <span className="num">{showDate ? formatDay(e.date) : e.time ?? formatDay(e.date)}</span>
+          {e.spreadUntil && <span className="inline-flex items-center gap-0.5"><CalendarRange className="size-3" />{t('Spread')}</span>}
+          {e.excludeFromBudget && <span className="inline-flex items-center gap-0.5"><EyeOff className="size-3" />{t('Excluded')}</span>}
+          {isShared(e) && <span className="inline-flex items-center gap-0.5"><Users className="size-3" />{t('Split')}</span>}
+          {e.tags.slice(0, 1).map((tag) => <span key={tag} dir="ltr" className="truncate text-cyan">{tag}</span>)}
+        </div>
+      </div>
+      <div className="text-end">
+        <div className={`num text-[15px] font-semibold ${e.excludeFromBudget ? 'text-muted' : ''}`}>{formatMoney(-e.homeAmount, home)}</div>
+        {foreign && <div className="num text-xs text-muted">{formatMoney(e.amount, e.currency)}</div>}
+      </div>
+    </>
+  )
+
+  if (!swipe) {
+    return (
+      <motion.button whileTap={{ scale: 0.985 }} onClick={onClick} className="flex w-full items-center gap-3 rounded-2xl px-2 py-2.5 text-start transition-colors hover:bg-surface-2">
+        {row}
+      </motion.button>
+    )
+  }
+
+  return (
+    <motion.div layout="position" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, height: 0 }} className="relative overflow-hidden rounded-2xl">
+      <div className="absolute inset-0 flex items-center justify-between" dir="ltr">
+        <motion.div style={{ opacity: editOpacity }} className="flex h-full items-center gap-1.5 bg-indigo/90 px-5 text-sm font-bold text-white"><Pencil className="size-4" />{t('Edit')}</motion.div>
+        <motion.div style={{ opacity: deleteOpacity }} className="flex h-full items-center gap-1.5 bg-coral/90 px-5 text-sm font-bold text-white">{t('Delete')}<Trash2 className="size-4" /></motion.div>
+      </div>
+      <motion.div
+        drag="x" dragDirectionLock dragConstraints={{ left: 0, right: 0 }} dragElastic={0.7} onDragEnd={onDragEnd}
+        onDragStart={() => { dragged.current = true }}
+        onTap={() => { if (!dragged.current) onClick?.() }} style={{ x }}
+        className="relative flex w-full cursor-pointer touch-pan-y items-center gap-3 rounded-2xl bg-surface px-2 py-2.5 text-start transition-colors hover:bg-surface-2"
+      >
+        {row}
+      </motion.div>
+    </motion.div>
+  )
+}
+
+export function Skeleton({ className = '' }: { className?: string }) {
+  return <div className={`skeleton ${className}`} />
+}
+
+export function PageSkeleton() {
+  return (
+    <div className="space-y-4 px-4 pt-4">
+      <Skeleton className="h-10 w-2/3" />
+      <Skeleton className="h-56 w-full rounded-3xl" />
+      <div className="grid grid-cols-3 gap-3">
+        <Skeleton className="h-20" />
+        <Skeleton className="h-20" />
+        <Skeleton className="h-20" />
+      </div>
+      {Array.from({ length: 5 }).map((_, i) => (
+        <div key={i} className="flex items-center gap-3">
+          <Skeleton className="size-10 rounded-xl" />
+          <div className="flex-1 space-y-2">
+            <Skeleton className="h-3.5 w-1/2" />
+            <Skeleton className="h-3 w-1/3" />
+          </div>
+          <Skeleton className="h-4 w-14" />
+        </div>
+      ))}
+    </div>
+  )
+}

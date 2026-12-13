@@ -1,0 +1,157 @@
+'use client'
+
+import { AnimatePresence } from 'framer-motion'
+import { ClipboardPaste, Search, SlidersHorizontal, X } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { AppHeader } from '@/components/AppHeader'
+import { Glyph } from '@/components/CategoryIcon'
+import { ExpenseRow, PageSkeleton } from '@/components/ExpenseRow'
+import { Flag } from '@/components/Flag'
+import { SmartImportSheet } from '@/components/SmartImport'
+import { Pill } from '@/components/ui'
+import { costOf } from '@/lib/budget'
+import { PAYMENT_METHODS } from '@/lib/categories'
+import { useCategories } from '@/lib/client/hooks'
+import { useApp, useT } from '@/lib/client/store'
+import { formatMoney } from '@/lib/currencies'
+import { relativeDayLabel } from '@/lib/dates'
+import { isShared } from '@/lib/split'
+import type { CategoryId, Expense, PaymentMethod } from '@/lib/types'
+
+type Special = 'apple_pay' | 'excluded' | 'shared' | 'spread'
+const SPECIALS: [Special, string][] = [['apple_pay', 'Apple Pay auto'], ['shared', 'Shared'], ['spread', 'Spread'], ['excluded', 'Excluded']]
+
+export default function FeedPage() {
+  const { ready, trip, destinations, expenses, openSheet } = useApp()
+  const t = useT()
+  const cats = useCategories()
+  const [q, setQ] = useState('')
+  const [dest, setDest] = useState<string>('all')
+  const [cat, setCat] = useState<CategoryId | null>(null)
+  const [tag, setTag] = useState<string | null>(null)
+  const [method, setMethod] = useState<PaymentMethod | null>(null)
+  const [special, setSpecial] = useState<Special | null>(null)
+  const [from, setFrom] = useState('')
+  const [to, setTo] = useState('')
+  const [showFilters, setShowFilters] = useState(false)
+  const [importOpen, setImportOpen] = useState(false)
+  const home = trip.homeCurrency
+
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('import') === '1') {
+      setImportOpen(true)
+      window.history.replaceState(null, '', '/feed')
+    }
+  }, [])
+
+  const allTags = useMemo(() => {
+    const counts = new Map<string, number>()
+    for (const e of expenses) for (const x of e.tags) counts.set(x, (counts.get(x) ?? 0) + 1)
+    return [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([x]) => x)
+  }, [expenses])
+
+  const filtered = useMemo(() => {
+    const needle = q.trim().toLowerCase()
+    return expenses.filter((e) => {
+      if (dest !== 'all' && e.destinationId !== dest) return false
+      if (cat && e.category !== cat) return false
+      if (tag && !e.tags.includes(tag)) return false
+      if (method && e.paymentMethod !== method) return false
+      if (from && e.date < from) return false
+      if (to && e.date > to) return false
+      if (special === 'apple_pay' && e.source !== 'apple_pay') return false
+      if (special === 'excluded' && !e.excludeFromBudget) return false
+      if (special === 'shared' && !isShared(e)) return false
+      if (special === 'spread' && !e.spreadUntil) return false
+      if (!needle) return true
+      return [e.title, e.notes, e.cardName, ...e.tags, cats.meta(e.category).label, e.currency].some((s) => s?.toLowerCase().includes(needle))
+    })
+  }, [expenses, q, dest, cat, tag, method, from, to, special, cats])
+
+  const groups = useMemo(() => {
+    const map = new Map<string, Expense[]>()
+    for (const e of filtered) map.set(e.date, [...(map.get(e.date) ?? []), e])
+    return [...map.entries()]
+  }, [filtered])
+
+  const total = filtered.reduce((s, e) => s + e.homeAmount, 0)
+  const activeFilters = [dest !== 'all', cat, tag, method, special, from || to].filter(Boolean).length
+  const clear = () => { setDest('all'); setCat(null); setTag(null); setMethod(null); setSpecial(null); setFrom(''); setTo('') }
+
+  if (!ready) return <PageSkeleton />
+
+  return (
+    <>
+      <AppHeader title={t('Transactions')} subtitle={t('{n} expenses · {amount}', { n: filtered.length, amount: formatMoney(total, home) })}>
+        <div className="mt-2.5 flex gap-2">
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-faint" />
+            <input className="field py-2 ps-9" placeholder={t('Search merchant, #tag, note…')} value={q} onChange={(e) => setQ(e.target.value)} dir="auto" />
+            {q && <button onClick={() => setQ('')} className="absolute end-2 top-1/2 -translate-y-1/2 text-muted" aria-label={t('Clear')}><X className="size-4" /></button>}
+          </div>
+          <button onClick={() => setShowFilters((v) => !v)} className={`relative grid size-10 place-items-center rounded-xl ${showFilters ? 'bg-ink text-bg' : 'bg-surface-2 text-muted'}`} aria-label={t('Filters')}>
+            <SlidersHorizontal className="size-4" />
+            {activeFilters > 0 && <span className="num absolute -end-1 -top-1 grid size-4 place-items-center rounded-full bg-aurora text-[10px] font-bold text-on-accent">{activeFilters}</span>}
+          </button>
+          <button onClick={() => setImportOpen(true)} className="grid size-10 place-items-center rounded-xl bg-surface-2 text-muted" aria-label={t('Smart import')}><ClipboardPaste className="size-4" /></button>
+        </div>
+        {showFilters && (
+          <div className="mt-2.5 space-y-2">
+            <div className="no-scrollbar -mx-4 flex gap-1.5 overflow-x-auto px-4">
+              <Pill active={dest === 'all'} onClick={() => setDest('all')} color="var(--accent)">{t('All places')}</Pill>
+              {destinations.map((d) => <Pill key={d.id} active={dest === d.id} color={d.gradient[0]} onClick={() => setDest(dest === d.id ? 'all' : d.id)}><Flag d={d} size="xs" />{d.name}</Pill>)}
+            </div>
+            <div className="no-scrollbar -mx-4 flex gap-1.5 overflow-x-auto px-4">
+              {cats.list.map((c) => <Pill key={c.id} active={cat === c.id} color={c.color} onClick={() => setCat(cat === c.id ? null : c.id)}><Glyph glyph={c.glyph} className="size-3.5" />{c.label}</Pill>)}
+            </div>
+            {allTags.length > 0 && (
+              <div className="no-scrollbar -mx-4 flex gap-1.5 overflow-x-auto px-4">
+                {allTags.map((x) => <Pill key={x} active={tag === x} color="var(--steel)" onClick={() => setTag(tag === x ? null : x)}><span dir="ltr">{x}</span></Pill>)}
+              </div>
+            )}
+            <div className="no-scrollbar -mx-4 flex gap-1.5 overflow-x-auto px-4">
+              {PAYMENT_METHODS.map((p) => <Pill key={p.id} active={method === p.id} color="var(--steel)" onClick={() => setMethod(method === p.id ? null : p.id)}>{t(p.label)}</Pill>)}
+              {SPECIALS.map(([id, label]) => <Pill key={id} active={special === id} color="var(--gold)" onClick={() => setSpecial(special === id ? null : id)}>{t(label)}</Pill>)}
+            </div>
+            <div className="flex items-center gap-2 text-xs">
+              <span className="text-muted">{t('From')}</span>
+              <input type="date" className="field num flex-1 py-1.5 text-xs" value={from} onChange={(e) => setFrom(e.target.value)} />
+              <span className="text-muted">{t('To')}</span>
+              <input type="date" className="field num flex-1 py-1.5 text-xs" value={to} onChange={(e) => setTo(e.target.value)} />
+              {activeFilters > 0 && <button onClick={clear} className="shrink-0 font-semibold text-coral">{t('Clear')}</button>}
+            </div>
+          </div>
+        )}
+      </AppHeader>
+
+      <div className="px-4 pt-2">
+        <p className="mt-2 text-center text-[11px] text-faint">{t('Swipe left to delete · right to edit')}</p>
+        {groups.map(([date, items]) => {
+          const dayTotal = items.filter((e) => !e.excludeFromBudget).reduce((s, e) => s + costOf(e, trip.meId), 0)
+          return (
+            <section key={date} className="mt-3">
+              <div className="flex items-baseline justify-between px-2 pb-1">
+                <h3 className="text-[13px] font-bold">{relativeDayLabel(date)}</h3>
+                <span className="num text-xs font-semibold text-muted">{t('your share {amount}', { amount: formatMoney(dayTotal, home) })}</span>
+              </div>
+              <div className="card p-1.5">
+                <AnimatePresence initial={false}>
+                  {items.map((e) => <ExpenseRow key={e.id} e={e} home={home} swipe onClick={() => openSheet({ expenseId: e.id })} />)}
+                </AnimatePresence>
+              </div>
+            </section>
+          )
+        })}
+        {groups.length === 0 && (
+          <div className="mt-16 text-center">
+            <div className="text-4xl">🧾</div>
+            <div className="mt-2 font-semibold">{t('Nothing here')}</div>
+            <div className="text-sm text-muted">{t('Try another search or clear the filters.')}</div>
+          </div>
+        )}
+      </div>
+
+      <SmartImportSheet open={importOpen} onClose={() => setImportOpen(false)} />
+    </>
+  )
+}

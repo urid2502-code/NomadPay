@@ -1,0 +1,226 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Teal brand palette (#031716 · #032F30 · #0A7075 · #0C969C · #6BA3BE · #274D60)
+ * with a neon-aqua accent and soft glows on key elements only (FAB, hero, active states).
+ */
+:root {
+  --bg: #eef5f5;
+  --surface: #ffffff;
+  --surface-2: #e7f1f2;
+  --surface-3: #d3e4e6;
+  --line: rgba(3, 47, 48, 0.08);
+  --line-strong: rgba(3, 47, 48, 0.15);
+  --text: #031716;
+  --muted: #3e5f66;
+  --faint: #7e9aa0;
+  --glass: rgba(238, 245, 245, 0.86);
+  --accent: #0a9097;
+  --neon: #10c7bc;
+  --on-accent: #ffffff;
+  --steel: #3f86b0;
+  --slate: #274d60;
+  --gold: #d18f1e;
+  --coral: #dc4d48;
+  --glow: rgba(12, 150, 156, 0.28);
+  --bg-glow: rgba(12, 150, 156, 0.1);
+  --shadow: 0 1px 2px rgba(3, 23, 22, 0.04), 0 4px 12px rgba(3, 23, 22, 0.05);
+}
+
+.dark {
+  --bg: #031716;
+  --surface: #072524;
+  --surface-2: #0b3031;
+  --surface-3: #123d3e;
+  --line: rgba(45, 245, 224, 0.09);
+  --line-strong: rgba(107, 163, 190, 0.22);
+  --text: #e8f4f4;
+  --muted: #8fb3b9;
+  --faint: #56787d;
+  --glass: rgba(3, 23, 22, 0.86);
+  --accent: #19d3c5;
+  --neon: #2df5e0;
+  --on-accent: #031716;
+  --steel: #6bb8de;
+  --slate: #274d60;
+  --gold: #f5b544;
+  --coral: #f2706b;
+  --glow: rgba(45, 245, 224, 0.35);
+  --bg-glow: rgba(25, 211, 197, 0.12);
+  --shadow: 0 0 0 1px rgba(45, 245, 224, 0.02);
+}
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--text);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-glass: var(--glass);
+  --color-aurora: var(--accent);
+  --color-neon: var(--neon);
+  --color-emerald: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-sun: var(--gold);
+  --color-gold: var(--gold);
+  --color-amber: var(--gold);
+  --color-coral: var(--coral);
+  --color-indigo: var(--steel);
+  --color-cyan: var(--steel);
+  --color-steel: var(--steel);
+  --color-slate: var(--slate);
+  --font-sans: 'Twemoji Country Flags', var(--font-jakarta), var(--font-heebo), ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Twemoji Country Flags', var(--font-jakarta), var(--font-heebo), ui-sans-serif, system-ui, sans-serif;
+  --shadow-card: var(--shadow);
+  --radius-card: 1.25rem;
+}
+
+@layer base {
+  html {
+    background: var(--bg);
+    color: var(--text);
+    -webkit-tap-highlight-color: transparent;
+    text-size-adjust: 100%;
+  }
+  body {
+    min-height: 100dvh;
+    font-family: var(--font-sans);
+    background: radial-gradient(760px 340px at 50% -150px, var(--bg-glow), transparent 72%) no-repeat, var(--bg);
+    overscroll-behavior-y: none;
+    -webkit-font-smoothing: antialiased;
+  }
+  button {
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  input, select, textarea {
+    font: inherit;
+    color: inherit;
+  }
+  ::selection {
+    background: color-mix(in srgb, var(--accent) 25%, transparent);
+  }
+  .dark input[type='date']::-webkit-calendar-picker-indicator,
+  .dark input[type='time']::-webkit-calendar-picker-indicator {
+    filter: invert(0.75);
+  }
+}
+
+@utility num {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1, 'lnum' 1;
+  letter-spacing: -0.01em;
+}
+
+@utility card {
+  background-color: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow);
+}
+
+@utility glass {
+  background: var(--glass);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@utility safe-bottom {
+  padding-bottom: max(env(safe-area-inset-bottom), 0.75rem);
+}
+
+@utility field {
+  width: 100%;
+  border-radius: 0.875rem;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  padding: 0.7rem 0.85rem;
+  font-size: 0.95rem;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+  &:focus {
+    border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent);
+  }
+}
+
+.skeleton {
+  background: linear-gradient(90deg, var(--surface-2) 0%, var(--surface-3) 50%, var(--surface-2) 100%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+  border-radius: 0.75rem;
+}
+
+@keyframes shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+
+.fab-glow {
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14) inset, 0 8px 26px -6px var(--glow), 0 0 32px -10px var(--glow);
+}
+
+/* Brand word "Pay" in the wordmark. */
+.grad-aurora {
+  background: linear-gradient(90deg, var(--neon), var(--accent));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.aurora-border {
+  border-color: color-mix(in srgb, var(--neon) 22%, transparent);
+  box-shadow: 0 0 24px -14px var(--glow);
+}
+
+.neon-glow {
+  box-shadow: 0 6px 22px -10px var(--glow);
+}
+
+/* Directional icons (arrows, chevrons) mirror in Hebrew. Charts and maps stay LTR. */
+[dir='rtl'] .flip-rtl {
+  transform: scaleX(-1);
+}
+.recharts-wrapper,
+.leaflet-container {
+  direction: ltr;
+}
+
+/* Leaflet theming */
+.leaflet-container {
+  background: var(--surface-2);
+  font-family: var(--font-sans);
+  border-radius: 1rem;
+}
+.dark .leaflet-tile-pane {
+  filter: brightness(0.75) invert(1) contrast(0.9) hue-rotate(200deg) saturate(0.3) brightness(0.85);
+}
+.leaflet-popup-content-wrapper, .leaflet-popup-tip {
+  background: var(--surface) !important;
+  color: var(--text) !important;
+  border: 1px solid var(--line);
+}
+.leaflet-control-attribution {
+  background: var(--glass) !important;
+  color: var(--muted) !important;
+  font-size: 9px !important;
+}
+.leaflet-control-attribution a {
+  color: var(--muted) !important;
+}
+
+.recharts-wrapper *:focus {
+  outline: none;
+}
