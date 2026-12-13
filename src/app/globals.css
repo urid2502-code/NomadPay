@@ -27,7 +27,8 @@
   --glow: var(--a-l-glow, rgba(110, 170, 0, 0.28));
   --bg-glow: var(--a-l-bgglow, rgba(140, 200, 20, 0.08));
   --bg-glow-2: rgba(147, 97, 230, 0.08);
-  --shadow: 0 1px 2px rgba(3, 23, 22, 0.04), 0 4px 12px rgba(3, 23, 22, 0.05);
+  /* One small shadow: many soft-shadowed cards under the blurred tab bar make each scroll frame costlier. */
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
 }
 
 .dark {
@@ -146,6 +147,7 @@
 .liquid-glass {
   position: relative;
   isolation: isolate;
+  will-change: transform;
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.03) 45%, rgba(255, 255, 255, 0.07) 100%),
     rgba(22, 22, 26, 0.42);
@@ -183,14 +185,24 @@
   background: radial-gradient(120% 70% at 50% -10%, rgba(255, 255, 255, 0.2), transparent 60%);
 }
 html:not(.dark) .liquid-glass {
+  /* Light "liquid mirror": mostly clear glass with a strong specular rim; lighter blur than dark (cheaper per frame). */
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.7) 0%, rgba(255, 255, 255, 0.35) 100%),
-    rgba(255, 255, 255, 0.35);
+    linear-gradient(180deg, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0.2) 55%, rgba(255, 255, 255, 0.34) 100%),
+    rgba(250, 250, 252, 0.22);
+  -webkit-backdrop-filter: blur(14px) saturate(190%);
+  backdrop-filter: blur(14px) saturate(190%);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.95),
-    inset 0 0 14px 1px rgba(255, 255, 255, 0.4),
-    0 10px 30px rgba(0, 0, 0, 0.12),
-    0 2px 6px rgba(0, 0, 0, 0.08);
+    inset 0 1px 0 #ffffff,
+    inset 0 -1px 0 rgba(0, 0, 0, 0.05),
+    inset 0 0 12px rgba(255, 255, 255, 0.55),
+    0 8px 24px rgba(0, 0, 0, 0.1),
+    0 1px 3px rgba(0, 0, 0, 0.08);
+}
+html:not(.dark) .liquid-glass::before {
+  background: linear-gradient(135deg, #ffffff 0%, rgba(255, 255, 255, 0.25) 35%, rgba(0, 0, 0, 0.07) 65%, rgba(255, 255, 255, 0.9) 100%);
+}
+html:not(.dark) .liquid-glass::after {
+  background: radial-gradient(120% 70% at 50% -10%, rgba(255, 255, 255, 0.6), transparent 60%);
 }
 /* Active tab: an accent-tinted pill inside the glass (no extra backdrop-filter). */
 .liquid-pill {
@@ -202,8 +214,11 @@ html:not(.dark) .liquid-glass {
   will-change: transform;
 }
 html:not(.dark) .liquid-pill {
-  background: color-mix(in srgb, var(--accent) 16%, rgba(255, 255, 255, 0.6));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), inset 0 0 0 1px color-mix(in srgb, var(--accent) 25%, transparent);
+  background: color-mix(in srgb, var(--accent) 24%, rgba(255, 255, 255, 0.55));
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent),
+    0 2px 8px rgba(0, 0, 0, 0.08);
 }
 /* While pressed/dragged the lens "lifts": clearer, brighter rim and a soft drop shadow, like iOS 26. */
 .liquid-pill.liquid-pill-pressed {
@@ -216,8 +231,17 @@ html:not(.dark) .liquid-pill {
     0 0 18px -4px var(--glow);
 }
 html:not(.dark) .liquid-pill.liquid-pill-pressed {
-  background: color-mix(in srgb, var(--accent) 22%, rgba(255, 255, 255, 0.7));
-  box-shadow: inset 0 1px 0 #fff, inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent), 0 6px 18px rgba(0, 0, 0, 0.15);
+  background: color-mix(in srgb, var(--accent) 30%, rgba(255, 255, 255, 0.75));
+  box-shadow: inset 0 1px 0 #fff, inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent), 0 8px 20px rgba(0, 0, 0, 0.16);
+}
+/* Active scope pill (Total trip): neon gradient on dark, soft bright tint on light. */
+.scope-active {
+  background: linear-gradient(90deg, var(--neon), var(--accent));
+  box-shadow: 0 6px 22px -10px var(--glow);
+}
+html:not(.dark) .scope-active {
+  background: color-mix(in srgb, var(--accent) 16%, #ffffff);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent), 0 2px 8px -2px var(--glow);
 }
 /* Horizontal scrollers fade out at the end edge (right in LTR, left in Hebrew). */
 .fade-end {

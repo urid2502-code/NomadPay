@@ -61,8 +61,8 @@ export function ScopeSwitcher() {
       {items.map((i) => {
         const active = scope === i.id
         return (
-          <button key={i.id} onClick={() => (active ? setScopeEdit(i.id) : setScope(i.id))} className={`relative shrink-0 rounded-full px-3 py-1.5 text-[13px] font-semibold transition-colors ${active ? (i.d ? 'text-white' : 'text-on-accent') : 'text-muted hover:text-ink'}`}>
-            {active && <motion.span layoutId="scope-pill" className="neon-glow absolute inset-0 rounded-full bg-gradient-to-r from-neon to-aurora" style={i.d ? { background: `linear-gradient(90deg, ${i.d.gradient[0]}, ${i.d.gradient[1]})`, boxShadow: `0 6px 20px -8px ${i.d.gradient[0]}` } : undefined} transition={{ type: 'spring', stiffness: 500, damping: 38 }} />}
+          <button key={i.id} onClick={() => (active ? setScopeEdit(i.id) : setScope(i.id))} className={`relative shrink-0 rounded-full px-3 py-1.5 text-[13px] font-semibold transition-colors ${active ? (i.d ? 'text-white' : 'text-aurora dark:text-on-accent') : 'text-muted hover:text-ink'}`}>
+            {active && <motion.span layoutId="scope-pill" className="scope-active absolute inset-0 rounded-full" style={i.d ? { background: `linear-gradient(90deg, ${i.d.gradient[0]}, ${i.d.gradient[1]})`, boxShadow: `0 6px 20px -8px ${i.d.gradient[0]}` } : undefined} transition={{ type: 'spring', stiffness: 500, damping: 38 }} />}
             <span className="relative inline-flex items-center gap-1.5">
               {i.d ? <Flag d={i.d} size="xs" /> : <Globe2 className="size-3.5" />}{i.label}
               {active && <Pencil className="size-3" aria-label={t('Edit')} />}
