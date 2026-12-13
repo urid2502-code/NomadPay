@@ -3,6 +3,7 @@
 import { animate, motion, useMotionValue, useTransform, type PanInfo } from 'framer-motion'
 import { CalendarRange, EyeOff, Pencil, Trash2, Users } from 'lucide-react'
 import { memo, useRef } from 'react'
+import { useCategories } from '@/lib/client/hooks'
 import { useApp, useT } from '@/lib/client/store'
 import { formatMoney } from '@/lib/currencies'
 import { formatDay } from '@/lib/dates'
@@ -37,6 +38,7 @@ export const ExpenseRow = memo(ExpenseRowImpl, (a, b) => a.e === b.e && a.home =
  */
 function ExpenseRowImpl({ e, home, onClick, showDate, swipe }: { e: Expense; home: HomeCurrency; onClick?: () => void; showDate?: boolean; swipe?: boolean }) {
   const t = useT()
+  const cats = useCategories()
   const x = useMotionValue(0)
   // Set while a drag is in progress so the pointer-up that ends a swipe is not treated as a tap.
   const dragged = useRef(false)
@@ -71,7 +73,7 @@ function ExpenseRowImpl({ e, home, onClick, showDate, swipe }: { e: Expense; hom
         </div>
         <div className="mt-0.5 flex items-center gap-1.5 text-xs text-muted">
           <span className={`size-1.5 shrink-0 rounded-full ${METHOD_DOT[e.paymentMethod] ?? 'bg-muted'}`} />
-          <span className="num">{showDate ? formatDay(e.date) : e.time ?? formatDay(e.date)}</span>
+          {showDate ? <span className="num">{formatDay(e.date)}</span> : <span className="truncate">{cats.meta(e.category).label}</span>}
           {e.spreadUntil && <span className="inline-flex items-center gap-0.5"><CalendarRange className="size-3" />{t('Spread')}</span>}
           {e.excludeFromBudget && <span className="inline-flex items-center gap-0.5"><EyeOff className="size-3" />{t('Excluded')}</span>}
           {isShared(e) && <span className="inline-flex items-center gap-0.5"><Users className="size-3" />{t('Split')}</span>}

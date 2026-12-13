@@ -80,7 +80,8 @@ function ExpenseForm() {
   const [categoryTouched, setCategoryTouched] = useState(!!base?.category)
   const [title, setTitle] = useState(base?.title ?? '')
   const [date, setDate] = useState(initialDate)
-  const [time, setTime] = useState(base?.time ?? nowTime())
+  // Not editable in the UI: kept only so expenses on the same day stay in the order they were logged.
+  const [time] = useState(base?.time ?? nowTime())
   const [destId, setDestId] = useState<string | null>(initialDest)
   const [destTouched, setDestTouched] = useState(!!existing)
   const [method, setMethod] = useState<PaymentMethod>(() => base?.paymentMethod ?? (localStorage.getItem('np-last-method') as PaymentMethod | null) ?? 'cash')
@@ -333,21 +334,18 @@ function ExpenseForm() {
           )}
         </AnimatePresence>
 
-        <div className="mt-3 flex items-center gap-2">
-          <div className="relative flex-1">
-            <PenLine className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-faint" />
-            <input
-              className="field ps-9" placeholder={t('What was it? ({category})', { category: cats.meta(category).label })} value={title} dir="auto" {...focusProps}
-              onChange={(e) => {
-                setTitle(e.target.value)
-                if (!categoryTouched) {
-                  const g = guessCategory(e.target.value)
-                  if (g !== 'other') setCategory(g)
-                }
-              }}
-            />
-          </div>
-          <input type="time" value={time} onChange={(e) => setTime(e.target.value)} className="field num w-[6.5rem]" aria-label={t('Time')} />
+        <div className="relative mt-3">
+          <PenLine className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-faint" />
+          <input
+            className="field ps-9" placeholder={t('What was it? ({category})', { category: cats.meta(category).label })} value={title} dir="auto" {...focusProps}
+            onChange={(e) => {
+              setTitle(e.target.value)
+              if (!categoryTouched) {
+                const g = guessCategory(e.target.value)
+                if (g !== 'other') setCategory(g)
+              }
+            }}
+          />
         </div>
 
         <button onClick={() => setMore((v) => !v)} className="mt-4 flex w-full items-center justify-between rounded-2xl bg-surface-2 px-4 py-3 text-sm font-semibold">
