@@ -35,8 +35,8 @@
   --surface: #072524;
   --surface-2: #0b3031;
   --surface-3: #123d3e;
-  --line: rgba(45, 245, 224, 0.09);
-  --line-strong: rgba(107, 163, 190, 0.22);
+  --line: rgba(255, 255, 255, 0.06);
+  --line-strong: rgba(255, 255, 255, 0.12);
   --text: #e8f4f4;
   --muted: #8fb3b9;
   --faint: #56787d;
@@ -51,7 +51,7 @@
   --glow: rgba(45, 245, 224, 0.35);
   --bg-glow: rgba(25, 211, 197, 0.16);
   --bg-glow-2: rgba(199, 125, 255, 0.13);
-  --shadow: 0 0 0 1px rgba(45, 245, 224, 0.02);
+  --shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset;
 }
 @theme inline {
   --color-bg: var(--bg);

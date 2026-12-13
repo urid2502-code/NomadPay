@@ -10,10 +10,17 @@ import { formatDay, todayISO } from '@/lib/dates'
 import type { Destination } from '@/lib/types'
 import { Flag } from './Flag'
 
-/** Card background built from the destination's flag colours, darkened so white text stays readable. */
-export function flagBackground(d: Destination, angle = 135) {
+/**
+ * Card background from the destination's flag colours: a deep shade of the main colour with a soft glow of the
+ * second colour in the corner. The two hues are never mixed in the middle, which would turn muddy (blue + red → purple).
+ */
+export function flagBackground(d: Destination, angle = 145) {
   const [a, b] = d.gradient
-  return `linear-gradient(180deg, rgba(3,23,22,0.15), rgba(3,23,22,0.55)), linear-gradient(${angle}deg, ${a} 0%, color-mix(in srgb, ${a} 55%, ${b}) 55%, ${b} 100%)`
+  return [
+    `radial-gradient(120% 95% at 100% 100%, color-mix(in srgb, ${b} 42%, transparent) 0%, transparent 58%)`,
+    `radial-gradient(90% 70% at 0% 0%, color-mix(in srgb, ${a} 35%, transparent) 0%, transparent 70%)`,
+    `linear-gradient(${angle}deg, color-mix(in srgb, ${a} 58%, #031716) 0%, color-mix(in srgb, ${a} 28%, #031716) 100%)`,
+  ].join(', ')
 }
 
 /** Swipeable, snap-to-card carousel of the trip's countries (Total trip view). */
@@ -58,7 +65,11 @@ export function DestinationCarousel() {
 
   return (
     <div>
-      <div ref={track} onScroll={onScroll} dir="ltr" className="no-scrollbar relative -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-smooth px-[9%] pb-2">
+      <div
+        ref={track} onScroll={onScroll} dir="ltr"
+        className="no-scrollbar relative -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-smooth px-[9%] pb-3 pt-1"
+        style={{ maskImage: 'linear-gradient(90deg, transparent 0, #000 12%, #000 88%, transparent 100%)', WebkitMaskImage: 'linear-gradient(90deg, transparent 0, #000 12%, #000 88%, transparent 100%)' }}
+      >
         {destinations.map((d, i) => {
           const s = summarize(trip, destinations, expenses, d.id, today)
           const budget = destinationBudget(d)
@@ -67,23 +78,25 @@ export function DestinationCarousel() {
             <motion.button
               key={d.id}
               onClick={() => setScope(d.id)}
-              animate={{ scale: i === index ? 1 : 0.93, opacity: i === index ? 1 : 0.7 }}
+              animate={{ scale: i === index ? 1 : 0.92, opacity: i === index ? 1 : 0.45 }}
               transition={{ type: 'spring', stiffness: 300, damping: 30 }}
-              className="relative w-[82%] shrink-0 snap-center overflow-hidden rounded-[24px] border border-white/10 p-4 text-start text-white"
-              style={{ background: flagBackground(d), boxShadow: i === index ? `0 16px 40px -18px ${d.gradient[0]}` : undefined }}
+              className="relative w-[82%] shrink-0 snap-center overflow-hidden rounded-[22px] p-4 text-start text-white"
+              style={{
+                background: flagBackground(d),
+                boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.08), 0 10px 24px -14px rgba(0,0,0,0.7)',
+              }}
             >
-              <span className="pointer-events-none absolute -end-12 -top-14 size-40 rounded-full blur-3xl" style={{ background: `${d.gradient[1]}66` }} />
               <div className="relative flex items-center gap-3" dir="auto">
-                <span className="grid size-12 place-items-center rounded-2xl bg-white/15 backdrop-blur"><Flag d={d} size="lg" /></span>
+                <Flag d={d} size="lg" className="rounded-md shadow-[0_2px_8px_rgba(0,0,0,0.35)]" />
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2 text-lg font-bold">
-                    {d.name}
-                    {s.phase === 'active' && <span className="rounded-full bg-white/25 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider">{t('Now')}</span>}
-                    {s.phase === 'finished' && <span className="rounded-full bg-black/25 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider">{t('Done')}</span>}
+                  <div className="flex items-center gap-2 text-lg font-bold leading-tight">
+                    <span className="truncate">{d.name}</span>
+                    {s.phase === 'active' && <span className="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider" style={{ background: d.gradient[1], color: '#031716' }}>{t('Now')}</span>}
+                    {s.phase === 'finished' && <span className="shrink-0 rounded-full bg-black/25 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white/80">{t('Done')}</span>}
                   </div>
-                  <div className="num text-xs text-white/80">{formatDay(d.startDate)} – {formatDay(d.endDate)} · {currencyInfo(d.currency).symbol} {d.currency}</div>
+                  <div className="num mt-0.5 text-xs text-white/70">{formatDay(d.startDate)} – {formatDay(d.endDate)} · {currencyInfo(d.currency).symbol} {d.currency}</div>
                 </div>
-                <ArrowRight className="flip-rtl size-4 text-white/70" />
+                <ArrowRight className="flip-rtl size-4 shrink-0 text-white/50" />
               </div>
               <div className="relative mt-4 flex items-end justify-between" dir="auto">
                 <div>
