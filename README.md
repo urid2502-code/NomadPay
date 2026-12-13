@@ -57,7 +57,10 @@ Your iPhone must be able to reach the server. Deploy it (e.g. Vercel + Supabase)
 
 1. Run [`supabase/schema.sql`](supabase/schema.sql) in the Supabase SQL editor.
 2. Set `NOMADPAY_API_TOKEN`, `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` (see [`.env.example`](.env.example)).
-.. Paste the same token in the app under **Settings → Cloud sync** on each device.
+3. Paste the same token in the app under **Settings → Cloud sync** on each device.
+
+`SUPABASE_SERVICE_ROLE_KEY` accepts either the new secret key (`sb_secret_…`) or the legacy `service_role` JWT.
+The npm scripts start Next.js with `node --use-system-ca`, so the server also works on networks that inspect HTTPS with a company certificate (Windows trusts it; Node normally doesn't).
 
 Without Supabase, the server keeps records in `.data/store.json`. That fits a single long-running server only, not serverless hosting.
 
