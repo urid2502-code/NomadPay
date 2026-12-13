@@ -37,7 +37,6 @@ The app talks to the hosted Edge Function even in development. Sign in with Goog
 | Pro options | Exclude from daily average · spread over multiple days · split equally/exact/% · tags · notes · compressed receipt photo · location pin (search, map or GPS) · manual exchange rate. |
 | Budgets | Total trip and destination views with a countries carousel. A pace arc shows "Under budget by ₪12/day" / "On track" / "Warning: +₪8/day", plus today's allowance, runway, and projected end balance per country. Shared expenses count only **your share**. |
 | Apple Pay | iOS Shortcuts *Transaction* automation → Edge Function. Matches the destination by timestamp, converts with live FX, categorizes by merchant keyword and adds an Apple Pay badge. Retries are de-duplicated; the open app picks new expenses up within seconds. |
-| Lock Screen | A Shortcut on the iOS 18 Lock Screen (or Control Center / Action Button / Back Tap) asks for amount, category and payment method and logs the expense without opening the app. |
 | Account | Sign in with Google; every account has its own private trip. Signed out, everything stays on the device. |
 | Smart import | Paste a card/bank SMS (Hebrew or English) or drop an Apple Wallet screenshot or receipt. OCR runs on the device with Tesseract.js. |
 | Peers | Invite friends with a link (WhatsApp share): they sign in with Google, optionally claim an existing name, and see only the shared expenses that involve them plus their balance with each person; they can add shared expenses and settle up. Splitwise-style "who owes whom" with one-tap **Settle up** (with undo). |
@@ -47,7 +46,7 @@ The app talks to the hosted Edge Function even in development. Sign in with Goog
 
 ## Apple Pay → NomadPay (iOS Shortcuts)
 
-The full guide (with your URL and personal key) is in **Settings → iOS Shortcut setup guide**; the Lock Screen version is in **Settings → Lock Screen quick add**. Shortcuts can't sign in with Google, so each account gets a personal key that can only add expenses. In short:
+The full guide (with your URL and personal key) is in **Settings → iOS Shortcut setup guide**. Shortcuts can't sign in with Google, so each account gets a personal key that can only add expenses. In short:
 
 1. Shortcuts → Automation → **+** → **Transaction** → pick your cards → *Run Immediately*.
 2. Add **Get Contents of URL**: `https://<project-ref>.supabase.co/functions/v1/nomadpay/apple-pay`, Method `POST`, header `Authorization: Bearer <personal key>`.

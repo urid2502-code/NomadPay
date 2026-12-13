@@ -2,16 +2,15 @@
 
 import { motion } from 'framer-motion'
 import {
-  BellRing, Cloud, Languages, Lock, LogOut, Moon, Plus, RefreshCw, Smartphone, Sun, SunMoon, Tags, Trash2,
+  Cloud, Languages, LogOut, Moon, Plus, RefreshCw, Smartphone, Sun, SunMoon, Tags, Trash2,
 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { AppHeader } from '@/components/AppHeader'
 import { Glyph } from '@/components/CategoryIcon'
 import { PageSkeleton } from '@/components/ExpenseRow'
-import { LockScreenGuideSheet } from '@/components/LockScreenGuide'
 import { LogoMark, Wordmark } from '@/components/Logo'
 import { ShortcutGuideSheet } from '@/components/ShortcutGuide'
-import { Segmented, SectionTitle, Toggle } from '@/components/ui'
+import { Segmented, SectionTitle } from '@/components/ui'
 import { CATEGORIES } from '@/lib/categories'
 import { useApp, useT, type Lang, type Theme } from '@/lib/client/store'
 import { currencyInfo, CURRENCIES, FALLBACK_RATES, rateToHome } from '@/lib/currencies'
@@ -34,16 +33,13 @@ export default function SettingsPage() {
   const { ready, trip, destinations, expenses, rates, theme, setTheme, lang, setLang, sync, signIn, signOut, syncNow, refreshRates, setRateOverride, saveTrip, showToast } = s
   const t = useT()
   const [guide, setGuide] = useState(false)
-  const [lockGuide, setLockGuide] = useState(false)
   const [overrideDraft, setOverrideDraft] = useState<Record<string, string>>({})
   const [extraCurrency, setExtraCurrency] = useState('')
   const [catName, setCatName] = useState('')
   const [catColor, setCatColor] = useState(SWATCHES[0])
   const [catGlyph, setCatGlyph] = useState<BuiltinCategoryId>('other')
-  const [notifyPerm, setNotifyPerm] = useState<NotificationPermission | 'unsupported'>('default')
 
   useEffect(() => {
-    setNotifyPerm(typeof Notification === 'undefined' ? 'unsupported' : Notification.permission)
     // Ask the browser not to evict offline data (expenses not yet synced live only on the device).
     void navigator.storage?.persist?.().catch(() => undefined)
   }, [])
@@ -65,11 +61,6 @@ export default function SettingsPage() {
     await saveTrip({ customCategories: [...custom, { id: uid('cat'), label, color: catColor, glyph: catGlyph }] })
     setCatName('')
     showToast(t('Category “{name}” added', { name: label }), 'success')
-  }
-
-  const toggleNotifications = async (on: boolean) => {
-    if (!on || typeof Notification === 'undefined') return
-    setNotifyPerm(await Notification.requestPermission())
   }
 
   const signOutDevice = async () => {
@@ -142,20 +133,6 @@ export default function SettingsPage() {
             <span className="block text-xs text-muted">{t('Webhook URL, bearer token & 60-second walkthrough')}</span>
           </span>
         </button>
-        <button onClick={() => setLockGuide(true)} className="card mt-2 flex w-full items-center gap-3 p-4 text-start">
-          <span className="grid size-11 place-items-center rounded-2xl bg-cyan/10 text-cyan"><Lock className="size-5" /></span>
-          <span className="flex-1">
-            <span className="block font-bold">{t('Lock Screen quick add')}</span>
-            <span className="block text-xs text-muted">{t('Log an expense from the Lock Screen in 3 taps')}</span>
-          </span>
-        </button>
-        <div className="card mt-2 px-3">
-          <Toggle
-            checked={notifyPerm === 'granted'} onChange={toggleNotifications} icon={<BellRing className="size-4" />}
-            label={t('Notify me when Apple Pay expenses arrive')}
-            hint={notifyPerm === 'unsupported' ? t('Not supported in this browser (install the app to your Home Screen on iOS)') : notifyPerm === 'denied' ? t('Blocked — enable notifications in browser settings') : t('In-app banner always; system notification when the app is in the background')}
-          />
-        </div>
 
         <SectionTitle action={<button onClick={async () => { await refreshRates(); showToast(t('Rates refreshed'), 'success') }} className="inline-flex items-center gap-1 text-xs font-semibold text-aurora"><RefreshCw className="size-3" />{t('Refresh')}</button>}>{t('Currency manager')}</SectionTitle>
         <div className="card p-4">
@@ -235,7 +212,6 @@ export default function SettingsPage() {
         </div>
       </div>
       <ShortcutGuideSheet open={guide} onClose={() => setGuide(false)} />
-      <LockScreenGuideSheet open={lockGuide} onClose={() => setLockGuide(false)} />
     </>
   )
 }
