@@ -1,9 +1,6 @@
 import { asset } from '@/lib/config'
 
-/**
- * NomadPay emblem (hiker, mountain, sun, plane and the "N" ribbon). Light mode: the emblem alone on the page;
- * dark mode: on a black rounded tile (see .logo-mark in globals.css).
- */
+/** NomadPay mark: turquoise "NP" on a near-black rounded tile (same artwork as the app icons). */
 export function LogoMark({ className = 'size-9' }: { className?: string }) {
   return (
     <span className={`logo-mark inline-grid shrink-0 place-items-center rounded-[26%] ${className}`} aria-hidden>
