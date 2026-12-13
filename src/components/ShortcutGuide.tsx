@@ -7,7 +7,7 @@ import { useApp, useT } from '@/lib/client/store'
 import { API_BASE } from '@/lib/config'
 import { Sheet } from './Sheet'
 
-function CopyField({ label, value, secret }: { label: string; value: string; secret?: boolean }) {
+export function CopyField({ label, value, secret }: { label: string; value: string; secret?: boolean }) {
   const t = useT()
   const [copied, setCopied] = useState(false)
   const [reveal, setReveal] = useState(!secret)
@@ -127,7 +127,7 @@ export function ShortcutGuideSheet({ open, onClose }: { open: boolean; onClose: 
   const t = useT()
   const [testing, setTesting] = useState(false)
   const url = `${API_BASE}/apple-pay`
-  const token = sync.token
+  const token = sync.hookToken
 
   const steps: { title: string; body: string }[] = [
     { title: t('Create a Wallet automation'), body: t('Shortcuts → Automation → + → Transaction. Pick your cards, keep any merchant & category, choose “Run Immediately”.') },
@@ -173,13 +173,13 @@ export function ShortcutGuideSheet({ open, onClose }: { open: boolean; onClose: 
       {!token && (
         <div className="mb-4 flex gap-2 rounded-2xl border border-amber/40 bg-amber/10 p-3 text-sm">
           <AlertTriangle className="size-4 shrink-0 text-amber" />
-          <span>{t('No API token yet. Add the server token in')} <Link className="font-semibold underline" href="/settings">{t('Settings → Cloud sync')}</Link>.</span>
+          <span>{t('Sign in with Google to get your personal key:')} <Link className="font-semibold underline" href="/settings">{t('Settings → Account')}</Link></span>
         </div>
       )}
 
       <div className="space-y-3">
         <CopyField label={t('Webhook URL')} value={url} />
-        {token && <CopyField label={t('Personal API token')} value={token} secret />}
+        {token && <CopyField label={t('Personal key')} value={token} secret />}
       </div>
 
       <div className="mb-2 mt-5 text-[13px] font-bold uppercase tracking-[0.08em] text-muted">{t('Walkthrough')}</div>

@@ -1,8 +1,8 @@
-import { guessCategory, CATEGORIES } from './categories'
+import { guessCategory, CATEGORIES, PAYMENT_METHODS } from './categories'
 import { CURRENCIES, rateToHome, roundMoney } from './currencies'
 import { currentDestination, destinationForDate } from './budget'
 import { currencyFromToken, parseAmountString, parseTimestamp } from './parse'
-import type { CategoryId, Destination, Expense, HomeCurrency, RatesTable, Trip } from './types'
+import type { CategoryId, Destination, Expense, HomeCurrency, PaymentMethod, RatesTable, Trip } from './types'
 
 export interface ApplePayPayload {
   amount?: unknown
@@ -11,6 +11,7 @@ export interface ApplePayPayload {
   card_name?: unknown
   timestamp?: unknown
   category?: unknown
+  payment_method?: unknown
   notes?: unknown
   lat?: unknown
   lng?: unknown
@@ -38,6 +39,23 @@ function normalizeCurrency(v: unknown, hint?: string): string | undefined {
   return currencyFromToken(s, hint)
 }
 
+const key = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '')
+
+/** Accepts an id ("food") or a label ("Food & Drink") so iOS Shortcut menus can send what they display. */
+function matchCategory(v: unknown): CategoryId | undefined {
+  const k = key(str(v, 40))
+  if (!k) return undefined
+  return CATEGORIES.find((c) => key(c.id) === k || key(c.label) === k || (k.length >= 3 && key(c.label).startsWith(k)))?.id
+}
+
+const PAYMENT_ALIASES: Record<string, PaymentMethod> = { creditcard: 'card', debit: 'card', debitcard: 'card', credit: 'card', wise: 'wise_revolut', revolut: 'wise_revolut', bank: 'transfer' }
+
+function matchPayment(v: unknown): PaymentMethod | undefined {
+  const k = key(str(v, 40))
+  if (!k) return undefined
+  return PAYMENT_METHODS.find((p) => key(p.id) === k || key(p.label) === k)?.id ?? PAYMENT_ALIASES[k]
+}
+
 /** Deterministic id so a Shortcut that fires twice for the same tap does not create a duplicate. */
 function fingerprint(parts: (string | number)[]) {
   let h = 2166136261
@@ -63,12 +81,16 @@ export function buildApplePayExpense(payload: ApplePayPayload, ctx: ApplePayCont
   const currency = normalizeCurrency(payload.currency, dest?.currency) ?? parsed.currency ?? dest?.currency ?? home
   const { rate, source } = rateToHome(currency, home, ctx.rates, ctx.trip?.rateOverrides)
 
-  const merchant = str(payload.merchant) || 'Apple Pay purchase'
-  const requested = str(payload.category, 20).toLowerCase()
-  const category: CategoryId = CATEGORIES.some((c) => c.id === requested) ? (requested as CategoryId) : guessCategory(merchant)
+  // Without a payment_method this is a Wallet tap; with one it's a manual quick add (e.g. lock-screen Shortcut).
+  const method = matchPayment(payload.payment_method) ?? 'apple_pay'
+  const requested = matchCategory(payload.category)
+  const rawMerchant = str(payload.merchant)
+  const category: CategoryId = requested ?? guessCategory(rawMerchant)
+  const merchant = rawMerchant
+    || (payload.payment_method !== undefined ? CATEGORIES.find((c) => c.id === category)!.label : 'Apple Pay purchase')
   const lat = Number(payload.lat)
   const lng = Number(payload.lng)
-  const cardName = str(payload.card_name, 40) || undefined
+  const cardName = method === 'apple_pay' || method === 'card' || method === 'wise_revolut' ? str(payload.card_name, 40) || undefined : undefined
   const ts = now.getTime()
 
   const expense: Expense = {
@@ -83,8 +105,8 @@ export function buildApplePayExpense(payload: ApplePayPayload, ctx: ApplePayCont
     time: when.time,
     destinationId: dest?.id ?? null,
     category,
-    paymentMethod: 'apple_pay',
-    source: 'apple_pay',
+    paymentMethod: method,
+    source: payload.payment_method === undefined ? 'apple_pay' : 'manual',
     cardName,
     tags: [],
     notes: str(payload.notes, 280) || undefined,

@@ -2,8 +2,8 @@
 //
 //   SUPABASE_ACCESS_TOKEN=sbp_… node --use-system-ca scripts/deploy-function.mjs
 //
-// Reads NOMADPAY_API_TOKEN, SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY from .env.local and stores them as
-// function secrets (NOMADPAY_API_TOKEN, NOMADPAY_SERVICE_KEY). verify_jwt is off: the function checks its own token.
+// Reads NOMADPAY_API_TOKEN, NOMADPAY_OWNER_EMAIL, SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY from .env.local and
+// stores them as function secrets. verify_jwt is off: the function validates sign-in sessions and shortcut keys itself.
 import { build } from 'esbuild'
 import { readFileSync } from 'node:fs'
 
@@ -13,7 +13,7 @@ const env = Object.fromEntries(
 const pat = process.env.SUPABASE_ACCESS_TOKEN
 const ref = new URL(env.SUPABASE_URL).hostname.split('.')[0]
 if (!pat) throw new Error('Set SUPABASE_ACCESS_TOKEN (personal access token, sbp_…)')
-if (!env.NOMADPAY_API_TOKEN || !env.SUPABASE_SERVICE_ROLE_KEY) throw new Error('.env.local needs NOMADPAY_API_TOKEN and SUPABASE_SERVICE_ROLE_KEY')
+if (!env.SUPABASE_SERVICE_ROLE_KEY) throw new Error('.env.local needs SUPABASE_SERVICE_ROLE_KEY')
 
 const api = `https://api.supabase.com/v1/projects/${ref}`
 const headers = { Authorization: `Bearer ${pat}` }
@@ -35,7 +35,8 @@ const secrets = await fetch(`${api}/secrets`, {
   method: 'POST',
   headers: { ...headers, 'Content-Type': 'application/json' },
   body: JSON.stringify([
-    { name: 'NOMADPAY_API_TOKEN', value: env.NOMADPAY_API_TOKEN },
+    ...(env.NOMADPAY_API_TOKEN ? [{ name: 'NOMADPAY_API_TOKEN', value: env.NOMADPAY_API_TOKEN }] : []),
+    ...(env.NOMADPAY_OWNER_EMAIL ? [{ name: 'NOMADPAY_OWNER_EMAIL', value: env.NOMADPAY_OWNER_EMAIL }] : []),
     { name: 'NOMADPAY_SERVICE_KEY', value: env.SUPABASE_SERVICE_ROLE_KEY },
     { name: 'NOMADPAY_DEFAULT_HOME_CURRENCY', value: env.NOMADPAY_DEFAULT_HOME_CURRENCY || 'ILS' },
   ]),

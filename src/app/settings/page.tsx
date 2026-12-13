@@ -2,18 +2,17 @@
 
 import { motion } from 'framer-motion'
 import {
-  BellRing, Cloud, Database, FileJson, FileSpreadsheet, HardDrive, KeyRound, Languages, Moon, Plus, RefreshCw, RotateCcw, Smartphone, Sun, SunMoon, Tags, Trash2, Upload,
+  BellRing, Cloud, Languages, Lock, LogOut, Moon, Plus, RefreshCw, Smartphone, Sun, SunMoon, Tags, Trash2,
 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { AppHeader } from '@/components/AppHeader'
-import { ConnectDevice } from '@/components/ConnectDevice'
 import { Glyph } from '@/components/CategoryIcon'
 import { PageSkeleton } from '@/components/ExpenseRow'
+import { LockScreenGuideSheet } from '@/components/LockScreenGuide'
 import { LogoMark, Wordmark } from '@/components/Logo'
 import { ShortcutGuideSheet } from '@/components/ShortcutGuide'
 import { Segmented, SectionTitle, Toggle } from '@/components/ui'
 import { CATEGORIES } from '@/lib/categories'
-import { exportCSV, exportJSON, parseBackup } from '@/lib/client/export'
 import { useApp, useT, type Lang, type Theme } from '@/lib/client/store'
 import { currencyInfo, CURRENCIES, FALLBACK_RATES, rateToHome } from '@/lib/currencies'
 import { uid } from '@/lib/ids'
@@ -21,30 +20,33 @@ import type { BuiltinCategoryId } from '@/lib/types'
 
 const SWATCHES = ['#19D3C5', '#5CB8FF', '#4ADE80', '#FFA94D', '#FF7AB8', '#C77DFF', '#FF6B6B', '#8FA8B8']
 
+const GoogleIcon = () => (
+  <svg viewBox="0 0 48 48" className="size-5" aria-hidden>
+    <path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.6-.4-3.9z" />
+    <path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" />
+    <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z" />
+    <path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z" />
+  </svg>
+)
+
 export default function SettingsPage() {
   const s = useApp()
-  const { ready, trip, destinations, expenses, settlements, rates, theme, setTheme, lang, setLang, sync, setToken, syncNow, refreshRates, setRateOverride, saveTrip, showToast } = s
+  const { ready, trip, destinations, expenses, rates, theme, setTheme, lang, setLang, sync, signIn, signOut, syncNow, refreshRates, setRateOverride, saveTrip, showToast } = s
   const t = useT()
   const [guide, setGuide] = useState(false)
-  const [tokenDraft, setTokenDraft] = useState('')
+  const [lockGuide, setLockGuide] = useState(false)
   const [overrideDraft, setOverrideDraft] = useState<Record<string, string>>({})
   const [extraCurrency, setExtraCurrency] = useState('')
   const [catName, setCatName] = useState('')
   const [catColor, setCatColor] = useState(SWATCHES[0])
   const [catGlyph, setCatGlyph] = useState<BuiltinCategoryId>('other')
-  const [storage, setStorage] = useState<{ usage: number; quota: number; persisted: boolean } | null>(null)
   const [notifyPerm, setNotifyPerm] = useState<NotificationPermission | 'unsupported'>('default')
 
   useEffect(() => {
     setNotifyPerm(typeof Notification === 'undefined' ? 'unsupported' : Notification.permission)
-    void refreshStorage()
+    // Ask the browser not to evict offline data (expenses not yet synced live only on the device).
+    void navigator.storage?.persist?.().catch(() => undefined)
   }, [])
-
-  async function refreshStorage() {
-    if (!navigator.storage?.estimate) return
-    const [est, persisted] = await Promise.all([navigator.storage.estimate(), navigator.storage.persisted?.() ?? Promise.resolve(false)])
-    setStorage({ usage: est.usage ?? 0, quota: est.quota ?? 0, persisted })
-  }
 
   const used = useMemo(() => {
     const set = new Set<string>([...destinations.map((d) => d.currency), ...expenses.map((e) => e.currency), ...Object.keys(trip.rateOverrides), 'USD', 'EUR'])
@@ -56,17 +58,6 @@ export default function SettingsPage() {
   if (!ready) return <PageSkeleton />
   const home = trip.homeCurrency
   const custom = trip.customCategories ?? []
-
-  const importBackup = async (file: File) => {
-    try {
-      const b = parseBackup(await file.text())
-      if (!confirm(t('Replace current data with backup from {date} ({n} expenses)?', { date: b.exportedAt.slice(0, 10), n: b.expenses.length }))) return
-      await s.replaceAll(b)
-      showToast(t('Backup restored'), 'success')
-    } catch (err) {
-      showToast((err as Error).message, 'error')
-    }
-  }
 
   const addCategory = async () => {
     const label = catName.trim()
@@ -81,19 +72,51 @@ export default function SettingsPage() {
     setNotifyPerm(await Notification.requestPermission())
   }
 
-  const clearCaches = async () => {
-    const keys = await caches.keys()
-    await Promise.all(keys.filter((k) => k.startsWith('np-')).map((k) => caches.delete(k)))
-    await refreshStorage()
-    showToast(t('Offline cache cleared — it rebuilds as you browse'), 'success')
+  const signOutDevice = async () => {
+    if (!confirm(t('Sign out? Your trip stays saved in your Google account and is removed from this device.'))) return
+    await signOut()
+    showToast(t('Signed out'), 'success')
   }
-
-  const mb = (b: number) => `${(b / 1024 / 1024).toFixed(1)} MB`
 
   return (
     <>
       <AppHeader title={t('Settings')} subtitle="NomadPay" />
       <div className="px-4 pt-2">
+        <SectionTitle>{t('Account')}</SectionTitle>
+        {sync.user ? (
+          <div className="card space-y-3 p-4 text-sm">
+            <div className="flex items-center gap-3">
+              {sync.user.avatar
+                ? <img src={sync.user.avatar} alt="" referrerPolicy="no-referrer" className="size-11 rounded-full" />
+                : <span className="grid size-11 place-items-center rounded-full bg-aurora/15 text-lg font-bold text-aurora">{(sync.user.name ?? sync.user.email).slice(0, 1).toUpperCase()}</span>}
+              <div className="min-w-0 flex-1">
+                <div className="truncate font-bold">{sync.user.name ?? sync.user.email}</div>
+                <div className="truncate text-xs text-muted" dir="ltr">{sync.user.email}</div>
+              </div>
+              <button onClick={() => void syncNow()} className="inline-flex items-center gap-1 rounded-lg bg-surface-2 px-2.5 py-1.5 text-xs font-semibold">
+                <RefreshCw className={`size-3 ${sync.status === 'syncing' ? 'animate-spin' : ''}`} />{t('Sync')}
+              </button>
+            </div>
+            <div className={`flex items-center gap-2 text-xs ${sync.status === 'error' ? 'text-coral' : 'text-muted'}`}>
+              <Cloud className={`size-3.5 ${sync.status === 'error' ? '' : 'text-aurora'}`} />
+              <span className="num">
+                {sync.status === 'error' ? sync.error : sync.status === 'syncing' ? t('Syncing…') : t('Saved to your Google account · last sync {when}', { when: sync.lastSyncAt ? new Date(sync.lastSyncAt).toLocaleTimeString() : t('never') })}
+                {sync.pending > 0 && ` · ${t('{n} queued', { n: sync.pending })}`}
+              </span>
+            </div>
+            {sync.status === 'error' && <button onClick={() => void signIn()} className="text-xs font-semibold text-aurora">{t('Sign in again')}</button>}
+            <button onClick={signOutDevice} className="inline-flex items-center gap-1.5 text-xs font-semibold text-coral"><LogOut className="size-3.5" />{t('Sign out')}</button>
+          </div>
+        ) : (
+          <div className="card space-y-3 p-4 text-sm">
+            <div className="font-semibold">{t('Save your trip with Google')}</div>
+            <p className="text-xs text-muted">{t('Right now everything is saved only on this device. Sign in to back it up and use it on your iPhone and computer.')}</p>
+            <button onClick={() => void signIn()} className="flex w-full items-center justify-center gap-2.5 rounded-2xl bg-white py-3 font-bold text-[#1f1f1f] shadow-sm">
+              <GoogleIcon />{t('Continue with Google')}
+            </button>
+          </div>
+        )}
+
         <SectionTitle>{t('Appearance')}</SectionTitle>
         <div className="card space-y-3 p-3">
           <Segmented<Theme>
@@ -119,6 +142,13 @@ export default function SettingsPage() {
             <span className="block text-xs text-muted">{t('Webhook URL, bearer token & 60-second walkthrough')}</span>
           </span>
         </button>
+        <button onClick={() => setLockGuide(true)} className="card mt-2 flex w-full items-center gap-3 p-4 text-start">
+          <span className="grid size-11 place-items-center rounded-2xl bg-cyan/10 text-cyan"><Lock className="size-5" /></span>
+          <span className="flex-1">
+            <span className="block font-bold">{t('Lock Screen quick add')}</span>
+            <span className="block text-xs text-muted">{t('Log an expense from the Lock Screen in 3 taps')}</span>
+          </span>
+        </button>
         <div className="card mt-2 px-3">
           <Toggle
             checked={notifyPerm === 'granted'} onChange={toggleNotifications} icon={<BellRing className="size-4" />}
@@ -126,31 +156,6 @@ export default function SettingsPage() {
             hint={notifyPerm === 'unsupported' ? t('Not supported in this browser (install the app to your Home Screen on iOS)') : notifyPerm === 'denied' ? t('Blocked — enable notifications in browser settings') : t('In-app banner always; system notification when the app is in the background')}
           />
         </div>
-
-        <SectionTitle>{t('Cloud sync')}</SectionTitle>
-        <div className="card space-y-3 p-4 text-sm">
-          <div className="flex items-center gap-2">
-            <Cloud className={`size-4 ${sync.status === 'error' ? 'text-coral' : sync.token ? 'text-aurora' : 'text-muted'}`} />
-            <span className="flex-1 font-semibold">
-              {sync.token ? (sync.status === 'error' ? sync.error : sync.status === 'syncing' ? t('Syncing…') : t('Connected · real-time')) : t('Local only — offline on this device')}
-            </span>
-            {sync.token && <button onClick={() => void syncNow()} className="inline-flex items-center gap-1 rounded-lg bg-surface-2 px-2.5 py-1.5 text-xs font-semibold"><RefreshCw className={`size-3 ${sync.status === 'syncing' ? 'animate-spin' : ''}`} />{t('Sync')}</button>}
-          </div>
-          <div className="num text-xs text-muted">
-            {t('{n} changes queued offline', { n: sync.pending })} · {t('last sync {when}', { when: sync.lastSyncAt ? new Date(sync.lastSyncAt).toLocaleString() : t('never') })}
-          </div>
-          <div className="flex gap-2">
-            <div className="relative flex-1">
-              <KeyRound className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-faint" />
-              <input className="field py-2 ps-9 font-mono text-xs" type="password" autoComplete="off" dir="ltr" placeholder={sync.token ? '•••••••• (saved)' : 'NOMADPAY_API_TOKEN'} value={tokenDraft} onChange={(e) => setTokenDraft(e.target.value)} />
-            </div>
-            <button disabled={!tokenDraft.trim()} onClick={async () => { await setToken(tokenDraft); setTokenDraft(''); showToast(t('Token saved'), 'success') }} className="rounded-xl bg-aurora px-4 text-sm font-bold text-on-accent disabled:opacity-40">{t('Save')}</button>
-          </div>
-          {sync.token && <button onClick={() => setToken(null)} className="text-xs font-semibold text-coral">{t('Disconnect this device')}</button>}
-          <p className="text-xs text-muted">{t('Expenses are always saved on this device first (IndexedDB) and sync when online. The same token authorises the Apple Pay webhook.')}</p>
-        </div>
-
-        <ConnectDevice />
 
         <SectionTitle action={<button onClick={async () => { await refreshRates(); showToast(t('Rates refreshed'), 'success') }} className="inline-flex items-center gap-1 text-xs font-semibold text-aurora"><RefreshCw className="size-3" />{t('Refresh')}</button>}>{t('Currency manager')}</SectionTitle>
         <div className="card p-4">
@@ -223,34 +228,6 @@ export default function SettingsPage() {
           </div>
         </div>
 
-        <SectionTitle>{t('Offline cache')}</SectionTitle>
-        <div className="card space-y-2 p-4 text-sm">
-          <div className="flex items-center gap-2">
-            <HardDrive className="size-4 text-muted" />
-            <span className="num flex-1">{storage ? t('{used} used of {quota}', { used: mb(storage.usage), quota: mb(storage.quota) }) : t('Storage info unavailable')}</span>
-            {storage && <span className={`rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${storage.persisted ? 'bg-aurora/15 text-aurora' : 'bg-amber/15 text-amber'}`}>{storage.persisted ? t('persistent') : t('best-effort')}</span>}
-          </div>
-          <div className="num text-xs text-muted">{t('{n} expenses stored on this device · {q} waiting to sync', { n: expenses.length, q: sync.pending })}</div>
-          <div className="flex gap-2 pt-1">
-            {storage && !storage.persisted && (
-              <button onClick={async () => { await navigator.storage.persist?.(); await refreshStorage() }} className="flex-1 rounded-xl bg-surface-2 py-2 text-xs font-semibold">{t('Keep data permanently')}</button>
-            )}
-            <button onClick={clearCaches} className="flex-1 rounded-xl bg-surface-2 py-2 text-xs font-semibold">{t('Clear cached app files')}</button>
-          </div>
-        </div>
-
-        <SectionTitle>{t('Data')}</SectionTitle>
-        <div className="card divide-y divide-line">
-          <button onClick={() => exportCSV(trip, destinations, expenses)} className="flex w-full items-center gap-3 p-4 text-start text-sm font-semibold"><FileSpreadsheet className="size-4 text-aurora" />{t('Export CSV')}</button>
-          <button onClick={() => exportJSON(trip, destinations, expenses, settlements)} className="flex w-full items-center gap-3 p-4 text-start text-sm font-semibold"><FileJson className="size-4 text-steel" />{t('Download JSON backup')}</button>
-          <label className="flex w-full cursor-pointer items-center gap-3 p-4 text-sm font-semibold">
-            <Upload className="size-4 text-cyan" />{t('Restore from backup')}
-            <input type="file" accept="application/json,.json" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) void importBackup(f); e.target.value = '' }} />
-          </label>
-          <button onClick={async () => { if (confirm(t('Replace everything with the demo East Asia trip?'))) { await s.resetToDemo(); showToast(t('Demo trip loaded'), 'success') } }} className="flex w-full items-center gap-3 p-4 text-start text-sm font-semibold"><RotateCcw className="size-4 text-amber" />{t('Reload demo trip')}</button>
-          <button onClick={async () => { if (confirm(t('Delete all expenses and destinations and start a fresh trip?'))) { await s.startEmptyTrip(); showToast(t('Fresh trip started'), 'success') } }} className="flex w-full items-center gap-3 p-4 text-start text-sm font-semibold text-coral"><Database className="size-4" />{t('Start an empty trip')}</button>
-        </div>
-
         <div className="mt-8 flex flex-col items-center gap-1 pb-2 text-center">
           <LogoMark className="size-14" />
           <Wordmark className="text-lg" />
@@ -258,6 +235,7 @@ export default function SettingsPage() {
         </div>
       </div>
       <ShortcutGuideSheet open={guide} onClose={() => setGuide(false)} />
+      <LockScreenGuideSheet open={lockGuide} onClose={() => setLockGuide(false)} />
     </>
   )
 }

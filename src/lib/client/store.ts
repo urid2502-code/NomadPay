@@ -5,10 +5,11 @@ import { useCallback } from 'react'
 import { destinationForDate, type Scope } from '../budget'
 import { fallbackTable, formatMoney, rateToHome, roundMoney } from '../currencies'
 import { setDateLocale, todayISO } from '../dates'
-import { API_BASE, asset } from '../config'
+import { API_BASE, asset, BASE_PATH } from '../config'
 import { translate } from '../i18n'
 import { buildSeed } from '../seed'
 import type { Destination, Expense, RatesTable, RecordKind, Settlement, SyncRecord, SyncResponse, Trip } from '../types'
+import { supabase, userOf, type AuthUser } from './auth'
 import { ackOutbox, clearData, getAllRecords, getMeta, getOutbox, getRecords, putRecords, setMeta } from './db'
 
 /** User preference; 'system' follows the phone's light/dark setting. */
@@ -47,7 +48,10 @@ export interface SheetState {
 }
 
 interface SyncInfo {
-  token: string | null
+  /** Signed-in Google account; null = local only. */
+  user: AuthUser | null
+  /** Personal key for iOS Shortcuts (Apple Pay / Lock Screen), issued by the server after sign-in. */
+  hookToken: string | null
   cursor: number
   pending: number
   status: SyncStatus
@@ -86,7 +90,8 @@ interface AppState {
   refreshRates: () => Promise<void>
   setRateOverride: (currency: string, unitsPerUsd: number | null) => Promise<void>
   syncNow: () => Promise<void>
-  setToken: (token: string | null) => Promise<void>
+  signIn: () => Promise<void>
+  signOut: () => Promise<void>
   setScope: (scope: Scope) => void
   setTheme: (theme: Theme) => void
   setLang: (lang: Lang) => void
@@ -128,6 +133,28 @@ let syncTimer: ReturnType<typeof setTimeout> | undefined
 let syncing: Promise<void> | null = null
 let initPromise: Promise<void> | null = null
 let toastId = 0
+/** Account whose data this device currently holds (null = data never tied to an account). */
+let adoptedUser: string | null = null
+
+class AuthError extends Error {}
+
+async function accessToken() {
+  const { data } = await supabase.auth.getSession()
+  const token = data.session?.access_token
+  if (!token) throw new AuthError('Session expired – please sign in again')
+  return token
+}
+
+async function postSync(since: number, changes: SyncRecord[]): Promise<SyncResponse> {
+  const res = await fetch(`${API_BASE}/sync`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await accessToken()}` },
+    body: JSON.stringify({ since, changes }),
+  })
+  if (res.status === 401) throw new AuthError('Session expired – please sign in again')
+  if (!res.ok) throw new Error(`Sync failed (${res.status})`)
+  return (await res.json()) as SyncResponse
+}
 
 /** System notification for webhook expenses that arrive while the app is in the background. */
 function notify(title: string, body: string) {
@@ -214,40 +241,116 @@ export const useApp = create<AppState>((set, get) => {
     await commit([...tombstones, ...stamped])
   }
 
+  /** First sync of an account on this device: pull the cloud trip before pushing anything, so demo/local data
+   * can never overwrite it. Local data is uploaded only if the account is still empty. */
+  async function adoptAccount(user: AuthUser) {
+    const local = [...records.values()]
+    const pendingIds = new Set((await getOutbox()).map((o) => o.id))
+    const wasLegacySynced = adoptedUser === null && get().sync.lastSyncAt != null
+    const sameDeviceData = adoptedUser === null
+    const res = await postSync(0, [])
+    const cloud = res.changes
+    records.clear()
+    await clearData()
+    for (const r of cloud) records.set(r.id, r)
+    await putRecords(cloud, false)
+    adoptedUser = user.id
+    const now = Date.now()
+    await Promise.all([setMeta('userId', user.id), setMeta('cursor', res.cursor), setMeta('lastSyncAt', now)])
+    set((s) => ({ ...derive(), sync: { ...s.sync, cursor: res.cursor, pending: 0, lastSyncAt: now } }))
+
+    const cloudEmpty = !cloud.some((r) => !r.deleted)
+    if (cloudEmpty) {
+      // New account: keep what the user built on this device, but don't upload the untouched demo trip.
+      const seedIds = new Set((await seedRecords()).map((r) => r.id))
+      const userMade = sameDeviceData && local.some((r) => !r.deleted && !seedIds.has(r.id))
+      if (userMade) await commit(local)
+      else {
+        const today = todayISO()
+        await commit([toRecord('trip', { ...EMPTY_TRIP, startDate: today, endDate: today, updatedAt: Date.now() })])
+      }
+    } else if (wasLegacySynced) {
+      // This device synced before accounts existed: keep its unsent edits.
+      const unsent = local.filter((r) => pendingIds.has(r.id) && r.updatedAt > (records.get(r.id)?.updatedAt ?? -1))
+      if (unsent.length) await commit(unsent)
+    }
+  }
+
+  async function fetchMe() {
+    try {
+      const res = await fetch(`${API_BASE}/me`, { headers: { Authorization: `Bearer ${await accessToken()}` } })
+      if (!res.ok) return
+      const { hookToken } = (await res.json()) as { hookToken?: string }
+      if (!hookToken) return
+      await setMeta('hookToken', hookToken)
+      set((s) => ({ sync: { ...s.sync, hookToken } }))
+    } catch {
+      /* retried on next launch */
+    }
+  }
+
+  function onSignedIn(user: AuthUser) {
+    void setMeta('user', user)
+    set((s) => ({ sync: { ...s.sync, user, status: 'idle', error: undefined } }))
+    void get().syncNow().then(() => { if (!get().sync.hookToken && adoptedUser === user.id) void fetchMe() })
+  }
+
   async function initialize() {
     const theme = (localStorage.getItem('np-theme') as Theme | null) ?? 'dark'
     const lang = (localStorage.getItem('np-lang') as Lang | null) ?? 'en'
     setDateLocale(lang)
     const scope = localStorage.getItem('np-scope') ?? 'trip'
-    const [all, outbox, rates, token, cursor, lastSyncAt] = await Promise.all([
-      getAllRecords(), getOutbox(), getMeta<RatesTable>('rates'), getMeta<string>('token'), getMeta<number>('cursor'), getMeta<number>('lastSyncAt'),
+    const [all, outbox, rates, cursor, lastSyncAt, userId, cachedUser, hookToken] = await Promise.all([
+      getAllRecords(), getOutbox(), getMeta<RatesTable>('rates'), getMeta<number>('cursor'), getMeta<number>('lastSyncAt'),
+      getMeta<string>('userId'), getMeta<AuthUser>('user'), getMeta<string>('hookToken'),
     ])
     for (const r of all) records.set(r.id, r)
+    adoptedUser = userId ?? null
+
+    // Finishes a Google sign-in redirect (?code=…) and restores the saved session.
+    const { data } = await supabase.auth.getSession().catch(() => ({ data: { session: null } }))
+    const url = new URL(window.location.href)
+    const authError = url.searchParams.get('error_description')
+    if (url.searchParams.has('code') || authError) {
+      for (const k of ['code', 'error', 'error_code', 'error_description', 'state']) url.searchParams.delete(k)
+      window.history.replaceState(null, '', url.pathname + url.search + url.hash)
+    }
+    // Offline, an expired session can't refresh yet; keep showing the account until we're back online.
+    const user = userOf(data.session) ?? (!navigator.onLine && cachedUser && cachedUser.id === userId ? cachedUser : null)
+
     set({
       ...derive(),
       theme,
       lang,
       online: navigator.onLine,
       rates: rates ? { ...rates, source: 'cached' } : fallbackTable(),
-      sync: { token: token ?? null, cursor: cursor ?? 0, pending: outbox.length, status: 'idle', lastSyncAt: lastSyncAt ?? null },
+      sync: {
+        user, hookToken: user && user.id === userId ? hookToken ?? null : null,
+        cursor: cursor ?? 0, pending: outbox.length, status: user ? 'idle' : 'disabled', lastSyncAt: lastSyncAt ?? null,
+      },
     })
 
-    // One-time connect link: https://…/NomadPay/#connect=<token> (the hash never reaches any server).
-    const connect = /[#&]connect=([^&]+)/.exec(window.location.hash)?.[1]
-    if (connect) {
-      window.history.replaceState(null, '', window.location.pathname + window.location.search)
-      await get().setToken(decodeURIComponent(connect))
-      get().showToast(translate(lang, 'Device connected – your trip is syncing'), 'success')
-    } else if (!all.length) {
-      // Empty device with a token: pull the real trip first; only fall back to the demo trip if the cloud is empty.
-      if (get().sync.token && navigator.onLine) await get().syncNow()
+    if (!all.length) {
+      // Signed-in device without data: pull the real trip first; only fall back to the demo trip if there is none.
+      if (user && navigator.onLine) await get().syncNow()
       if (!records.size) await commit(await seedRecords())
     }
 
     const s = get()
     set({ scope: scope === 'trip' || s.destinations.some((d) => d.id === scope) ? scope : 'trip', ready: true })
+    if (authError) get().showToast(authError, 'error')
+
+    supabase.auth.onAuthStateChange((event, session) => {
+      const next = userOf(session)
+      // Supabase warns against awaiting its own calls inside this callback.
+      setTimeout(() => {
+        if (next && next.id !== get().sync.user?.id) onSignedIn(next)
+        else if (event === 'SIGNED_OUT' && get().sync.user) set((st) => ({ sync: { ...st.sync, user: null, hookToken: null, status: 'disabled' } }))
+      }, 0)
+    })
+
     void get().refreshRates()
-    void get().syncNow()
+    if (user) onSignedIn(user)
   }
 
   return {
@@ -261,7 +364,7 @@ export const useApp = create<AppState>((set, get) => {
     theme: 'dark',
     lang: 'en',
     online: true,
-    sync: { token: null, cursor: 0, pending: 0, status: 'idle', lastSyncAt: null },
+    sync: { user: null, hookToken: null, cursor: 0, pending: 0, status: 'idle', lastSyncAt: null },
     toast: null,
     sheet: { open: false },
 
@@ -359,8 +462,8 @@ export const useApp = create<AppState>((set, get) => {
 
     async syncNow() {
       if (syncing) return syncing
-      const { token } = get().sync
-      if (!token) {
+      const { user } = get().sync
+      if (!user) {
         set((s) => ({ sync: { ...s.sync, status: 'disabled' } }))
         return
       }
@@ -371,63 +474,48 @@ export const useApp = create<AppState>((set, get) => {
       syncing = (async () => {
         set((s) => ({ sync: { ...s.sync, status: 'syncing', error: undefined } }))
         try {
-          const outbox = await getOutbox()
-          const changes = await getRecords(outbox.map((o) => o.id))
-          const res = await fetch(`${API_BASE}/sync`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-            body: JSON.stringify({ since: get().sync.cursor, changes }),
-          })
-          if (res.status === 401) throw new Error('Token rejected by server')
-          if (!res.ok) throw new Error(`Sync failed (${res.status})`)
-          const json = (await res.json()) as SyncResponse
-          await ackOutbox(outbox)
-          await applyRemote(json.changes)
-          const remaining = (await getOutbox()).length
-          const now = Date.now()
-          await Promise.all([setMeta('cursor', json.cursor), setMeta('lastSyncAt', now)])
-          set((s) => ({ sync: { ...s.sync, cursor: json.cursor, pending: remaining, status: 'idle', lastSyncAt: now } }))
+          if (adoptedUser !== user.id) {
+            await adoptAccount(user)
+          } else {
+            const outbox = await getOutbox()
+            const changes = await getRecords(outbox.map((o) => o.id))
+            const json = await postSync(get().sync.cursor, changes)
+            await ackOutbox(outbox)
+            await applyRemote(json.changes)
+            const remaining = (await getOutbox()).length
+            const now = Date.now()
+            await Promise.all([setMeta('cursor', json.cursor), setMeta('lastSyncAt', now)])
+            set((s) => ({ sync: { ...s.sync, cursor: json.cursor, pending: remaining, lastSyncAt: now } }))
+          }
+          set((s) => ({ sync: { ...s.sync, status: 'idle' } }))
         } catch (err) {
-          set((s) => ({ sync: { ...s.sync, status: navigator.onLine ? 'error' : 'offline', error: (err as Error).message } }))
+          const lang = get().lang
+          const message = err instanceof AuthError ? translate(lang, 'Session expired – please sign in again') : (err as Error).message
+          set((s) => ({ sync: { ...s.sync, status: navigator.onLine ? 'error' : 'offline', error: message } }))
         } finally {
           syncing = null
         }
       })()
       return syncing
     },
-    async setToken(token) {
-      const clean = token?.trim() || null
-      const neverSynced = get().sync.lastSyncAt == null
-      await setMeta('token', clean)
-      // a new server may hold different data, so pull everything again
-      await setMeta('cursor', 0)
-      set((s) => ({ sync: { ...s.sync, token: clean, cursor: 0, status: clean ? 'idle' : 'disabled', error: undefined } }))
-      if (!clean) return
-
-      if (neverSynced) {
-        // This device's data (usually the demo trip) was never uploaded. Pull the cloud first so it can't
-        // overwrite the real trip; upload it only if the cloud turns out to be empty.
-        const local = [...records.values()]
-        records.clear()
-        await clearData()
-        set((s) => ({ ...derive(), sync: { ...s.sync, pending: 0 } }))
-        await get().syncNow()
-        if (get().sync.status === 'error' || get().sync.status === 'offline') {
-          for (const r of local) records.set(r.id, r)
-          await putRecords(local, false)
-          set(derive())
-        } else if (!records.size && local.length) {
-          await commit(local)
-        }
-        return
-      }
-
-      const all = [...records.values()]
-      await putRecords(all, true)
-      set((s) => ({ sync: { ...s.sync, pending: all.length } }))
-      void get().syncNow()
+    async signIn() {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo: `${window.location.origin}${BASE_PATH}/settings/`, queryParams: { prompt: 'select_account' } },
+      })
+      if (error) get().showToast(error.message, 'error')
     },
-
+    async signOut() {
+      // Push unsent changes first so nothing is lost, then remove this account's data from the device.
+      if (get().sync.pending) await get().syncNow()
+      await supabase.auth.signOut({ scope: 'local' }).catch(() => undefined)
+      adoptedUser = null
+      records.clear()
+      await clearData()
+      await Promise.all([setMeta('userId', null), setMeta('user', null), setMeta('hookToken', null), setMeta('cursor', 0), setMeta('lastSyncAt', null)])
+      set((s) => ({ ...derive(), sync: { ...s.sync, user: null, hookToken: null, cursor: 0, pending: 0, lastSyncAt: null, status: 'disabled', error: undefined } }))
+      await commit(await seedRecords())
+    },
     setScope(scope) {
       localStorage.setItem('np-scope', scope)
       set({ scope })

@@ -8,8 +8,8 @@ It covers TravelSpend's free and Pro features, plus Apple Pay automation.
 ![NomadPay mark](public/icon.svg)
 
 **Stack:** Next.js 16 (App Router, static export) · TypeScript · Tailwind CSS 4 · Framer Motion · Recharts · Leaflet · Lucide.
-**Hosting:** GitHub Pages (front end) + a Supabase Edge Function (`nomadpay`) backed by a Supabase table.
-**Data:** IndexedDB on the device, with an outbox sync queue to Supabase.
+**Hosting:** GitHub Pages (front end) + a Supabase Edge Function (`nomadpay`) backed by Supabase tables, with Google sign-in (Supabase Auth).
+**Data:** IndexedDB on the device, with an outbox sync queue to the signed-in user's private trip in Supabase.
 
 ## Quick start
 
@@ -21,13 +21,12 @@ npm run build        # static export into out/
 npm run preview      # serve out/ locally
 ```
 
-The app talks to the hosted Edge Function even in development. Paste your token under **Settings → Cloud sync** to sync.
+The app talks to the hosted Edge Function even in development. Sign in with Google under **Settings → Account** to sync.
 
 ## Open it on your iPhone
 
-1. On a device that is already connected, open **Settings → Open on your iPhone**.
-2. Scan the QR code with the iPhone camera. Safari opens NomadPay with the sync token already applied (`#connect=<token>`).
-3. In Safari: **Share → Add to Home Screen**. It now runs as a full-screen, offline-capable app.
+1. Open https://urid2502-code.github.io/NomadPay/ in Safari and tap **Share → Add to Home Screen**.
+2. Open the installed app → **Settings → Continue with Google** and sign in with the same Google account as on your computer.
 
 ## Features
 
@@ -38,6 +37,8 @@ The app talks to the hosted Edge Function even in development. Paste your token 
 | Pro options | Exclude from daily average · spread over multiple days · split equally/exact/% · tags · notes · compressed receipt photo · location pin (search, map or GPS) · manual exchange rate. |
 | Budgets | Total trip and destination views with a countries carousel. A pace arc shows "Under budget by ₪12/day" / "On track" / "Warning: +₪8/day", plus today's allowance, runway, and projected end balance per country. Shared expenses count only **your share**. |
 | Apple Pay | iOS Shortcuts *Transaction* automation → Edge Function. Matches the destination by timestamp, converts with live FX, categorizes by merchant keyword and adds an Apple Pay badge. Retries are de-duplicated; the open app picks new expenses up within seconds. |
+| Lock Screen | A Shortcut on the iOS 18 Lock Screen (or Control Center / Action Button / Back Tap) asks for amount, category and payment method and logs the expense without opening the app. |
+| Account | Sign in with Google; every account has its own private trip. Signed out, everything stays on the device. |
 | Smart import | Paste a card/bank SMS (Hebrew or English) or drop an Apple Wallet screenshot or receipt. OCR runs on the device with Tesseract.js. |
 | Peers | Companions, balances, Splitwise-style simplified "who owes whom", one-tap **Settle up** (with undo). |
 | Stats | Category donut and ranked list, spend by destination, daily burn timeline vs. target, cash vs. card with an ATM planner, top tags, and a Leaflet expense map. |
@@ -47,11 +48,11 @@ The app talks to the hosted Edge Function even in development. Paste your token 
 
 ## Apple Pay → NomadPay (iOS Shortcuts)
 
-The full guide (with your URL and token) is in **Settings → iOS Shortcut setup guide**. In short:
+The full guide (with your URL and personal key) is in **Settings → iOS Shortcut setup guide**; the Lock Screen version is in **Settings → Lock Screen quick add**. Shortcuts can't sign in with Google, so each account gets a personal key that can only add expenses. In short:
 
 1. Shortcuts → Automation → **+** → **Transaction** → pick your cards → *Run Immediately*.
-2. Add **Get Contents of URL**: `https://<project-ref>.supabase.co/functions/v1/nomadpay/apple-pay`, Method `POST`, header `Authorization: Bearer <token>`.
-3. JSON body: `amount` → *Amount*, `merchant` → *Merchant*, `card_name` → *Card or Pass*, `timestamp` → *Current Date (ISO 8601)*, `currency` optional.
+2. Add **Get Contents of URL**: `https://<project-ref>.supabase.co/functions/v1/nomadpay/apple-pay`, Method `POST`, header `Authorization: Bearer <personal key>`.
+3. JSON body: `amount` → *Amount*, `merchant` → *Merchant*, `card_name` → *Card or Pass*, `timestamp` → *Current Date (ISO 8601)*, `currency` optional. For manual quick adds also send `category` and `payment_method` (ids or labels such as `Food & Drink`, `Cash`).
 4. Optional: *Get Dictionary Value* `message` → *Show Notification*.
 
 ```bash
@@ -72,7 +73,15 @@ curl -X POST https://<project-ref>.supabase.co/functions/v1/nomadpay/apple-pay \
 $env:SUPABASE_ACCESS_TOKEN = 'sbp_…'; npm run deploy:function
 ```
 
-This bundles [`supabase/functions/nomadpay`](supabase/functions/nomadpay/index.ts), deploys it with JWT verification off (it checks its own Bearer token) and sets its secrets.
+This bundles [`supabase/functions/nomadpay`](supabase/functions/nomadpay/index.ts), deploys it with JWT verification off (it validates sessions and personal keys itself) and sets its secrets.
+
+### Google sign-in
+
+1. Google Cloud Console → Credentials → OAuth client ID (Web application). Redirect URI: `https://<project-ref>.supabase.co/auth/v1/callback`.
+2. Supabase → Authentication → Providers → Google: paste the client ID and secret.
+3. Supabase → Authentication → URL configuration: site URL `https://<user>.github.io/NomadPay/`, redirect URLs `https://<user>.github.io/NomadPay/**` and `http://localhost:3000/**`.
+
+`NOMADPAY_OWNER_EMAIL` (optional) adopts data synced before accounts existed, and keeps the old `NOMADPAY_API_TOKEN` working as that user's personal key.
 
 ### Front end (GitHub Pages)
 
@@ -85,9 +94,10 @@ The npm scripts run Node with `--use-system-ca`, so they also work on networks t
 
 | Route | Purpose |
 | --- | --- |
-| `POST /apple-pay` | iOS Shortcut target (Bearer / `X-Api-Token` / `?token=`) |
-| `POST /sync` | push local changes (last-write-wins) + pull changes since a cursor |
-| `GET /sync` | status check (Bearer) |
+| `GET /me` | signed-in user + personal Shortcut key (Supabase session) |
+| `POST /apple-pay` | iOS Shortcut target (personal key as Bearer / `X-Api-Token` / `?token=`) |
+| `POST /sync` | push local changes (last-write-wins) + pull changes since a cursor (Supabase session) |
+| `GET /sync` | status check (Supabase session) |
 | `GET /rates` | daily USD-based exchange rates (public, cached) |
 
 ## Project layout

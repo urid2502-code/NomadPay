@@ -1,8 +1,9 @@
 'use client'
 
 import { motion } from 'framer-motion'
-import { CloudOff, Globe2, Plus, RefreshCw, Settings } from 'lucide-react'
+import { CloudOff, Globe2, LogIn, Plus, RefreshCw, Settings } from 'lucide-react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { useState, type ReactNode } from 'react'
 import { useApp, useT } from '@/lib/client/store'
 import { DestinationEditor } from './DestinationEditor'
@@ -12,15 +13,17 @@ import { LogoMark } from './Logo'
 export function SyncBadge() {
   const { sync, online, syncNow } = useApp()
   const t = useT()
-  const label = !online ? t('Offline') : sync.status === 'syncing' ? t('Syncing') : sync.status === 'error' ? t('Sync error') : sync.status === 'disabled' ? t('Local') : sync.pending ? t('{n} queued', { n: sync.pending }) : t('Synced')
-  const color = !online || sync.status === 'error' ? 'text-amber' : sync.status === 'disabled' ? 'text-muted' : 'text-muted'
+  const router = useRouter()
+  const signedOut = !sync.user
+  const label = !online ? t('Offline') : signedOut ? t('Sign in') : sync.status === 'syncing' ? t('Syncing') : sync.status === 'error' ? t('Sync error') : sync.pending ? t('{n} queued', { n: sync.pending }) : t('Synced')
+  const color = !online || sync.status === 'error' ? 'text-amber' : signedOut ? 'text-aurora' : 'text-muted'
   return (
     <button
-      onClick={() => void syncNow()}
+      onClick={() => (signedOut || sync.status === 'error' ? router.push('/settings') : void syncNow())}
       title={sync.error ?? (sync.lastSyncAt ? new Date(sync.lastSyncAt).toLocaleTimeString() : undefined)}
       className={`inline-flex items-center gap-1 rounded-full bg-surface-2 px-2 py-1 text-[11px] font-semibold ${color}`}
     >
-      {!online ? <CloudOff className="size-3" /> : <RefreshCw className={`size-3 ${sync.status === 'syncing' ? 'animate-spin' : ''}`} />}
+      {!online ? <CloudOff className="size-3" /> : signedOut ? <LogIn className="size-3" /> : <RefreshCw className={`size-3 ${sync.status === 'syncing' ? 'animate-spin' : ''}`} />}
       <span className="num">{label}</span>
     </button>
   )

@@ -126,6 +126,12 @@ describe('apple pay webhook mapping', () => {
   it('rejects payloads without an amount', () => {
     expect(buildApplePayExpense({ merchant: 'x' }, ctx)).toMatchObject({ ok: false, status: 422 })
   })
+  it('logs lock-screen quick adds with the chosen menu labels and no Apple Pay badge', () => {
+    const r = buildApplePayExpense({ amount: '150', category: 'Food & Drink', payment_method: 'Cash', timestamp: '2026-12-04T13:00' }, ctx)
+    expect(r.ok && r.expense).toMatchObject({ amount: 150, currency: 'THB', category: 'food', paymentMethod: 'cash', source: 'manual', title: 'Food & Drink' })
+    const c = buildApplePayExpense({ amount: 80, category: 'coffee', payment_method: 'Credit/Debit', merchant: 'Café Amazon' }, ctx)
+    expect(c.ok && c.expense).toMatchObject({ category: 'coffee', paymentMethod: 'card', title: 'Café Amazon' })
+  })
   it('keeps the phone-local date from Shortcuts timestamps', () => {
     expect(parseTimestamp('2026-12-04T23:50:00+07:00')).toEqual({ date: '2026-12-04', time: '23:50' })
   })

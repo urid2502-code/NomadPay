@@ -330,6 +330,46 @@ export const HE: Record<string, string> = {
   '{n} travellers': '{n} מטיילים',
   '{n}% of days': '{n}% מהימים',
   '{spent} of {budget}': '{spent} מתוך {budget}',
+  'Account': 'חשבון',
+  'Sign out? Your trip stays saved in your Google account and is removed from this device.': 'להתנתק? הטיול נשאר שמור בחשבון Google שלך ויימחק מהמכשיר הזה.',
+  'Signed out': 'התנתקת',
+  'Saved to your Google account · last sync {when}': 'שמור בחשבון Google שלך · סנכרון אחרון {when}',
+  'Sign in again': 'התחברות מחדש',
+  'Sign out': 'התנתקות',
+  'Save your trip with Google': 'שמירת הטיול עם Google',
+  'Right now everything is saved only on this device. Sign in to back it up and use it on your iPhone and computer.':
+    'כרגע הכול שמור רק במכשיר הזה. התחברו כדי לגבות את הטיול ולהשתמש בו באייפון ובמחשב.',
+  'Continue with Google': 'המשך עם Google',
+  'Sign in': 'התחברות',
+  'Scan with the iPhone camera, then sign in with the same Google account': 'סרקו עם המצלמה של האייפון והתחברו עם אותו חשבון Google',
+  'In Safari tap Share → Add to Home Screen to install it like an app.': 'ב-Safari לוחצים שיתוף ← הוספה למסך הבית כדי להתקין כמו אפליקציה.',
+  'Personal key': 'מפתח אישי',
+  'Session expired – please sign in again': 'פג תוקף ההתחברות – התחברו שוב',
+  'Sign in with Google to get your personal key:': 'התחברו עם Google כדי לקבל את המפתח האישי:',
+  'Settings → Account': 'הגדרות ← חשבון',
+  'Lock Screen quick add': 'הוספה מהירה ממסך הנעילה',
+  'Log an expense from the Lock Screen in 3 taps': 'רישום הוצאה ממסך הנעילה ב-3 הקשות',
+  'Log an expense without opening the app': 'רישום הוצאה בלי לפתוח את האפליקציה',
+  'Tap the NomadPay button on your Lock Screen, type the amount, pick a category – done. Destination, currency and exchange rate are filled in automatically.':
+    'לוחצים על כפתור NomadPay במסך הנעילה, מקלידים סכום ובוחרים קטגוריה – וזהו. היעד, המטבע ושער ההמרה מתמלאים אוטומטית.',
+  'Create the shortcut': 'יוצרים את הקיצור',
+  'Shortcuts → + → name it “NomadPay”. Add “Ask for Input”, type Number, prompt “Amount”.':
+    'קיצורים ← + ← קוראים לו „NomadPay”. מוסיפים „בקש קלט” (Ask for Input), סוג: מספר, הנחיה: „Amount”.',
+  'Add a category menu': 'מוסיפים תפריט קטגוריות',
+  'Add “Choose from List” with a List of the categories you use most. Use these exact names:':
+    'מוסיפים „בחר מרשימה” (Choose from List) עם רשימה של הקטגוריות שהכי משתמשים בהן. בדיוק בשמות האלה:',
+  'Optional: payment method': 'אופציונלי: אמצעי תשלום',
+  'Add a second “Choose from List” with how you paid. Skip it to always log Cash.':
+    'מוסיפים „בחר מרשימה” נוסף עם אמצעי התשלום. בלעדיו כל הוצאה תירשם כמזומן.',
+  'Send it to NomadPay': 'שולחים ל-NomadPay',
+  'Add “Get Contents of URL” with the URL below, Method POST, header Authorization = Bearer YOUR_TOKEN, and a JSON body:':
+    'מוסיפים „קבל תוכן של URL” עם הכתובת למטה, Method POST, כותרת Authorization = Bearer YOUR_TOKEN, וגוף JSON:',
+  'Show a confirmation': 'מציגים אישור',
+  'Put it on the Lock Screen': 'מוסיפים למסך הנעילה',
+  'Long-press the Lock Screen → Customize → Lock Screen. Tap − on the flashlight or camera button, then + → Shortcut → NomadPay. (iOS 18 or later)':
+    'לחיצה ארוכה על מסך הנעילה ← התאמה אישית ← מסך נעילה. לוחצים − על כפתור הפנס או המצלמה, ואז + ← קיצור ← NomadPay. (iOS 18 ומעלה)',
+  'The same shortcut also works from Control Center, the Action Button, or Back Tap (Settings → Accessibility → Touch → Back Tap). It needs an internet connection; offline, use the + button in the app.':
+    'אותו קיצור עובד גם ממרכז הבקרה, מכפתור הפעולה או מהקשה בגב המכשיר (הגדרות ← נגישות ← מגע ← הקשה על הגב). נדרש חיבור לאינטרנט; בלי חיבור משתמשים בכפתור + באפליקציה.',
   '{used} used of {quota}': '{used} בשימוש מתוך {quota}',
   '…or type / drop here': '…או הקלידו / גררו לכאן',
 }
