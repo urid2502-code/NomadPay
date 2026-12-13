@@ -9,16 +9,18 @@ import { currentDestination, destinationForDate } from '@/lib/budget'
 import { evaluateExpression, hasOperator } from '@/lib/calc'
 import { guessCategory, PAYMENT_METHODS } from '@/lib/categories'
 import { useCategories } from '@/lib/client/hooks'
-import { compressImage, getPosition } from '@/lib/client/image'
+import { compressImage } from '@/lib/client/image'
 import { useApp, useT } from '@/lib/client/store'
 import { CURRENCIES, currencyInfo, formatMoney, roundMoney } from '@/lib/currencies'
 import { addDays, diffDays, relativeDayLabel, todayISO } from '@/lib/dates'
+import { countryCodeOf } from '@/lib/flags'
 import { uid } from '@/lib/ids'
 import type { CategoryId, Expense, ExpenseSplit, PaymentMethod, SplitMode } from '@/lib/types'
 import { Glyph } from './CategoryIcon'
 import { ApplePayBadge } from './ExpenseRow'
 import { Flag } from './Flag'
 import { applyKey, Keypad } from './Keypad'
+import { LocationField } from './LocationField'
 import { Sheet } from './Sheet'
 import { haptic, Pill, Segmented, Toggle } from './ui'
 
@@ -72,9 +74,8 @@ function ExpenseForm() {
     paidBy: trip.meId, mode: 'equal', shares: Object.fromEntries(trip.people.map((p) => [p.id, 1])),
   })
   const [location, setLocation] = useState(base?.location)
-  const [locating, setLocating] = useState(false)
   const [manualRate, setManualRate] = useState(existing?.rateSource === 'manual' ? String(existing.rate) : '')
-  const [more, setMore] = useState(!!existing && !!(existing.notes || existing.tags.length || existing.receipt || existing.spreadUntil || existing.split || existing.excludeFromBudget))
+  const [more, setMore] = useState(!!existing && !!(existing.notes || existing.tags.length || existing.receipt || existing.spreadUntil || existing.split || existing.excludeFromBudget || existing.location))
   const [pickCurrency, setPickCurrency] = useState(false)
   const [textFocus, setTextFocus] = useState(false)
 
@@ -164,20 +165,13 @@ function ExpenseForm() {
     showToast(t('Deleted “{title}”', { title: existing.title }), 'info', { label: t('Undo'), run: () => void saveExpense({ ...existing, deleted: undefined }) })
   }
 
-  const attachLocation = async () => {
-    if (location) return setLocation(undefined)
-    setLocating(true)
-    try {
-      const pos = await getPosition()
-      setLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude, label: title || destinations.find((d) => d.id === destId)?.name })
-    } catch {
-      showToast(t('Location unavailable'), 'error')
-    } finally {
-      setLocating(false)
-    }
-  }
-
   const dest = destinations.find((d) => d.id === destId)
+  // Map starts where earlier expenses in this destination were pinned.
+  const mapCenter = useMemo((): [number, number] | undefined => {
+    const pins = expenses.filter((e) => e.location && e.destinationId === destId).slice(0, 25)
+    if (!pins.length) return undefined
+    return [pins.reduce((s, e) => s + e.location!.lat, 0) / pins.length, pins.reduce((s, e) => s + e.location!.lng, 0) / pins.length]
+  }, [expenses, destId])
   const display = expr || '0'
   const fontSize = display.length > 14 ? 'text-3xl' : display.length > 9 ? 'text-4xl' : 'text-[52px]'
   const quickCurrencies = [...new Set([dest?.currency, home, 'USD', currency].filter(Boolean) as string[])]
@@ -409,11 +403,9 @@ function ExpenseForm() {
                   {receipt && (
                     <button onClick={() => setReceipt(undefined)} className="grid w-12 place-items-center rounded-2xl bg-surface-2 text-muted" aria-label={t('Remove receipt')}><Trash2 className="size-4" /></button>
                   )}
-                  <button onClick={attachLocation} className={`flex flex-1 items-center justify-center gap-2 rounded-2xl border py-3 text-sm font-semibold ${location ? 'border-aurora/40 bg-aurora/10 text-aurora' : 'border-dashed border-line-strong text-muted'}`}>
-                    <MapPin className={`size-4 ${locating ? 'animate-pulse' : ''}`} />
-                    {location ? t('Pinned') : locating ? t('Locating…') : t('Pin location')}
-                  </button>
                 </div>
+
+                <LocationField value={location} onChange={setLocation} countryCode={dest ? countryCodeOf(dest) : null} center={mapCenter} onTyping={setTextFocus} />
 
                 {currency !== home && (
                   <div className="flex flex-wrap items-center gap-2 py-3 text-sm">

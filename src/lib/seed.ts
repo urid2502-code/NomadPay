@@ -1,5 +1,6 @@
 import { FALLBACK_RATES, roundMoney } from './currencies'
 import { addDays, todayISO } from './dates'
+import { flagPalette } from './flags'
 import type { CategoryId, Destination, Expense, PaymentMethod, Settlement, Trip } from './types'
 
 /** Deterministic PRNG so the seeded trip looks the same on every device. */
@@ -175,9 +176,9 @@ export function buildSeed(today = todayISO()) {
 
   const budgetDest = (amount: number, currency: string) => ({ budgetAmount: Math.round(amount * rateFor(currency)), budgetInput: { amount, currency } })
   const destinations: Destination[] = [
-    { id: 'dst_vietnam', name: 'Vietnam', countryCode: 'VN', flag: '🇻🇳', gradient: ['#FF6B6B', '#FFA94D'], startDate: legStarts[0], endDate: legEnds[0], currency: 'VND', budgetMode: 'total', ...budgetDest(22000000, 'VND'), updatedAt: now },
-    { id: 'dst_cambodia', name: 'Cambodia', countryCode: 'KH', flag: '🇰🇭', gradient: ['#C77DFF', '#FF7AB8'], startDate: legStarts[1], endDate: legEnds[1], currency: 'USD', budgetMode: 'total', ...budgetDest(450, 'USD'), updatedAt: now },
-    { id: 'dst_thailand', name: 'Thailand', countryCode: 'TH', flag: '🇹🇭', gradient: ['#19D3C5', '#5CB8FF'], startDate: legStarts[2], endDate: legEnds[2], currency: 'THB', budgetMode: 'total', ...budgetDest(50000, 'THB'), updatedAt: now },
+    { id: 'dst_vietnam', name: 'Vietnam', countryCode: 'VN', flag: '🇻🇳', gradient: flagPalette('VN')!, startDate: legStarts[0], endDate: legEnds[0], currency: 'VND', budgetMode: 'total', ...budgetDest(22000000, 'VND'), updatedAt: now },
+    { id: 'dst_cambodia', name: 'Cambodia', countryCode: 'KH', flag: '🇰🇭', gradient: flagPalette('KH')!, startDate: legStarts[1], endDate: legEnds[1], currency: 'USD', budgetMode: 'total', ...budgetDest(450, 'USD'), updatedAt: now },
+    { id: 'dst_thailand', name: 'Thailand', countryCode: 'TH', flag: '🇹🇭', gradient: flagPalette('TH')!, startDate: legStarts[2], endDate: legEnds[2], currency: 'THB', budgetMode: 'total', ...budgetDest(50000, 'THB'), updatedAt: now },
   ]
 
   const expenses: Expense[] = []

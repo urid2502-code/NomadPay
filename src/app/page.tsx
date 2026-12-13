@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { AppHeader, ScopeSwitcher } from '@/components/AppHeader'
 import { ExpenseRow, PageSkeleton } from '@/components/ExpenseRow'
 import { AnimatedMoney, LinearGauge, RadialGauge } from '@/components/Gauges'
+import { DestinationCarousel, flagBackground } from '@/components/DestinationCarousel'
 import { Flag } from '@/components/Flag'
 import { Wordmark } from '@/components/Logo'
 import { usePaceLabel } from '@/components/PaceLabel'
@@ -76,7 +77,7 @@ export default function HomePage() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ type: 'spring', stiffness: 260, damping: 28 }}
           className="relative overflow-hidden rounded-[26px] border border-[#2DF5E0]/15 p-5 text-[#E6F0F1] shadow-[0_18px_50px_-24px_rgba(25,211,197,0.55)]"
-          style={{ background: 'linear-gradient(135deg, #0A7075 0%, #0C969C 42%, #2F7FD6 78%, #6B5BD6 100%)' }}
+          style={{ background: dest ? flagBackground(dest) : 'linear-gradient(135deg, #0A7075 0%, #0C969C 42%, #2F7FD6 78%, #6B5BD6 100%)' }}
         >
           <div className="pointer-events-none absolute -end-20 -top-24 size-64 rounded-full bg-[#2DF5E0]/20 blur-3xl" />
           <div className="pointer-events-none absolute -bottom-24 -start-16 size-56 rounded-full bg-[#C77DFF]/30 blur-3xl" />
@@ -117,21 +118,12 @@ export default function HomePage() {
           <Stat icon={<TrendingUp className="size-3.5" />} color="#C77DFF" label={t('Avg daily')} value={formatMoney(summary.avgDaily, home)} tone={pace.tone === 'over' ? STATUS_COLOR.over : undefined} />
         </div>
 
-        {/* Active destination */}
-        {scope === 'trip' && active && activeSummary && (
-          <button onClick={() => setScope(active.id)} className="card mt-3 flex w-full items-center gap-3 p-3 text-start">
-            <span className="grid size-10 place-items-center rounded-xl bg-surface-2"><Flag d={active} size="md" /></span>
-            <span className="min-w-0 flex-1">
-              <span className="flex items-center gap-1.5 text-sm font-semibold">
-                {activeSummary.phase === 'active' && <span className="size-1.5 rounded-full bg-aurora" />}
-                {activeSummary.phase === 'active' ? t('Now in {place}', { place: active.name }) : t('Next: {place}', { place: active.name })}
-              </span>
-              <span className="num block truncate text-xs text-muted">
-                {activeSummary.phase === 'active' ? t('Day {n} of {total}', { n: activeSummary.elapsedDays, total: activeSummary.totalDays }) : formatDay(active.startDate)} · {currencyInfo(active.currency).symbol} {active.currency} · {t('{n} days left', { n: activeSummary.daysLeft })}
-              </span>
-            </span>
-            <ArrowRight className="flip-rtl size-4 text-faint" />
-          </button>
+        {/* Countries carousel (Total trip view) */}
+        {scope === 'trip' && destinations.length > 0 && (
+          <>
+            <SectionTitle action={<Link href="/destinations" className="text-xs font-semibold text-aurora">{t('Manage')}</Link>}>{t('Destinations')}</SectionTitle>
+            <DestinationCarousel />
+          </>
         )}
 
         {/* Today */}
@@ -204,31 +196,6 @@ export default function HomePage() {
           </Link>
         )}
 
-        {scope === 'trip' && (
-          <>
-            <SectionTitle action={<Link href="/destinations" className="text-xs font-semibold text-aurora">{t('Manage')}</Link>}>{t('Destinations')}</SectionTitle>
-            <div className="no-scrollbar -mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1">
-              {destinations.map((d) => {
-                const s = summarize(trip, destinations, expenses, d.id, today)
-                return (
-                  <button key={d.id} onClick={() => setScope(d.id)} className="card relative isolate w-44 shrink-0 snap-start overflow-hidden p-3.5 text-start">
-                    <span className="pointer-events-none absolute inset-0 -z-10" style={{ background: `linear-gradient(160deg, ${d.gradient[0]}2e 0%, transparent 60%)` }} />
-                    <span className="absolute inset-x-0 top-0 h-1" style={{ background: `linear-gradient(90deg, ${d.gradient[0]}, ${d.gradient[1]})`, boxShadow: `0 0 12px ${d.gradient[0]}aa` }} />
-                    <div className="relative flex items-center justify-between">
-                      <Flag d={d} size="md" />
-                      {s.phase === 'active' && <span className="rounded-full bg-aurora/12 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-aurora">{t('Now')}</span>}
-                      {s.phase === 'finished' && <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-muted">{t('Done')}</span>}
-                    </div>
-                    <div className="mt-2 font-semibold">{d.name}</div>
-                    <div className="num text-[11px] text-muted">{formatDay(d.startDate)} – {formatDay(d.endDate)}</div>
-                    <div className="mt-2.5"><LinearGauge progress={s.spent / Math.max(1, destinationBudget(d))} color={STATUS_COLOR[s.status]} height={5} /></div>
-                    <div className="num mt-1.5 text-[11px] text-muted"><span className="font-semibold text-ink">{formatMoney(s.spent, home)}</span> / {formatMoney(destinationBudget(d), home)}</div>
-                  </button>
-                )
-              })}
-            </div>
-          </>
-        )}
 
         <SectionTitle action={<Link href="/feed" className="text-xs font-semibold text-aurora">{t('See all')}</Link>}>{t('Recent transactions')}</SectionTitle>
         <div className="card p-1.5">
