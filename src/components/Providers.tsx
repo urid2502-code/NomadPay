@@ -36,16 +36,33 @@ export function Providers({ children }: { children: ReactNode }) {
     const poll = setInterval(() => { if (document.visibilityState === 'visible') void syncNow() }, 15000)
 
     const onMessage = (e: MessageEvent) => { if (e.data?.type === 'flush-outbox') void syncNow() }
+    // When a new deploy's service worker takes over, reload once so the installed app never shows a stale version.
+    const hadController = 'serviceWorker' in navigator && !!navigator.serviceWorker.controller
+    let reloaded = false
+    const onControllerChange = () => {
+      if (!hadController || reloaded) return
+      reloaded = true
+      window.location.reload()
+    }
+    const checkForUpdate = () => {
+      if (document.visibilityState === 'visible') void navigator.serviceWorker?.getRegistration().then((r) => r?.update()).catch(() => undefined)
+    }
     if ('serviceWorker' in navigator && process.env.NODE_ENV === 'production') {
       navigator.serviceWorker.register(asset('/sw.js'), { scope: asset('/') }).catch(() => undefined)
       navigator.serviceWorker.addEventListener('message', onMessage)
+      navigator.serviceWorker.addEventListener('controllerchange', onControllerChange)
+      document.addEventListener('visibilitychange', checkForUpdate)
     }
     return () => {
       window.removeEventListener('online', on)
       window.removeEventListener('offline', off)
       document.removeEventListener('visibilitychange', visible)
+      document.removeEventListener('visibilitychange', checkForUpdate)
       clearInterval(poll)
-      if ('serviceWorker' in navigator) navigator.serviceWorker.removeEventListener('message', onMessage)
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.removeEventListener('message', onMessage)
+        navigator.serviceWorker.removeEventListener('controllerchange', onControllerChange)
+      }
     }
   }, [init, setOnline, syncNow])
 

@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from 'framer-motion'
 import {
-  Banknote, CalendarDays, Check, ChevronDown, CreditCard, Globe2, Landmark, PenLine, Smartphone, Trash2, Users, X,
+  Banknote, CalendarDays, CalendarRange, Check, ChevronDown, CreditCard, Globe2, Landmark, PenLine, Smartphone, Trash2, Users, X,
 } from 'lucide-react'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { currentDestination, destinationForDate } from '@/lib/budget'
@@ -11,7 +11,7 @@ import { guessCategory, PAYMENT_METHODS } from '@/lib/categories'
 import { useCategories } from '@/lib/client/hooks'
 import { useApp, useT } from '@/lib/client/store'
 import { CURRENCIES, currencyInfo, formatMoney, roundMoney } from '@/lib/currencies'
-import { relativeDayLabel, todayISO } from '@/lib/dates'
+import { addDays, diffDays, relativeDayLabel, todayISO } from '@/lib/dates'
 import { uid } from '@/lib/ids'
 import type { CategoryId, Expense, ExpenseSplit, PaymentMethod, SplitMode } from '@/lib/types'
 import { Glyph } from './CategoryIcon'
@@ -87,7 +87,7 @@ function ExpenseForm() {
   const notes = base?.notes ?? ''
   const receipt = base?.receipt
   const exclude = base?.excludeFromBudget ?? false
-  const spreadUntil = base?.spreadUntil
+  const [spreadUntil, setSpreadUntil] = useState(base?.spreadUntil ?? '')
   const location = base?.location
   const [manualRate, setManualRate] = useState(existing?.rateSource === 'manual' ? String(existing.rate) : '')
   const [splitOn, setSplitOn] = useState(!!base?.split)
@@ -117,6 +117,7 @@ function ExpenseForm() {
     return { rate: c.rate, source: c.source }
   }, [manualRate, existing, currency, convert])
   const homeAmount = roundMoney(amount * conversion.rate)
+  const spreadDays = spreadUntil && spreadUntil > date ? diffDays(date, spreadUntil) + 1 : 1
 
   const sharedPeople = Object.entries(split.shares).filter(([, v]) => v > 0)
   const shareSum = sharedPeople.reduce((s, [, v]) => s + v, 0)
@@ -328,6 +329,30 @@ function ExpenseForm() {
               }
             }}
           />
+        </div>
+
+        {/* Spread a multi-night stay or rental evenly over several days. */}
+        <div className="mt-3 flex items-center gap-2.5 rounded-2xl bg-surface-2 px-3 py-2.5 text-sm">
+          <CalendarRange className="size-4 shrink-0 text-muted" />
+          {spreadDays > 1 ? (
+            <>
+              <span className="min-w-0 flex-1">
+                <span className="block font-semibold">{t('{n} days', { n: spreadDays })} · {relativeDayLabel(date, today)} → {relativeDayLabel(spreadUntil, today)}</span>
+                {homeAmount > 0 && <span className="num block text-xs text-muted">{t('{amount}/day', { amount: formatMoney(homeAmount / spreadDays, home, { decimals: 0 }) })}</span>}
+              </span>
+              <label className="relative shrink-0 rounded-lg bg-surface px-2 py-1 text-xs font-semibold text-aurora">
+                {t('Change')}
+                <input type="date" min={addDays(date, 1)} value={spreadUntil} onChange={(e) => setSpreadUntil(e.target.value)} className="absolute inset-0 opacity-0" aria-label={t('Until')} />
+              </label>
+              <button onClick={() => setSpreadUntil('')} className="grid size-7 shrink-0 place-items-center rounded-full bg-surface text-muted" aria-label={t('Clear')}><X className="size-3.5" /></button>
+            </>
+          ) : (
+            <label className="relative flex flex-1 items-center justify-between font-semibold">
+              {t('Spread over several days')}
+              <span className="text-xs font-semibold text-aurora">{t('Choose end date')}</span>
+              <input type="date" min={addDays(date, 1)} value={spreadUntil || addDays(date, 1)} onChange={(e) => setSpreadUntil(e.target.value)} className="absolute inset-0 opacity-0" aria-label={t('Until')} />
+            </label>
+          )}
         </div>
 
         {/* Splitting stays available for trips with companions; every other extra option was removed to keep this screen simple. */}

@@ -1,6 +1,6 @@
 ﻿/* NomadPay service worker ג€” offline app shell, runtime caching and background-sync wake-ups.
  * All paths are relative to the worker's scope, so it works at "/" locally and "/NomadPay/" on GitHub Pages. */
-const VERSION = 'v5'
+const VERSION = 'v6'
 const SHELL = `np-shell-${VERSION}`
 const RUNTIME = `np-runtime-${VERSION}`
 const TILES = `np-tiles-${VERSION}`

@@ -330,6 +330,8 @@ export const HE: Record<string, string> = {
   '{n} travellers': '{n} מטיילים',
   '{n}% of days': '{n}% מהימים',
   '{spent} of {budget}': '{spent} מתוך {budget}',
+  'Spread over several days': 'פריסה על כמה ימים',
+  'Choose end date': 'בחירת תאריך סיום',
   'Category': 'קטגוריה',
   'Paid with': 'שולם באמצעות',
   'Set a total budget': 'הגדרת תקציב כולל',
