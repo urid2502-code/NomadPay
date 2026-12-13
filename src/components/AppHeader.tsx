@@ -56,12 +56,15 @@ export function ScopeSwitcher() {
   const newestFirst = [...destinations].sort((a, b) => b.startDate.localeCompare(a.startDate) || b.endDate.localeCompare(a.endDate))
   const items = [{ id: 'trip', label: t('Total trip'), d: null }, ...newestFirst.map((d) => ({ id: d.id, label: d.name, d }))]
   return (
-    <div className="fade-end no-scrollbar -mx-4 mt-2.5 flex items-center gap-1.5 overflow-x-auto px-4">
+    <div className="fade-end no-scrollbar -mx-4 -mb-2 mt-0.5 flex items-center gap-1.5 overflow-x-auto px-4 pb-2 pt-2">
       {items.map((i) => {
         const active = scope === i.id
         return (
           <button key={i.id} onClick={() => (active ? setScopeEdit(i.id) : setScope(i.id))} className={`relative shrink-0 rounded-full px-3 py-1.5 text-[13px] font-semibold transition-colors ${active ? (i.d ? 'text-white' : 'text-aurora dark:text-on-accent') : 'text-muted hover:text-ink'}`}>
-            {active && <motion.span layoutId="scope-pill" className="scope-active absolute inset-0 rounded-full" style={i.d ? { background: `linear-gradient(90deg, ${i.d.gradient[0]}, ${i.d.gradient[1]})`, boxShadow: `0 6px 20px -8px ${i.d.gradient[0]}` } : undefined} transition={{ type: 'spring', stiffness: 500, damping: 38 }} />}
+            {/* Destination glow: the flag gradient itself, blurred, on its own element. A box-shadow on the shared-layout
+                pill kept the theme glow it animated from (Total trip), so a Thai pill glowed in the accent colour. */}
+            {active && i.d && <motion.span key={i.id} aria-hidden initial={{ opacity: 0 }} animate={{ opacity: 0.7 }} transition={{ duration: 0.35, delay: 0.12 }} className="pointer-events-none absolute inset-x-1.5 bottom-[-3px] top-1.5 rounded-full blur-[9px]" style={{ background: `linear-gradient(90deg, ${i.d.gradient[0]}, ${i.d.gradient[1]})` }} />}
+            {active && <motion.span layoutId="scope-pill" className="scope-active absolute inset-0 rounded-full" style={i.d ? { background: `linear-gradient(90deg, ${i.d.gradient[0]}, ${i.d.gradient[1]})`, boxShadow: 'none' } : undefined} transition={{ type: 'spring', stiffness: 500, damping: 38 }} />}
             <span className="relative inline-flex items-center gap-1.5">
               {i.d ? <Flag d={i.d} size="xs" /> : <Globe2 className="size-3.5" />}{i.label}
               {active && <Pencil className="size-3" aria-label={t('Edit')} />}
