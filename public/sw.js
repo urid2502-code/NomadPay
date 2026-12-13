@@ -1,12 +1,12 @@
 /* NomadPay service worker ג€” offline app shell, runtime caching and background-sync wake-ups.
  * All paths are relative to the worker's scope, so it works at "/" locally and "/NomadPay/" on GitHub Pages. */
-const VERSION = 'v12'
+const VERSION = 'v13'
 const SHELL = `np-shell-${VERSION}`
 const RUNTIME = `np-runtime-${VERSION}`
 const TILES = `np-tiles-${VERSION}`
 const SCOPE = new URL(self.registration.scope).pathname // e.g. "/NomadPay/"
 const at = (p) => SCOPE + p.replace(/^\//, '')
-const PRECACHE = ['', 'feed/', 'destinations/', 'stats/', 'settings/', 'manifest.webmanifest', 'icon.svg', 'icons/icon-192.png', 'icons/icon-512.png'].map(at)
+const PRECACHE = ['', 'feed/', 'destinations/', 'stats/', 'settings/', 'manifest.webmanifest', 'brand/mark.png', 'icons/icon-192.png', 'icons/icon-512.png'].map(at)
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -78,7 +78,7 @@ self.addEventListener('fetch', (event) => {
   }
   if (url.origin !== self.location.origin || !url.pathname.startsWith(SCOPE)) return
 
-  if (url.pathname.includes('/_next/static/') || url.pathname.includes('/icons/') || url.pathname.includes('/flags/')) {
+  if (url.pathname.includes('/_next/static/') || url.pathname.includes('/icons/') || url.pathname.includes('/brand/') || url.pathname.includes('/flags/')) {
     event.respondWith(cacheFirst(request, RUNTIME))
     return
   }

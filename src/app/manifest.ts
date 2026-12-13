@@ -18,8 +18,7 @@ export default function manifest(): MetadataRoute.Manifest {
     icons: [
       { src: asset('/icons/icon-192.png'), sizes: '192x192', type: 'image/png', purpose: 'any' },
       { src: asset('/icons/icon-512.png'), sizes: '512x512', type: 'image/png', purpose: 'any' },
-      { src: asset('/icons/icon-512.png'), sizes: '512x512', type: 'image/png', purpose: 'maskable' },
-      { src: asset('/icon.svg'), sizes: 'any', type: 'image/svg+xml' },
+      { src: asset('/icons/icon-maskable-512.png'), sizes: '512x512', type: 'image/png', purpose: 'maskable' },
     ],
     shortcuts: [
       { name: 'Add expense', url: asset('/?add=1') },

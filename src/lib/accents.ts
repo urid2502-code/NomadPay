@@ -2,14 +2,15 @@
  * Accent palettes ("colour themes"). Each one drives the CSS tokens (accent, neon, glow), the in-app logo and the
  * Home hero card. Applied as CSS variables on <html>, before paint via the boot script, so there is no flash.
  */
-export type AccentId = 'lime' | 'aqua' | 'violet' | 'sunset' | 'pink' | 'blue' | 'gold' | 'mono'
+export type AccentId = 'nomad' | 'lime' | 'violet' | 'sunset' | 'pink' | 'blue' | 'gold' | 'mono'
 
 interface Tone { accent: string; neon: string; on: string }
 export interface Accent { id: AccentId; label: string; dark: Tone; light: Tone }
 
 export const ACCENTS: Accent[] = [
+  // Brand default: the turquoise of the NomadPay logo (ribbon #00E3CF, "Pay" / plane #2CFBD8).
+  { id: 'nomad', label: 'Nomad teal', dark: { accent: '#00E3CF', neon: '#2CFBD8', on: '#022430' }, light: { accent: '#00897E', neon: '#00B5A6', on: '#FFFFFF' } },
   { id: 'lime', label: 'Electric lime', dark: { accent: '#C6F432', neon: '#E4FF6B', on: '#0C1003' }, light: { accent: '#5C8A00', neon: '#86C400', on: '#FFFFFF' } },
-  { id: 'aqua', label: 'Neon aqua', dark: { accent: '#19D3C5', neon: '#2DF5E0', on: '#031716' }, light: { accent: '#0A9097', neon: '#10C7BC', on: '#FFFFFF' } },
   { id: 'violet', label: 'Ultraviolet', dark: { accent: '#9D7BFF', neon: '#C9B6FF', on: '#12082E' }, light: { accent: '#6D4AE0', neon: '#8B6CFF', on: '#FFFFFF' } },
   { id: 'sunset', label: 'Sunset', dark: { accent: '#FF8A5B', neon: '#FFB38A', on: '#2A0E04' }, light: { accent: '#D9541E', neon: '#F07A3F', on: '#FFFFFF' } },
   { id: 'pink', label: 'Hot pink', dark: { accent: '#FF4FA3', neon: '#FF8CC6', on: '#2A0716' }, light: { accent: '#D6247A', neon: '#F0479A', on: '#FFFFFF' } },
@@ -17,7 +18,7 @@ export const ACCENTS: Accent[] = [
   { id: 'gold', label: 'Gold', dark: { accent: '#FFC53D', neon: '#FFE08A', on: '#2A1C00' }, light: { accent: '#A87200', neon: '#D69E1A', on: '#FFFFFF' } },
   { id: 'mono', label: 'Mono', dark: { accent: '#F2F2F3', neon: '#FFFFFF', on: '#0C0C0E' }, light: { accent: '#0C0C0E', neon: '#3A3A3F', on: '#FFFFFF' } },
 ]
-export const DEFAULT_ACCENT: AccentId = 'lime'
+export const DEFAULT_ACCENT: AccentId = 'nomad'
 
 export const accentById = (id: string | null | undefined): Accent => ACCENTS.find((a) => a.id === id) ?? ACCENTS[0]
 
@@ -33,12 +34,14 @@ const alpha = (hex: string, a: number) => `rgba(${rgb(hex).join(', ')}, ${a})`
 
 /** Colours used outside CSS (gauges, hero, map pins). Hero and logo always sit on dark, so they use the dark tone. */
 export function accentPalette(id: string | null | undefined) {
-  const { dark } = accentById(id)
+  const { dark, light } = accentById(id)
   return {
     accent: dark.accent,
     neon: dark.neon,
     soft: shade(dark.accent, 0.45, 255),
     hero: [shade(dark.accent, 0.68), shade(dark.accent, 0.8), shade(dark.accent, 0.9)] as const,
+    // Light mode: the saturated light-theme accent – vivid, still dark enough for the white text on the card.
+    heroLight: [light.accent, shade(light.accent, 0.18), shade(light.accent, 0.38)] as const,
   }
 }
 
@@ -60,5 +63,6 @@ export function applyAccent(id: string | null | undefined) {
   for (const [k, v] of Object.entries(accentVars(id))) style.setProperty(k, v)
 }
 
-/** Inline, pre-paint version of applyAccent for the root layout. */
-export const accentBootScript = `try{var A=${JSON.stringify(Object.fromEntries(ACCENTS.map((a) => [a.id, accentVars(a.id)])))};var v=A[localStorage.getItem('np-accent')]||A['${DEFAULT_ACCENT}'];for(var k in v)document.documentElement.style.setProperty(k,v[k]);}catch(e){}`
+/** Inline, pre-paint version of applyAccent for the root layout. Bumping ACCENT_RESET once moves everyone to the default. */
+const ACCENT_RESET = '2'
+export const accentBootScript = `try{var L=localStorage;if(L.getItem('np-accent-v')!=='${ACCENT_RESET}'){L.removeItem('np-accent');L.setItem('np-accent-v','${ACCENT_RESET}')}var A=${JSON.stringify(Object.fromEntries(ACCENTS.map((a) => [a.id, accentVars(a.id)])))};var v=A[L.getItem('np-accent')]||A['${DEFAULT_ACCENT}'];for(var k in v)document.documentElement.style.setProperty(k,v[k]);}catch(e){}`

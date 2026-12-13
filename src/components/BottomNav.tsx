@@ -50,8 +50,13 @@ export function BottomNav() {
   }, [])
   useLayoutEffect(() => {
     measure()
-    window.addEventListener('resize', measure)
-    return () => window.removeEventListener('resize', measure)
+    // Re-measure whenever the bar itself changes size (scrollbar appearing, fonts loading, rotation), not only on
+    // window resize – otherwise the lens drifts off its tab.
+    const ro = new ResizeObserver(measure)
+    if (barRef.current) ro.observe(barRef.current)
+    tabRefs.current.forEach((el) => el && ro.observe(el))
+    document.fonts?.ready.then(measure).catch(() => {})
+    return () => ro.disconnect()
   }, [measure])
 
   // Follow route changes (taps, back button) when not dragging.

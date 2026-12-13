@@ -56,7 +56,7 @@ export const HE: Record<string, string> = {
   Appearance: 'מראה',
   'App colour': 'צבע האפליקציה',
   'Electric lime': 'ליים חשמלי',
-  'Neon aqua': 'תכלת ניאון',
+  'Nomad teal': 'טורקיז נומד',
   Ultraviolet: 'סגול עז',
   Sunset: 'שקיעה',
   'Hot pink': 'ורוד לוהט',
