@@ -7,7 +7,7 @@ import { useState, type ReactNode } from 'react'
 import { useAppState, useT } from '@/lib/client/store'
 import { DestinationEditor } from './DestinationEditor'
 import { Flag } from './Flag'
-import { LogoMark, Wordmark } from './Logo'
+import { Wordmark } from './Logo'
 import { TripSheet } from './TripSheet'
 
 /** Top-right account button: Google photo + first name (opens Settings). A dot shows sync problems. */
@@ -36,9 +36,8 @@ export function AppHeader({ page, children }: { page: string; children?: ReactNo
     <header className="glass sticky top-0 z-30 border-b border-line pt-[env(safe-area-inset-top)]">
       <div className="mx-auto max-w-lg px-4 pb-2.5 pt-3">
         <div className="flex items-center gap-2">
-          <Link href="/" aria-label="NomadPay"><LogoMark className="size-9" /></Link>
-          <h1 className="min-w-0 flex-1 truncate font-display text-[20px] font-extrabold leading-tight tracking-tight" dir="ltr" aria-label={`NomadPay – ${page}`}>
-            <Wordmark />
+          <h1 className="min-w-0 flex-1 truncate font-display text-[22px] font-extrabold leading-9 tracking-tight" dir="ltr" aria-label={`NomadPay – ${page}`}>
+            <Link href="/"><Wordmark /></Link>
           </h1>
           <ProfileButton />
         </div>
