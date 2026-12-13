@@ -1,8 +1,7 @@
 'use client'
 
-import { countries } from 'country-flag-icons'
 import { CalendarDays, Trash2 } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { destinationBudget } from '@/lib/budget'
 import { useApp, useT } from '@/lib/client/store'
 import { CURRENCIES, currencyInfo, formatMoney } from '@/lib/currencies'
@@ -10,6 +9,7 @@ import { addDays, spanDays, todayISO } from '@/lib/dates'
 import { COUNTRY_CURRENCY, countryCodeOf, flagEmojiFromCode, flagPalette } from '@/lib/flags'
 import { uid } from '@/lib/ids'
 import type { Destination } from '@/lib/types'
+import { CountryPicker } from './CountryPicker'
 import { Flag } from './Flag'
 import { Sheet } from './Sheet'
 import { Segmented } from './ui'
@@ -35,14 +35,6 @@ export function DestinationEditor({ value, onClose, onDelete, onSaved }: { value
   const [budgetValue, setBudgetValue] = useState(String(initial.budgetInput?.amount ?? (initial.budgetAmount || '')))
   const set = <K extends keyof Destination>(k: K, v: Destination[K]) => setD((x) => ({ ...x, [k]: v }))
   const flagColors = flagPalette(countryCodeOf(d))
-
-  const countryOptions = useMemo(() => {
-    const names = new Intl.DisplayNames([lang === 'he' ? 'he' : 'en'], { type: 'region' })
-    return countries
-      .filter((c) => /^[A-Z]{2}$/.test(c) && c !== 'EU' && (!c.startsWith('X') || c === 'XK'))
-      .map((c) => [c, names.of(c) ?? c] as const)
-      .sort((a, b) => a[1].localeCompare(b[1], lang))
-  }, [lang])
 
   /** Picking a country sets its flag, fills an empty/auto name and suggests the local currency. */
   const pickCountry = (code: string) => {
@@ -83,18 +75,12 @@ export function DestinationEditor({ value, onClose, onDelete, onSaved }: { value
         </div>
       }
     >
-      <div className="relative mb-1.5 flex items-center gap-3 overflow-hidden rounded-2xl border border-line bg-surface-2 p-3 ps-4">
+      <div className="relative mb-2 flex items-center gap-3 overflow-hidden rounded-2xl border border-line bg-surface-2 p-3 ps-4">
         <span className="absolute inset-y-0 start-0 w-1" style={{ background: `linear-gradient(180deg, ${d.gradient[0]}, ${d.gradient[1]})` }} />
-        <label className="relative grid size-14 shrink-0 cursor-pointer place-items-center rounded-xl bg-surface">
-          <Flag d={d} size="lg" />
-          <select className="absolute inset-0 cursor-pointer opacity-0" value={countryCodeOf(d) ?? ''} onChange={(e) => pickCountry(e.target.value)} aria-label={t('Country')}>
-            <option value="">—</option>
-            {countryOptions.map(([code, name]) => <option key={code} value={code}>{name}</option>)}
-          </select>
-        </label>
+        <span className="grid size-14 shrink-0 place-items-center rounded-xl bg-surface"><Flag d={d} size="lg" /></span>
         <input className="min-w-0 flex-1 bg-transparent text-2xl font-bold outline-none placeholder:text-faint" placeholder={t('Country / region')} value={d.name} dir="auto" onChange={(e) => set('name', e.target.value)} />
       </div>
-      <p className="mb-4 px-1 text-xs text-muted">{t('Tap the flag to choose a country')}</p>
+      <CountryPicker value={countryCodeOf(d)} onChange={pickCountry} />
       <div className="mb-1.5 flex flex-wrap items-center gap-2">
         {[...(flagColors ? [flagColors] : []), ...GRADIENTS].map((g, i) => {
           const selected = d.gradient.join() === g.join()

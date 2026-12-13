@@ -233,3 +233,10 @@
 .recharts-wrapper *:focus {
   outline: none;
 }
+
+/* Native dropdown lists: keep options readable in both themes. */
+select option {
+  background-color: var(--surface);
+  color: var(--text);
+}
+
