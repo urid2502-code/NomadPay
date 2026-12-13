@@ -460,7 +460,7 @@ export const HE: Record<string, string> = {
     'אותו קיצור עובד גם ממרכז הבקרה, מכפתור הפעולה או מהקשה בגב המכשיר (הגדרות ← נגישות ← מגע ← הקשה על הגב). נדרש חיבור לאינטרנט; בלי חיבור משתמשים בכפתור + באפליקציה.',
   '{used} used of {quota}': '{used} בשימוש מתוך {quota}',
   '…or type / drop here': '…או הקלידו / גררו לכאן',
-  'Delete {name}?': 'למחוק את {name}?',
+  'Are you sure you want to delete {name}?': 'בטוח שאתה רוצה למחוק את {name}?',
   'this destination': 'היעד הזה',
   'Its expenses stay in the trip, without a destination.': 'ההוצאות שלו יישארו בטיול, בלי יעד.',
   Cancel: 'ביטול',

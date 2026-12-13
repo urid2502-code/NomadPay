@@ -79,7 +79,7 @@ export function DestinationEditor({ value, onClose, onDelete, onSaved }: { value
       <ConfirmDialog
         open={confirmDelete}
         icon={<Trash2 className="size-5" />}
-        title={t('Delete {name}?', { name: (value && value !== 'new' ? value.name : d.name) || t('this destination') })}
+        title={t('Are you sure you want to delete {name}?', { name: (value && value !== 'new' ? value.name : d.name) || t('this destination') })}
         message={t('Its expenses stay in the trip, without a destination.')}
         confirmLabel={t('Delete')} cancelLabel={t('Cancel')}
         onCancel={() => setConfirmDelete(false)}
