@@ -1,9 +1,12 @@
-/* NomadPay service worker — offline app shell, runtime caching and background-sync wake-ups. */
-const VERSION = 'v3'
+/* NomadPay service worker — offline app shell, runtime caching and background-sync wake-ups.
+ * All paths are relative to the worker's scope, so it works at "/" locally and "/NomadPay/" on GitHub Pages. */
+const VERSION = 'v4'
 const SHELL = `np-shell-${VERSION}`
 const RUNTIME = `np-runtime-${VERSION}`
 const TILES = `np-tiles-${VERSION}`
-const PRECACHE = ['/', '/feed', '/destinations', '/stats', '/settings', '/manifest.webmanifest', '/icon.svg', '/icons/192', '/icons/512']
+const SCOPE = new URL(self.registration.scope).pathname // e.g. "/NomadPay/"
+const at = (p) => SCOPE + p.replace(/^\//, '')
+const PRECACHE = ['', 'feed/', 'destinations/', 'stats/', 'settings/', 'manifest.webmanifest', 'icon.svg', 'icons/icon-192.png', 'icons/icon-512.png'].map(at)
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -69,19 +72,18 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(cacheFirst(request, RUNTIME))
     return
   }
-  if (url.origin !== self.location.origin) return
-
-  if (url.pathname === '/api/rates') {
+  if (url.hostname.endsWith('.supabase.co') && url.pathname.endsWith('/rates')) {
     event.respondWith(networkFirst(request, RUNTIME))
     return
   }
-  if (url.pathname.startsWith('/api/')) return
-  if (url.pathname.startsWith('/_next/static/') || url.pathname.startsWith('/icons/')) {
+  if (url.origin !== self.location.origin || !url.pathname.startsWith(SCOPE)) return
+
+  if (url.pathname.includes('/_next/static/') || url.pathname.includes('/icons/') || url.pathname.includes('/flags/')) {
     event.respondWith(cacheFirst(request, RUNTIME))
     return
   }
   if (request.mode === 'navigate') {
-    event.respondWith(networkFirst(request, SHELL, '/'))
+    event.respondWith(networkFirst(request, SHELL, at('')))
     return
   }
   event.respondWith(staleWhileRevalidate(request, RUNTIME))

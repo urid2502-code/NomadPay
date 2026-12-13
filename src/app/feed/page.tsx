@@ -13,6 +13,7 @@ import { costOf } from '@/lib/budget'
 import { PAYMENT_METHODS } from '@/lib/categories'
 import { useCategories } from '@/lib/client/hooks'
 import { useApp, useT } from '@/lib/client/store'
+import { asset } from '@/lib/config'
 import { formatMoney } from '@/lib/currencies'
 import { relativeDayLabel } from '@/lib/dates'
 import { isShared } from '@/lib/split'
@@ -40,7 +41,7 @@ export default function FeedPage() {
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get('import') === '1') {
       setImportOpen(true)
-      window.history.replaceState(null, '', '/feed')
+      window.history.replaceState(null, '', asset('/feed/'))
     }
   }, [])
 

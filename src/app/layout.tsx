@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next'
 import { Heebo, Plus_Jakarta_Sans } from 'next/font/google'
 import { Providers } from '@/components/Providers'
+import { asset } from '@/lib/config'
 import './globals.css'
 
 const jakarta = Plus_Jakarta_Sans({ subsets: ['latin'], variable: '--font-jakarta', display: 'swap' })
@@ -12,8 +13,8 @@ export const metadata: Metadata = {
   applicationName: 'NomadPay',
   appleWebApp: { capable: true, title: 'NomadPay', statusBarStyle: 'black-translucent' },
   icons: {
-    icon: [{ url: '/icon.svg', type: 'image/svg+xml' }, { url: '/icons/192', sizes: '192x192', type: 'image/png' }],
-    apple: [{ url: '/icons/180', sizes: '180x180', type: 'image/png' }],
+    icon: [{ url: asset('/icon.svg'), type: 'image/svg+xml' }, { url: asset('/icons/icon-192.png'), sizes: '192x192', type: 'image/png' }],
+    apple: [{ url: asset('/icons/icon-180.png'), sizes: '180x180', type: 'image/png' }],
   },
   formatDetection: { telephone: false },
 }

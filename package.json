@@ -9,7 +9,8 @@
     "dev:lan": "node --use-system-ca node_modules/next/dist/bin/next dev -H 0.0.0.0",
     "prebuild": "node scripts/copy-flags.mjs",
     "build": "node --use-system-ca node_modules/next/dist/bin/next build",
-    "start": "node --use-system-ca node_modules/next/dist/bin/next start",
+    "preview": "npx --yes serve out",
+    "deploy:function": "node --use-system-ca scripts/deploy-function.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
@@ -20,11 +21,11 @@
     "leaflet": "^1.9.4",
     "lucide-react": "^1.91.0",
     "next": "^16.5.1",
+    "qrcode": "^1.5.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-leaflet": "^5.0.0",
     "recharts": "^3.11.3",
-    "server-only": "^0.0.1",
     "tesseract.js": "^7.0.0",
     "write-excel-file": "^4.1.13",
     "zustand": "^5.1.0"
@@ -33,8 +34,10 @@
     "@tailwindcss/postcss": "^4.3.5",
     "@types/leaflet": "^1.9.23",
     "@types/node": "^26.6.12",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
+    "esbuild": "^0.28.2",
     "tailwindcss": "^4.3.5",
     "typescript": "5.9",
     "vitest": "^5.1.2"

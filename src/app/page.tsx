@@ -16,6 +16,7 @@ import { SmartImportSheet } from '@/components/SmartImport'
 import { SectionTitle } from '@/components/ui'
 import { currentDestination, dailyTotals, destinationBudget, expensesInScope, lastNDays, STATUS_COLOR, summarize } from '@/lib/budget'
 import { useApp, useT } from '@/lib/client/store'
+import { asset } from '@/lib/config'
 import { currencyInfo, formatMoney } from '@/lib/currencies'
 import { formatDay, todayISO } from '@/lib/dates'
 import { computeBalances, simplifyDebts } from '@/lib/split'
@@ -36,7 +37,7 @@ export default function HomePage() {
     if (!ready) return
     if (new URLSearchParams(window.location.search).get('add') === '1') {
       openSheet()
-      window.history.replaceState(null, '', '/')
+      window.history.replaceState(null, '', asset('/'))
     }
   }, [ready, openSheet])
 

@@ -3,6 +3,7 @@
 import { polyfillCountryFlagEmojis } from 'country-flag-emoji-polyfill'
 import { useEffect, type ReactNode } from 'react'
 import { applyTheme, useApp } from '@/lib/client/store'
+import { asset } from '@/lib/config'
 import { BottomNav } from './BottomNav'
 import { ExpenseSheet } from './ExpenseSheet'
 import { ToastHost } from './Toast'
@@ -18,8 +19,6 @@ export function Providers({ children }: { children: ReactNode }) {
   const init = useApp((s) => s.init)
   const setOnline = useApp((s) => s.setOnline)
   const syncNow = useApp((s) => s.syncNow)
-  const token = useApp((s) => s.sync.token)
-  const online = useApp((s) => s.online)
   const theme = useApp((s) => s.theme)
 
   useEffect(() => {
@@ -32,12 +31,12 @@ export function Providers({ children }: { children: ReactNode }) {
     window.addEventListener('online', on)
     window.addEventListener('offline', off)
     document.addEventListener('visibilitychange', visible)
-    // Fallback polling for webhook (Apple Pay) expenses while the app is open.
-    const poll = setInterval(() => { if (document.visibilityState === 'visible') void syncNow() }, 20000)
+    // Poll for webhook (Apple Pay) expenses while the app is open.
+    const poll = setInterval(() => { if (document.visibilityState === 'visible') void syncNow() }, 15000)
 
     const onMessage = (e: MessageEvent) => { if (e.data?.type === 'flush-outbox') void syncNow() }
     if ('serviceWorker' in navigator && process.env.NODE_ENV === 'production') {
-      navigator.serviceWorker.register('/sw.js').catch(() => undefined)
+      navigator.serviceWorker.register(asset('/sw.js'), { scope: asset('/') }).catch(() => undefined)
       navigator.serviceWorker.addEventListener('message', onMessage)
     }
     return () => {
@@ -58,14 +57,6 @@ export function Providers({ children }: { children: ReactNode }) {
     mq.addEventListener('change', onChange)
     return () => mq.removeEventListener('change', onChange)
   }, [theme])
-
-  // Real-time push of server-side changes (Apple Pay webhook) via Server-Sent Events.
-  useEffect(() => {
-    if (!token || !online || typeof EventSource === 'undefined') return
-    const es = new EventSource(`/api/stream?token=${encodeURIComponent(token)}`)
-    es.addEventListener('change', () => void syncNow())
-    return () => es.close()
-  }, [token, online, syncNow])
 
   return (
     <>

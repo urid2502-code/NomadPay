@@ -8,6 +8,7 @@ import { PeersView } from '@/components/PeersView'
 import { StatsView } from '@/components/StatsView'
 import { Segmented } from '@/components/ui'
 import { useApp, useT } from '@/lib/client/store'
+import { asset } from '@/lib/config'
 
 type Tab = 'stats' | 'peers'
 
@@ -23,7 +24,7 @@ export default function StatsPage() {
 
   const select = (v: Tab) => {
     setTab(v)
-    window.history.replaceState(null, '', v === 'peers' ? '/stats?tab=peers' : '/stats')
+    window.history.replaceState(null, '', asset(v === 'peers' ? '/stats/?tab=peers' : '/stats/'))
   }
 
   if (!ready) return <PageSkeleton />

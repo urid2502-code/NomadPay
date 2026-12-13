@@ -6,6 +6,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { AppHeader } from '@/components/AppHeader'
+import { ConnectDevice } from '@/components/ConnectDevice'
 import { Glyph } from '@/components/CategoryIcon'
 import { PageSkeleton } from '@/components/ExpenseRow'
 import { LogoMark, Wordmark } from '@/components/Logo'
@@ -148,6 +149,8 @@ export default function SettingsPage() {
           {sync.token && <button onClick={() => setToken(null)} className="text-xs font-semibold text-coral">{t('Disconnect this device')}</button>}
           <p className="text-xs text-muted">{t('Expenses are always saved on this device first (IndexedDB) and sync when online. The same token authorises the Apple Pay webhook.')}</p>
         </div>
+
+        <ConnectDevice />
 
         <SectionTitle action={<button onClick={async () => { await refreshRates(); showToast(t('Rates refreshed'), 'success') }} className="inline-flex items-center gap-1 text-xs font-semibold text-aurora"><RefreshCw className="size-3" />{t('Refresh')}</button>}>{t('Currency manager')}</SectionTitle>
         <div className="card p-4">

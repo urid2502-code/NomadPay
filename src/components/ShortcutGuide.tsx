@@ -2,8 +2,9 @@
 
 import { AlertTriangle, BellRing, Check, ChevronRight, Copy, CreditCard, Eye, EyeOff, Globe, Send, Smartphone, Zap } from 'lucide-react'
 import Link from 'next/link'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useApp, useT } from '@/lib/client/store'
+import { API_BASE } from '@/lib/config'
 import { Sheet } from './Sheet'
 
 function CopyField({ label, value, secret }: { label: string; value: string; secret?: boolean }) {
@@ -124,12 +125,9 @@ const FIELDS: [string, string][] = [
 export function ShortcutGuideSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { sync, syncNow, showToast } = useApp()
   const t = useT()
-  const [origin, setOrigin] = useState('')
   const [testing, setTesting] = useState(false)
-  useEffect(() => setOrigin(window.location.origin), [])
-  const url = `${origin}/api/webhooks/apple-pay`
+  const url = `${API_BASE}/apple-pay`
   const token = sync.token
-  const isLocal = /localhost|127\.0\.0\.1/.test(origin)
 
   const steps: { title: string; body: string }[] = [
     { title: t('Create a Wallet automation'), body: t('Shortcuts → Automation → + → Transaction. Pick your cards, keep any merchant & category, choose “Run Immediately”.') },
@@ -176,12 +174,6 @@ export function ShortcutGuideSheet({ open, onClose }: { open: boolean; onClose: 
         <div className="mb-4 flex gap-2 rounded-2xl border border-amber/40 bg-amber/10 p-3 text-sm">
           <AlertTriangle className="size-4 shrink-0 text-amber" />
           <span>{t('No API token yet. Add the server token in')} <Link className="font-semibold underline" href="/settings">{t('Settings → Cloud sync')}</Link>.</span>
-        </div>
-      )}
-      {isLocal && (
-        <div className="mb-4 flex gap-2 rounded-2xl border border-indigo/40 bg-indigo/10 p-3 text-sm">
-          <AlertTriangle className="size-4 shrink-0 text-indigo" />
-          <span>{t('Your iPhone can’t reach localhost. Deploy (e.g. Vercel + Supabase) or run “npm run dev:lan” and open the app via your computer’s LAN IP or an HTTPS tunnel.')}</span>
         </div>
       )}
 

@@ -5,6 +5,7 @@ import { useCallback } from 'react'
 import { destinationForDate, type Scope } from '../budget'
 import { fallbackTable, formatMoney, rateToHome, roundMoney } from '../currencies'
 import { setDateLocale, todayISO } from '../dates'
+import { API_BASE, asset } from '../config'
 import { translate } from '../i18n'
 import { buildSeed } from '../seed'
 import type { Destination, Expense, RatesTable, RecordKind, Settlement, SyncRecord, SyncResponse, Trip } from '../types'
@@ -131,7 +132,7 @@ let toastId = 0
 /** System notification for webhook expenses that arrive while the app is in the background. */
 function notify(title: string, body: string) {
   if (typeof Notification === 'undefined' || Notification.permission !== 'granted' || document.visibilityState === 'visible') return
-  const opts = { body, icon: '/icons/192', badge: '/icons/192', tag: 'nomadpay-applepay' }
+  const opts = { body, icon: asset('/icons/icon-192.png'), badge: asset('/icons/icon-192.png'), tag: 'nomadpay-applepay' }
   void navigator.serviceWorker?.getRegistration()
     .then((reg) => {
       if (reg) return reg.showNotification(title, opts)
@@ -230,19 +231,21 @@ export const useApp = create<AppState>((set, get) => {
       rates: rates ? { ...rates, source: 'cached' } : fallbackTable(),
       sync: { token: token ?? null, cursor: cursor ?? 0, pending: outbox.length, status: 'idle', lastSyncAt: lastSyncAt ?? null },
     })
-    if (!all.length) await commit(await seedRecords())
+
+    // One-time connect link: https://…/NomadPay/#connect=<token> (the hash never reaches any server).
+    const connect = /[#&]connect=([^&]+)/.exec(window.location.hash)?.[1]
+    if (connect) {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search)
+      await get().setToken(decodeURIComponent(connect))
+      get().showToast(translate(lang, 'Device connected – your trip is syncing'), 'success')
+    } else if (!all.length) {
+      // Empty device with a token: pull the real trip first; only fall back to the demo trip if the cloud is empty.
+      if (get().sync.token && navigator.onLine) await get().syncNow()
+      if (!records.size) await commit(await seedRecords())
+    }
+
     const s = get()
     set({ scope: scope === 'trip' || s.destinations.some((d) => d.id === scope) ? scope : 'trip', ready: true })
-
-    if (!s.sync.token) {
-      try {
-        const res = await fetch('/api/auth/bootstrap')
-        if (res.ok) {
-          const json = (await res.json()) as { token?: string }
-          if (json.token) await get().setToken(json.token)
-        }
-      } catch { /* offline or production: the user pastes the token in Settings */ }
-    }
     void get().refreshRates()
     void get().syncNow()
   }
@@ -337,7 +340,7 @@ export const useApp = create<AppState>((set, get) => {
     },
     async refreshRates() {
       try {
-        const res = await fetch('/api/rates', { cache: 'no-store' })
+        const res = await fetch(`${API_BASE}/rates`, { cache: 'no-store' })
         if (!res.ok) throw new Error(String(res.status))
         const table = (await res.json()) as RatesTable
         if (table.source !== 'live') throw new Error('fallback')
@@ -370,7 +373,7 @@ export const useApp = create<AppState>((set, get) => {
         try {
           const outbox = await getOutbox()
           const changes = await getRecords(outbox.map((o) => o.id))
-          const res = await fetch('/api/sync', {
+          const res = await fetch(`${API_BASE}/sync`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
             body: JSON.stringify({ since: get().sync.cursor, changes }),
@@ -394,16 +397,35 @@ export const useApp = create<AppState>((set, get) => {
     },
     async setToken(token) {
       const clean = token?.trim() || null
+      const neverSynced = get().sync.lastSyncAt == null
       await setMeta('token', clean)
       // a new server may hold different data, so pull everything again
       await setMeta('cursor', 0)
       set((s) => ({ sync: { ...s.sync, token: clean, cursor: 0, status: clean ? 'idle' : 'disabled', error: undefined } }))
-      if (clean) {
-        const all = [...records.values()]
-        await putRecords(all, true)
-        set((s) => ({ sync: { ...s.sync, pending: all.length } }))
-        void get().syncNow()
+      if (!clean) return
+
+      if (neverSynced) {
+        // This device's data (usually the demo trip) was never uploaded. Pull the cloud first so it can't
+        // overwrite the real trip; upload it only if the cloud turns out to be empty.
+        const local = [...records.values()]
+        records.clear()
+        await clearData()
+        set((s) => ({ ...derive(), sync: { ...s.sync, pending: 0 } }))
+        await get().syncNow()
+        if (get().sync.status === 'error' || get().sync.status === 'offline') {
+          for (const r of local) records.set(r.id, r)
+          await putRecords(local, false)
+          set(derive())
+        } else if (!records.size && local.length) {
+          await commit(local)
+        }
+        return
       }
+
+      const all = [...records.values()]
+      await putRecords(all, true)
+      set((s) => ({ sync: { ...s.sync, pending: all.length } }))
+      void get().syncNow()
     },
 
     setScope(scope) {

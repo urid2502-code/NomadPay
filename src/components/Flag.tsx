@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { asset } from '@/lib/config'
 import { countryCodeOf } from '@/lib/flags'
 
 const SIZES = {
@@ -21,7 +22,7 @@ export function Flag({ d, size = 'sm', className = '' }: { d: { countryCode?: st
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
-      src={`/flags/${code}.svg`}
+      src={asset(`/flags/${code}.svg`)}
       alt={code}
       className={`inline-block shrink-0 object-cover align-[-0.15em] shadow-[0_0_0_1px_rgba(0,0,0,0.12)] ${SIZES[size]} ${className}`}
       onError={() => setFailed(true)}
