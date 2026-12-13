@@ -1,6 +1,6 @@
 import { asset } from '@/lib/config'
 
-/** NomadPay mark: turquoise "NP" on a near-black rounded tile (same artwork as the app icons). */
+/** NomadPay mark: "NP" (white N, turquoise P) on a near-black rounded tile (same artwork as the app icons). */
 export function LogoMark({ className = 'size-9' }: { className?: string }) {
   return (
     <span className={`logo-mark inline-grid shrink-0 place-items-center rounded-[26%] ${className}`} aria-hidden>
