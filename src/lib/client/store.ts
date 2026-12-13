@@ -130,12 +130,15 @@ const EMPTY_TRIP: Trip = {
 
 const records = new Map<string, SyncRecord>()
 
+/** The old built-in demo trip is recognisable by its sample expenses (`seed_…` ids). */
+const isDemoData = (recs: SyncRecord[]) => recs.some((r) => !r.deleted && r.id.startsWith('seed_'))
+
 const toRecord = (kind: RecordKind, data: Trip | Destination | Expense | Settlement): SyncRecord => ({
   id: data.id, kind, updatedAt: data.updatedAt, deleted: 'deleted' in data ? data.deleted : undefined, data,
 })
 
 function derive() {
-  const trip = (records.get('trip')?.data as Trip | undefined) ?? EMPTY_TRIP
+  const stored = (records.get('trip')?.data as Trip | undefined) ?? EMPTY_TRIP
   const destinations: Destination[] = []
   const expenses: Expense[] = []
   const settlements: Settlement[] = []
@@ -148,6 +151,10 @@ function derive() {
   destinations.sort((a, b) => a.startDate.localeCompare(b.startDate))
   expenses.sort((a, b) => (b.date + (b.time ?? '')).localeCompare(a.date + (a.time ?? '')) || b.createdAt - a.createdAt)
   settlements.sort((a, b) => b.date.localeCompare(a.date))
+  // Open-ended trip: budgets and pacing run until today (or the last leg's end if that is later).
+  const trip = stored.openEnded
+    ? { ...stored, endDate: [todayISO(), stored.startDate, ...destinations.map((d) => d.endDate)].sort().at(-1)! }
+    : stored
   return { trip, destinations, expenses, settlements }
 }
 
@@ -304,9 +311,11 @@ export const useApp = create<AppState>((set, get) => {
     if (cloudEmpty) {
       // New account starts empty. Only what the user created on this device is uploaded, never demo data.
       const seedIds = new Set((await seedRecords()).map((r) => r.id))
-      const userMade = sameDeviceData ? local.filter((r) => !r.deleted && !seedIds.has(r.id)) : []
-      const localTrip = local.find((r) => r.kind === 'trip' && !r.deleted)
-      await commit(userMade.length && localTrip ? [localTrip, ...userMade] : freshTrip(user.name))
+      const liveLocal = sameDeviceData ? local.filter((r) => !r.deleted) : []
+      const userMade = liveLocal.filter((r) => !seedIds.has(r.id))
+      const localTrip = liveLocal.find((r) => r.kind === 'trip')
+      if (liveLocal.length && !isDemoData(liveLocal)) await commit(liveLocal)
+      else await commit(userMade.length && localTrip ? [localTrip, ...userMade] : freshTrip(user.name))
     } else if (wasLegacySynced) {
       // This device synced before accounts existed: keep its unsent edits.
       const unsent = local.filter((r) => pendingIds.has(r.id) && r.updatedAt > (records.get(r.id)?.updatedAt ?? -1))
@@ -381,9 +390,10 @@ export const useApp = create<AppState>((set, get) => {
       if (user && navigator.onLine) await get().syncNow()
       if (!records.size) await commit(freshTrip(user?.name))
     } else if (!user) {
-      // Devices that still hold the old, untouched demo trip start fresh too.
+      // Devices that still hold the old, untouched demo trip start fresh too (only when demo expenses are present:
+      // a lone 'trip' record is the user's own empty trip).
       const seedIds = new Set((await seedRecords()).map((r) => r.id))
-      if (all.every((r) => seedIds.has(r.id))) {
+      if (isDemoData(all) && all.every((r) => seedIds.has(r.id))) {
         records.clear()
         await clearData()
         await commit(freshTrip())

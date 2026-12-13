@@ -1,7 +1,7 @@
 'use client'
 
 import { motion } from 'framer-motion'
-import { CalendarDays, MapPin, Pencil, Plus } from 'lucide-react'
+import { CalendarDays, Infinity, MapPin, Pencil, Plus } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { AppHeader } from '@/components/AppHeader'
 import { flagBackground } from '@/components/DestinationCarousel'
@@ -11,11 +11,11 @@ import { Flag } from '@/components/Flag'
 import { LinearGauge } from '@/components/Gauges'
 import { usePaceLabel } from '@/components/PaceLabel'
 import { Sheet } from '@/components/Sheet'
-import { Segmented, SectionTitle } from '@/components/ui'
+import { Segmented, SectionTitle, Toggle } from '@/components/ui'
 import { destinationBudget, STATUS_COLOR, summarize } from '@/lib/budget'
 import { useApp, useT } from '@/lib/client/store'
 import { currencyInfo, formatMoney } from '@/lib/currencies'
-import { formatDay, spanDays, todayISO } from '@/lib/dates'
+import { addDays, formatDay, spanDays, todayISO } from '@/lib/dates'
 import type { Destination, HomeCurrency } from '@/lib/types'
 
 export default function DestinationsPage() {
@@ -42,7 +42,7 @@ export default function DestinationsPage() {
             <div className="min-w-0 flex-1">
               <div className="truncate text-xl font-extrabold tracking-tight" dir="auto">{trip.name}</div>
               <div className="num mt-0.5 flex items-center gap-1.5 text-xs text-white/70">
-                <CalendarDays className="size-3.5" />{formatDay(trip.startDate)} – {formatDay(trip.endDate)} · {t('{n} days', { n: days })}
+                <CalendarDays className="size-3.5" />{formatDay(trip.startDate)} – {trip.openEnded ? t('No return date') : formatDay(trip.endDate)} · {t(trip.openEnded ? '{n} days so far' : '{n} days', { n: trip.openEnded ? spanDays(trip.startDate, todayISO()) : days })}
               </div>
             </div>
             <button onClick={() => setTripOpen(true)} className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 text-xs font-bold active:bg-white/25">
@@ -160,18 +160,18 @@ function Metric({ label, value, tone = '' }: { label: string; value: string; ton
 function TripSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { trip, destinations, saveTrip, changeHomeCurrency, showToast } = useApp()
   const t = useT()
-  const [draft, setDraft] = useState({ name: trip.name, startDate: trip.startDate, endDate: trip.endDate, totalBudget: String(trip.totalBudget || '') })
+  const [draft, setDraft] = useState({ name: trip.name, startDate: trip.startDate, endDate: trip.endDate, openEnded: !!trip.openEnded, totalBudget: String(trip.totalBudget || '') })
   useEffect(() => {
-    if (open) setDraft({ name: trip.name, startDate: trip.startDate, endDate: trip.endDate, totalBudget: String(trip.totalBudget || '') })
-  }, [open, trip.name, trip.startDate, trip.endDate, trip.totalBudget])
+    if (open) setDraft({ name: trip.name, startDate: trip.startDate, endDate: trip.endDate, openEnded: !!trip.openEnded, totalBudget: String(trip.totalBudget || '') })
+  }, [open, trip.name, trip.startDate, trip.endDate, trip.openEnded, trip.totalBudget])
   const home = trip.homeCurrency
-  const days = spanDays(draft.startDate, draft.endDate)
+  const days = spanDays(draft.startDate, draft.openEnded ? todayISO() : draft.endDate)
   const allocated = destinations.reduce((sum, d) => sum + destinationBudget(d), 0)
   const budget = Number(draft.totalBudget) || 0
 
   const save = async () => {
-    if (draft.endDate < draft.startDate) return showToast(t('End date must be after start'), 'error')
-    await saveTrip({ name: draft.name.trim() || trip.name, startDate: draft.startDate, endDate: draft.endDate, totalBudget: Math.max(0, budget) })
+    if (!draft.openEnded && draft.endDate < draft.startDate) return showToast(t('End date must be after start'), 'error')
+    await saveTrip({ name: draft.name.trim() || trip.name, startDate: draft.startDate, endDate: draft.openEnded ? draft.startDate : draft.endDate, openEnded: draft.openEnded, totalBudget: Math.max(0, budget) })
     showToast(t('Trip updated'), 'success')
     onClose()
   }
@@ -186,15 +186,21 @@ function TripSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
           <span className="mb-1 block text-xs font-semibold text-muted">{t('Trip name')}</span>
           <input className="field font-bold" dir="auto" value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
         </label>
-        <div className="grid grid-cols-2 gap-2">
-          <label className="min-w-0"><span className="mb-1 block text-xs font-semibold text-muted">{t('Start')}</span><input type="date" className="field num" value={draft.startDate} onChange={(e) => setDraft({ ...draft, startDate: e.target.value })} /></label>
-          <label className="min-w-0"><span className="mb-1 block text-xs font-semibold text-muted">{t('End')}</span><input type="date" className="field num" value={draft.endDate} onChange={(e) => setDraft({ ...draft, endDate: e.target.value })} /></label>
+        <div className={draft.openEnded ? '' : 'grid grid-cols-2 gap-2'}>
+          <label className="block min-w-0"><span className="mb-1 block text-xs font-semibold text-muted">{t('Start')}</span><input type="date" className="field num" value={draft.startDate} onChange={(e) => setDraft({ ...draft, startDate: e.target.value })} /></label>
+          {!draft.openEnded && <label className="min-w-0"><span className="mb-1 block text-xs font-semibold text-muted">{t('End')}</span><input type="date" className="field num" value={draft.endDate} onChange={(e) => setDraft({ ...draft, endDate: e.target.value })} /></label>}
+        </div>
+        <div className="rounded-2xl bg-surface-2 px-3">
+          <Toggle
+            checked={draft.openEnded} onChange={(v) => setDraft({ ...draft, openEnded: v, endDate: v || draft.endDate > draft.startDate ? draft.endDate : addDays(todayISO(), 30) })}
+            icon={<Infinity className="size-4" />} label={t('No return date')} hint={t('The trip keeps going until you set an end date')}
+          />
         </div>
         <label className="block">
           <span className="mb-1 block text-xs font-semibold text-muted">{t('Total trip budget ({currency})', { currency: home })}</span>
           <input type="number" inputMode="decimal" placeholder="0" className="field num" value={draft.totalBudget} onChange={(e) => setDraft({ ...draft, totalBudget: e.target.value })} />
           <span className="num mt-1 block text-xs text-muted">
-            {t('{n} days', { n: days })}{budget > 0 && ` · ${t('{amount}/day', { amount: formatMoney(budget / days, home, { decimals: 0 }) })}`}
+            {t(draft.openEnded ? '{n} days so far' : '{n} days', { n: days })}{budget > 0 && ` · ${t('{amount}/day', { amount: formatMoney(budget / days, home, { decimals: 0 }) })}`}
             {allocated > 0 && <span className={allocated > budget ? 'text-amber' : ''}> · {t('{amount} allocated to legs', { amount: formatMoney(allocated, home, { decimals: 0 }) })}</span>}
           </span>
         </label>

@@ -105,7 +105,7 @@ export default function HomePage() {
             </div>
           </div>
           <div className="num relative mt-4 flex justify-between border-t border-white/10 pt-3 text-[11px] text-[#BFE3E5]/70">
-            <span>{formatDay(summary.startDate)} → {formatDay(summary.endDate)}</span>
+            <span>{formatDay(summary.startDate)} → {trip.openEnded && scope === 'trip' ? t('No return date') : formatDay(summary.endDate)}</span>
             <span>{t('{n}% of days', { n: Math.round(elapsedRatio * 100) })}</span>
           </div>
         </motion.section>

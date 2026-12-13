@@ -44,6 +44,8 @@ export interface Trip {
   name: string
   startDate: string
   endDate: string
+  /** No return date yet: the effective end is today (or the last destination's end, if later). */
+  openEnded?: boolean
   homeCurrency: HomeCurrency
   totalBudget: number
   people: Person[]
