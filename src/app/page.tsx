@@ -76,10 +76,10 @@ export default function HomePage() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ type: 'spring', stiffness: 260, damping: 28 }}
           className="relative overflow-hidden rounded-[26px] border border-[#2DF5E0]/15 p-5 text-[#E6F0F1] shadow-[0_18px_50px_-24px_rgba(25,211,197,0.55)]"
-          style={{ background: 'linear-gradient(145deg, #032F30 0%, #0A7075 62%, #0C969C 100%)' }}
+          style={{ background: 'linear-gradient(135deg, #0A7075 0%, #0C969C 42%, #2F7FD6 78%, #6B5BD6 100%)' }}
         >
           <div className="pointer-events-none absolute -end-20 -top-24 size-64 rounded-full bg-[#2DF5E0]/20 blur-3xl" />
-          <div className="pointer-events-none absolute -bottom-24 -start-16 size-56 rounded-full bg-[#6BA3BE]/20 blur-3xl" />
+          <div className="pointer-events-none absolute -bottom-24 -start-16 size-56 rounded-full bg-[#C77DFF]/30 blur-3xl" />
           <div className="relative flex items-center justify-between text-[12px] font-medium text-[#BFE3E5]/80">
             <span className="truncate">{dest ? <span className="inline-flex items-center gap-1.5"><Flag d={dest} size="sm" />{dest.name}</span> : t('Total trip')}</span>
             <span className="num">{summary.phase === 'upcoming' ? t('Upcoming') : t('Day {n} of {total}', { n: summary.elapsedDays, total: summary.totalDays })}</span>
@@ -112,9 +112,9 @@ export default function HomePage() {
 
         {/* Quick summary */}
         <div className="mt-3 grid grid-cols-3 gap-2.5">
-          <Stat icon={<CalendarClock className="size-3.5" />} label={t('Spent today')} value={formatMoney(summary.todaySpent, home)} />
-          <Stat icon={<Wallet className="size-3.5" />} label={t('Remaining')} value={formatMoney(summary.remaining, home, { compact: true })} tone={summary.remaining < 0 ? STATUS_COLOR.over : undefined} />
-          <Stat icon={<TrendingUp className="size-3.5" />} label={t('Avg daily')} value={formatMoney(summary.avgDaily, home)} tone={pace.tone === 'over' ? STATUS_COLOR.over : undefined} />
+          <Stat icon={<CalendarClock className="size-3.5" />} color="#FFA94D" label={t('Spent today')} value={formatMoney(summary.todaySpent, home)} />
+          <Stat icon={<Wallet className="size-3.5" />} color="#2DF5E0" label={t('Remaining')} value={formatMoney(summary.remaining, home, { compact: true })} tone={summary.remaining < 0 ? STATUS_COLOR.over : undefined} />
+          <Stat icon={<TrendingUp className="size-3.5" />} color="#C77DFF" label={t('Avg daily')} value={formatMoney(summary.avgDaily, home)} tone={pace.tone === 'over' ? STATUS_COLOR.over : undefined} />
         </div>
 
         {/* Active destination */}
@@ -188,12 +188,12 @@ export default function HomePage() {
         {/* Quick actions */}
         <div className="mt-3 grid grid-cols-2 gap-3">
           <QuickAction onClick={() => setImportOpen(true)} icon={<ClipboardPaste className="size-[18px]" />} title={t('Smart import')} sub={t('SMS, screenshot, receipt')} />
-          <QuickAction onClick={() => setGuideOpen(true)} icon={<Smartphone className="size-[18px]" />} title={t('Apple Pay auto-log')} sub={t('iOS Shortcut setup')} tone="steel" />
+          <QuickAction onClick={() => setGuideOpen(true)} icon={<Smartphone className="size-[18px]" />} title={t('Apple Pay auto-log')} sub={t('iOS Shortcut setup')} tone="violet" />
         </div>
 
         {transfers.length > 0 && (
           <Link href="/stats?tab=peers" className="card mt-3 flex items-center gap-3 p-4">
-            <div className="grid size-10 place-items-center rounded-xl bg-surface-2 text-steel"><Users className="size-[18px]" /></div>
+            <div className="grid size-10 place-items-center rounded-xl bg-gradient-to-br from-orange/30 to-pink/20 text-orange"><Users className="size-[18px]" /></div>
             <div className="min-w-0 flex-1 text-sm">
               <div className="font-semibold">{t('Who owes whom')} · <span className="num" style={{ color: myBalance >= 0 ? STATUS_COLOR.good : STATUS_COLOR.over }}>{formatMoney(myBalance, home, { sign: true })}</span></div>
               <div className="num truncate text-xs text-muted">
@@ -245,11 +245,11 @@ export default function HomePage() {
   )
 }
 
-function Stat({ icon, label, value, tone }: { icon: React.ReactNode; label: string; value: string; tone?: string }) {
+function Stat({ icon, label, value, tone, color }: { icon: React.ReactNode; label: string; value: string; tone?: string; color: string }) {
   return (
     <div className="card p-3">
       <div className="flex items-center gap-1 text-[11px] font-medium text-muted">
-        <span className="text-faint">{icon}</span>
+        <span className="grid size-5 place-items-center rounded-md" style={{ background: `color-mix(in srgb, ${color} 20%, transparent)`, color }}>{icon}</span>
         <span className="truncate">{label}</span>
       </div>
       <div className="num mt-1 truncate text-[17px] font-bold tracking-tight" style={tone ? { color: tone } : undefined}>{value}</div>
@@ -257,10 +257,10 @@ function Stat({ icon, label, value, tone }: { icon: React.ReactNode; label: stri
   )
 }
 
-function QuickAction({ onClick, icon, title, sub, tone }: { onClick: () => void; icon: React.ReactNode; title: string; sub: string; tone?: 'steel' }) {
+function QuickAction({ onClick, icon, title, sub, tone }: { onClick: () => void; icon: React.ReactNode; title: string; sub: string; tone?: 'violet' }) {
   return (
     <motion.button whileTap={{ scale: 0.98 }} onClick={onClick} className="card flex items-center gap-3 p-3.5 text-start">
-      <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${tone === 'steel' ? 'bg-steel/15 text-steel' : 'bg-aurora/15 text-aurora'}`}>{icon}</span>
+      <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${tone === 'violet' ? 'bg-gradient-to-br from-violet/30 to-pink/20 text-violet' : 'bg-gradient-to-br from-neon/25 to-sky/15 text-neon'}`}>{icon}</span>
       <span className="min-w-0">
         <span className="block text-sm font-semibold">{title}</span>
         <span className="block truncate text-[11px] text-muted">{sub}</span>

@@ -26,6 +26,7 @@
   --coral: #dc4d48;
   --glow: rgba(12, 150, 156, 0.28);
   --bg-glow: rgba(12, 150, 156, 0.1);
+  --bg-glow-2: rgba(147, 97, 230, 0.08);
   --shadow: 0 1px 2px rgba(3, 23, 22, 0.04), 0 4px 12px rgba(3, 23, 22, 0.05);
 }
 
@@ -48,7 +49,8 @@
   --gold: #f5b544;
   --coral: #f2706b;
   --glow: rgba(45, 245, 224, 0.35);
-  --bg-glow: rgba(25, 211, 197, 0.12);
+  --bg-glow: rgba(25, 211, 197, 0.16);
+  --bg-glow-2: rgba(199, 125, 255, 0.13);
   --shadow: 0 0 0 1px rgba(45, 245, 224, 0.02);
 }
 @theme inline {
@@ -74,6 +76,10 @@
   --color-cyan: var(--steel);
   --color-steel: var(--steel);
   --color-slate: var(--slate);
+  --color-violet: #c77dff;
+  --color-pink: #ff7ab8;
+  --color-orange: #ffa94d;
+  --color-sky: #5cb8ff;
   --font-sans: 'Twemoji Country Flags', var(--font-jakarta), var(--font-heebo), ui-sans-serif, system-ui, sans-serif;
   --font-display: 'Twemoji Country Flags', var(--font-jakarta), var(--font-heebo), ui-sans-serif, system-ui, sans-serif;
   --shadow-card: var(--shadow);
@@ -90,7 +96,10 @@
   body {
     min-height: 100dvh;
     font-family: var(--font-sans);
-    background: radial-gradient(760px 340px at 50% -150px, var(--bg-glow), transparent 72%) no-repeat, var(--bg);
+    background:
+      radial-gradient(520px 300px at 0% -80px, var(--bg-glow), transparent 70%) no-repeat,
+      radial-gradient(520px 320px at 100% -40px, var(--bg-glow-2), transparent 70%) no-repeat,
+      var(--bg);
     overscroll-behavior-y: none;
     -webkit-font-smoothing: antialiased;
   }

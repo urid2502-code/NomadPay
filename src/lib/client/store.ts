@@ -214,7 +214,7 @@ export const useApp = create<AppState>((set, get) => {
   }
 
   async function initialize() {
-    const theme = (localStorage.getItem('np-theme') as Theme | null) ?? 'system'
+    const theme = (localStorage.getItem('np-theme') as Theme | null) ?? 'dark'
     const lang = (localStorage.getItem('np-lang') as Lang | null) ?? 'en'
     setDateLocale(lang)
     const scope = localStorage.getItem('np-scope') ?? 'trip'
@@ -255,7 +255,7 @@ export const useApp = create<AppState>((set, get) => {
     settlements: [],
     rates: fallbackTable(),
     scope: 'trip',
-    theme: 'system',
+    theme: 'dark',
     lang: 'en',
     online: true,
     sync: { token: null, cursor: 0, pending: 0, status: 'idle', lastSyncAt: null },

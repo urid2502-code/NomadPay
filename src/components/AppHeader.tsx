@@ -27,15 +27,6 @@ export function SyncBadge() {
 
 const iconBtn = 'grid size-9 place-items-center rounded-full bg-surface-2 text-muted hover:text-ink'
 
-export function LangToggle() {
-  const { lang, setLang } = useApp()
-  return (
-    <motion.button whileTap={{ scale: 0.9 }} onClick={() => setLang(lang === 'he' ? 'en' : 'he')} className={`${iconBtn} text-[11px] font-extrabold`} aria-label="Language / שפה">
-      {lang === 'he' ? 'EN' : 'עב'}
-    </motion.button>
-  )
-}
-
 export function AppHeader({ title, subtitle, children }: { title: ReactNode; subtitle?: ReactNode; children?: ReactNode }) {
   const t = useT()
   return (
@@ -48,7 +39,6 @@ export function AppHeader({ title, subtitle, children }: { title: ReactNode; sub
             <h1 className="truncate font-display text-[20px] font-extrabold leading-tight tracking-tight" dir={typeof title === 'string' ? 'auto' : undefined}>{title}</h1>
           </div>
           <SyncBadge />
-          <LangToggle />
           <Link href="/settings" className={iconBtn} aria-label={t('Settings')}><Settings className="size-4" /></Link>
         </div>
         {children}

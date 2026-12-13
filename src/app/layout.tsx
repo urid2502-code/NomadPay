@@ -29,8 +29,8 @@ export const viewport: Viewport = {
   ],
 }
 
-// Runs before paint so the theme (default: follow the phone) and language direction never flash.
-const bootScript = `try{var d=document.documentElement;var t=localStorage.getItem('np-theme')||'system';var k=t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);d.classList.toggle('dark',k);d.style.colorScheme=k?'dark':'light';var l=localStorage.getItem('np-lang')||'en';d.lang=l;d.dir=l==='he'?'rtl':'ltr';}catch(e){}`
+// Runs before paint so the theme (default: dark) and language direction never flash.
+const bootScript = `try{var d=document.documentElement;var t=localStorage.getItem('np-theme')||'dark';var k=t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);d.classList.toggle('dark',k);d.style.colorScheme=k?'dark':'light';var l=localStorage.getItem('np-lang')||'en';d.lang=l;d.dir=l==='he'?'rtl':'ltr';}catch(e){}`
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
