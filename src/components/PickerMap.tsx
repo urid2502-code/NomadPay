@@ -21,8 +21,8 @@ export default function PickerMap({ center, zoom, pin, onPick }: { center: [numb
       <Controller center={pin ?? center} zoom={pin ? 15 : zoom} onPick={onPick} />
       {pin && (
         <>
-          <CircleMarker center={pin} radius={16} pathOptions={{ color: '#2DF5E0', weight: 0, fillColor: '#2DF5E0', fillOpacity: 0.25 }} />
-          <CircleMarker center={pin} radius={7} pathOptions={{ color: '#ffffff', weight: 2, fillColor: '#19D3C5', fillOpacity: 1 }} />
+          <CircleMarker center={pin} radius={16} pathOptions={{ color: '#C6F432', weight: 0, fillColor: '#C6F432', fillOpacity: 0.25 }} />
+          <CircleMarker center={pin} radius={7} pathOptions={{ color: '#ffffff', weight: 2, fillColor: '#9BD41E', fillOpacity: 1 }} />
         </>
       )}
     </MapContainer>

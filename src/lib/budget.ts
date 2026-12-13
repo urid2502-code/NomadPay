@@ -99,7 +99,7 @@ export function paceStatus(pace: number, remaining: number): PaceStatus {
 }
 
 export const STATUS_COLOR: Record<PaceStatus, string> = {
-  good: '#0C969C',
+  good: '#7CB518',
   caution: '#D6A24A',
   over: '#E06A64',
   idle: '#6366F1',

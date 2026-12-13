@@ -20,7 +20,7 @@ import { formatDay, todayISO } from '@/lib/dates'
 import { computeBalances, simplifyDebts } from '@/lib/split'
 
 /** Gauge/pill colours that read well on the deep-teal hero card. */
-const HERO_TONE = { good: '#2DF5E0', idle: '#9EE7F5', caution: '#FFC857', over: '#FF8A85' } as const
+const HERO_TONE = { good: '#C6F432', idle: '#E4FF8A', caution: '#FFC857', over: '#FF8A85' } as const
 
 export default function HomePage() {
   const { ready, trip, destinations, expenses, settlements, scope, setScope, openSheet, setScopeEdit } = useAppState('ready', 'trip', 'destinations', 'expenses', 'settlements', 'scope', 'setScope', 'openSheet', 'setScopeEdit')
@@ -76,10 +76,10 @@ export default function HomePage() {
           transition={{ type: 'spring', stiffness: 260, damping: 28 }}
           onClick={() => setScopeEdit(scope)}
           role="button" aria-label={t('Edit')}
-          className="relative cursor-pointer overflow-hidden rounded-[26px] border border-[#2DF5E0]/15 p-5 text-[#E6F0F1] shadow-[0_18px_50px_-24px_rgba(25,211,197,0.55)]"
-          style={{ background: dest ? flagBackground(dest) : 'linear-gradient(135deg, #0A7075 0%, #0C969C 42%, #2F7FD6 78%, #6B5BD6 100%)' }}
+          className="relative cursor-pointer overflow-hidden rounded-[26px] border border-[#C6F432]/15 p-5 text-[#E6F0F1] shadow-[0_18px_50px_-24px_rgba(198,244,50,0.4)]"
+          style={{ background: dest ? flagBackground(dest) : 'linear-gradient(140deg, #3B5410 0%, #263A0A 45%, #141A0A 100%)' }}
         >
-          <div className="pointer-events-none absolute -end-20 -top-24 size-64 rounded-full bg-[#2DF5E0]/20 blur-3xl" />
+          <div className="pointer-events-none absolute -end-20 -top-24 size-64 rounded-full bg-[#C6F432]/20 blur-3xl" />
           <div className="pointer-events-none absolute -bottom-24 -start-16 size-56 rounded-full bg-[#C77DFF]/30 blur-3xl" />
           <div className="relative flex items-center justify-between text-[12px] font-medium text-[#BFE3E5]/80">
             <span className="truncate">{dest ? <span className="inline-flex items-center gap-1.5"><Flag d={dest} size="sm" />{dest.name}</span> : t('Total trip')}</span>
@@ -116,7 +116,7 @@ export default function HomePage() {
         {/* Quick summary */}
         <div className="mt-3 grid grid-cols-3 gap-2.5">
           <Stat icon={<CalendarClock className="size-3.5" />} color="#FFA94D" label={t('Spent today')} value={formatMoney(summary.todaySpent, home)} />
-          <Stat icon={<Wallet className="size-3.5" />} color="#2DF5E0" label={t('Remaining')} value={formatMoney(summary.remaining, home, { compact: true })} tone={summary.remaining < 0 ? STATUS_COLOR.over : undefined} />
+          <Stat icon={<Wallet className="size-3.5" />} color="#C6F432" label={t('Remaining')} value={formatMoney(summary.remaining, home, { compact: true })} tone={summary.remaining < 0 ? STATUS_COLOR.over : undefined} />
           <Stat icon={<TrendingUp className="size-3.5" />} color="#C77DFF" label={t('Avg daily')} value={formatMoney(summary.avgDaily, home)} tone={pace.tone === 'over' ? STATUS_COLOR.over : undefined} />
         </div>
 

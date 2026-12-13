@@ -50,7 +50,7 @@ export function ShortcutGuideSheet({ open, onClose }: { open: boolean; onClose: 
 
   return (
     <Sheet open={open} onClose={onClose} tall title={t('Apple Pay → NomadPay')}>
-      <div className="mb-4 rounded-3xl bg-gradient-to-br from-[#032F30] to-[#0A7075] p-4 text-white">
+      <div className="mb-4 rounded-3xl bg-gradient-to-br from-[#1E2A08] to-[#3B5410] p-4 text-white">
         <div className="flex items-center gap-3">
           <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-white/15"><Zap className="size-5" /></span>
           <div>

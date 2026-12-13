@@ -37,7 +37,7 @@ export default function DestinationsPage() {
     <>
       <AppHeader page={t('Trips')} />
       <div className="px-4 pt-3">
-        <div className="relative overflow-hidden rounded-[26px] bg-gradient-to-br from-[#0A7075] via-[#05484A] to-[#031716] p-4 text-white shadow-lg">
+        <div className="relative overflow-hidden rounded-[26px] bg-gradient-to-br from-[#3B5410] via-[#263A0A] to-[#0C1003] p-4 text-white shadow-lg">
           <div className="flex items-start gap-3">
             <div className="min-w-0 flex-1">
               <div className="truncate text-xl font-extrabold tracking-tight" dir="auto">{trip.name}</div>
