@@ -73,7 +73,7 @@ export default function SettingsPage() {
   }
 
   const signOutDevice = async () => {
-    if (!confirm(t('Sign out? Your trip stays saved in your Google account and is removed from this device.'))) return
+    if (!confirm(t('Sign out? Your trip stays saved in the NomadPay cloud and is removed from this device.'))) return
     await signOut()
     showToast(t('Signed out'), 'success')
   }
@@ -100,7 +100,7 @@ export default function SettingsPage() {
             <div className={`flex items-center gap-2 text-xs ${sync.status === 'error' ? 'text-coral' : 'text-muted'}`}>
               <Cloud className={`size-3.5 ${sync.status === 'error' ? '' : 'text-aurora'}`} />
               <span className="num">
-                {sync.status === 'error' ? sync.error : sync.status === 'syncing' ? t('Syncing…') : t('Saved to your Google account · last sync {when}', { when: sync.lastSyncAt ? new Date(sync.lastSyncAt).toLocaleTimeString() : t('never') })}
+                {sync.status === 'error' ? sync.error : sync.status === 'syncing' ? t('Syncing…') : t('Saved in the NomadPay cloud · last sync {when}', { when: sync.lastSyncAt ? new Date(sync.lastSyncAt).toLocaleTimeString() : t('never') })}
                 {sync.pending > 0 && ` · ${t('{n} queued', { n: sync.pending })}`}
               </span>
             </div>
@@ -109,8 +109,8 @@ export default function SettingsPage() {
           </div>
         ) : (
           <div className="card space-y-3 p-4 text-sm">
-            <div className="font-semibold">{t('Save your trip with Google')}</div>
-            <p className="text-xs text-muted">{t('Right now everything is saved only on this device. Sign in to back it up and use it on your iPhone and computer.')}</p>
+            <div className="font-semibold">{t('Save your trip in the cloud')}</div>
+            <p className="text-xs text-muted">{t('Right now everything is saved only on this device. Sign in with Google to back it up to the NomadPay cloud (Supabase) and use it on your iPhone and computer. Nothing is stored in your Google account.')}</p>
             <button onClick={() => void signIn()} className="flex w-full items-center justify-center gap-2.5 rounded-2xl bg-white py-3 font-bold text-[#1f1f1f] shadow-sm">
               <GoogleIcon />{t('Continue with Google')}
             </button>

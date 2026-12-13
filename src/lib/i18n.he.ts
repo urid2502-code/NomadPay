@@ -366,14 +366,13 @@ export const HE: Record<string, string> = {
   'No one here yet. Share your invite link – friends who join appear here and you can split expenses with them.':
     'עוד אין כאן אף אחד. שתפו את קישור ההזמנה – חברים שיצטרפו יופיעו כאן ותוכלו לחלוק איתם הוצאות.',
   'Account': 'חשבון',
-  'Sign out? Your trip stays saved in your Google account and is removed from this device.': 'להתנתק? הטיול נשאר שמור בחשבון Google שלך ויימחק מהמכשיר הזה.',
+  'Sign out? Your trip stays saved in the NomadPay cloud and is removed from this device.': 'להתנתק? הטיול נשאר שמור בענן של NomadPay ויימחק מהמכשיר הזה.',
   'Signed out': 'התנתקת',
-  'Saved to your Google account · last sync {when}': 'שמור בחשבון Google שלך · סנכרון אחרון {when}',
+  'Saved in the NomadPay cloud · last sync {when}': 'שמור בענן של NomadPay · סנכרון אחרון {when}',
   'Sign in again': 'התחברות מחדש',
   'Sign out': 'התנתקות',
-  'Save your trip with Google': 'שמירת הטיול עם Google',
-  'Right now everything is saved only on this device. Sign in to back it up and use it on your iPhone and computer.':
-    'כרגע הכול שמור רק במכשיר הזה. התחברו כדי לגבות את הטיול ולהשתמש בו באייפון ובמחשב.',
+  'Save your trip in the cloud': 'שמירת הטיול בענן',
+  'Right now everything is saved only on this device. Sign in with Google to back it up to the NomadPay cloud (Supabase) and use it on your iPhone and computer. Nothing is stored in your Google account.': 'כרגע הכול שמור רק במכשיר הזה. התחברו עם Google כדי לגבות לענן של NomadPay (Supabase) ולהשתמש באייפון ובמחשב. שום דבר לא נשמר בחשבון Google שלך.',
   'Continue with Google': 'המשך עם Google',
   'Sign in': 'התחברות',
   'Scan with the iPhone camera, then sign in with the same Google account': 'סרקו עם המצלמה של האייפון והתחברו עם אותו חשבון Google',
