@@ -1,14 +1,15 @@
 'use client'
 
 import { motion } from 'framer-motion'
-import { CloudOff, Globe2, LogIn, Plus, RefreshCw, Settings } from 'lucide-react'
+import { CloudOff, Globe2, LogIn, Pencil, Plus, RefreshCw } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState, type ReactNode } from 'react'
 import { useApp, useT } from '@/lib/client/store'
 import { DestinationEditor } from './DestinationEditor'
 import { Flag } from './Flag'
-import { LogoMark } from './Logo'
+import { LogoMark, Wordmark } from './Logo'
+import { TripSheet } from './TripSheet'
 
 export function SyncBadge() {
   const { sync, online, syncNow } = useApp()
@@ -29,21 +30,17 @@ export function SyncBadge() {
   )
 }
 
-const iconBtn = 'grid size-9 place-items-center rounded-full bg-surface-2 text-muted hover:text-ink'
-
-export function AppHeader({ title, subtitle, children }: { title: ReactNode; subtitle?: ReactNode; children?: ReactNode }) {
-  const t = useT()
+/** Same header on every page: the NomadPay wordmark followed by the page name ("NomadPay - Feed"). */
+export function AppHeader({ page, children }: { page: string; children?: ReactNode }) {
   return (
     <header className="glass sticky top-0 z-30 border-b border-line pt-[env(safe-area-inset-top)]">
       <div className="mx-auto max-w-lg px-4 pb-2.5 pt-3">
         <div className="flex items-center gap-2">
           <Link href="/" aria-label="NomadPay"><LogoMark className="size-9" /></Link>
-          <div className="min-w-0 flex-1">
-            {subtitle && <div className="truncate text-[11px] font-semibold uppercase tracking-[0.1em] text-muted">{subtitle}</div>}
-            <h1 className="truncate font-display text-[20px] font-extrabold leading-tight tracking-tight" dir={typeof title === 'string' ? 'auto' : undefined}>{title}</h1>
-          </div>
+          <h1 className="min-w-0 flex-1 truncate font-display text-[20px] font-extrabold leading-tight tracking-tight" dir="ltr">
+            <Wordmark /> <span className="text-muted">-</span> <span dir="auto">{page}</span>
+          </h1>
           <SyncBadge />
-          <Link href="/settings" className={iconBtn} aria-label={t('Settings')}><Settings className="size-4" /></Link>
         </div>
         {children}
       </div>
@@ -51,11 +48,12 @@ export function AppHeader({ title, subtitle, children }: { title: ReactNode; sub
   )
 }
 
-/** Total trip ↔ destination switcher shared by Home and Stats. */
+/** Total trip ↔ destination switcher shared by Home and Stats. Tapping the active "Total trip" edits the trip. */
 export function ScopeSwitcher() {
   const { scope, setScope, destinations, showToast } = useApp()
   const t = useT()
   const [adding, setAdding] = useState(false)
+  const [editingTrip, setEditingTrip] = useState(false)
   // Newest leg first (latest start date), after "Total trip".
   const newestFirst = [...destinations].sort((a, b) => b.startDate.localeCompare(a.startDate) || b.endDate.localeCompare(a.endDate))
   const items = [{ id: 'trip', label: t('Total trip'), d: null }, ...newestFirst.map((d) => ({ id: d.id, label: d.name, d }))]
@@ -64,9 +62,12 @@ export function ScopeSwitcher() {
       {items.map((i) => {
         const active = scope === i.id
         return (
-          <button key={i.id} onClick={() => setScope(i.id)} className={`relative shrink-0 rounded-full px-3 py-1.5 text-[13px] font-semibold transition-colors ${active ? (i.d ? 'text-white' : 'text-on-accent') : 'text-muted hover:text-ink'}`}>
+          <button key={i.id} onClick={() => (active && !i.d ? setEditingTrip(true) : setScope(i.id))} className={`relative shrink-0 rounded-full px-3 py-1.5 text-[13px] font-semibold transition-colors ${active ? (i.d ? 'text-white' : 'text-on-accent') : 'text-muted hover:text-ink'}`}>
             {active && <motion.span layoutId="scope-pill" className="neon-glow absolute inset-0 rounded-full bg-gradient-to-r from-neon to-aurora" style={i.d ? { background: `linear-gradient(90deg, ${i.d.gradient[0]}, ${i.d.gradient[1]})`, boxShadow: `0 6px 20px -8px ${i.d.gradient[0]}` } : undefined} transition={{ type: 'spring', stiffness: 500, damping: 38 }} />}
-            <span className="relative inline-flex items-center gap-1.5">{i.d ? <Flag d={i.d} size="xs" /> : <Globe2 className="size-3.5" />}{i.label}</span>
+            <span className="relative inline-flex items-center gap-1.5">
+              {i.d ? <Flag d={i.d} size="xs" /> : <Globe2 className="size-3.5" />}{i.label}
+              {active && !i.d && <Pencil className="size-3" aria-label={t('Edit')} />}
+            </span>
           </button>
         )
       })}
@@ -85,6 +86,7 @@ export function ScopeSwitcher() {
         onDelete={() => setAdding(false)}
         onSaved={(d) => { setAdding(false); setScope(d.id); showToast(t('{name} saved', { name: d.name }), 'success') }}
       />
+      <TripSheet open={editingTrip} onClose={() => setEditingTrip(false)} />
     </div>
   )
 }

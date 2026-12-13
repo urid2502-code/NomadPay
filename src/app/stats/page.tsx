@@ -31,7 +31,7 @@ export default function StatsPage() {
 
   return (
     <>
-      <AppHeader title={tab === 'stats' ? t('Stats') : t('Peers')} subtitle={tab === 'stats' ? t('Analytics') : t('{n} travellers', { n: people })}>
+      <AppHeader page={t('Stats')}>
         <div className="mt-2.5">
           <Segmented<Tab>
             id="stats-tab" value={tab} onChange={select}

@@ -62,7 +62,7 @@ export default function HomePage() {
 
   return (
     <>
-      <AppHeader title={<Wordmark />}>
+      <AppHeader page={t('Home')}>
         <ScopeSwitcher />
       </AppHeader>
 

@@ -104,7 +104,7 @@ export default function FeedPage() {
 
   return (
     <>
-      <AppHeader title={t('Transactions')} subtitle={t('{n} expenses · {amount}', { n: filtered.length, amount: formatMoney(total, home) })}>
+      <AppHeader page={t('Feed')}>
         <div className="mt-2.5 flex gap-2">
           <div className="relative flex-1">
             <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-faint" />
@@ -147,7 +147,7 @@ export default function FeedPage() {
       </AppHeader>
 
       <div className="px-4 pt-2">
-        <p className="mt-2 text-center text-[11px] text-faint">{t('Swipe left to delete · right to edit')}</p>
+        <p className="num mt-2 text-center text-[11px] text-faint">{t('{n} expenses · {amount}', { n: filtered.length, amount: formatMoney(total, home) })} · {t('Swipe left to delete · right to edit')}</p>
         {visible.map(([date, items]) => {
           const dayTotal = items.filter((e) => !e.excludeFromBudget).reduce((s, e) => s + costOf(e, trip.meId), 0)
           return (

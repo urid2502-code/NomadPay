@@ -1,7 +1,7 @@
 'use client'
 
 import { motion } from 'framer-motion'
-import { BarChart3, House, Map, Plus, ReceiptText } from 'lucide-react'
+import { BarChart3, House, Plus, ReceiptText, Settings } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useApp, useT } from '@/lib/client/store'
@@ -11,8 +11,8 @@ const TABS = [
   { href: '/', label: 'Home', icon: House },
   { href: '/feed', label: 'Feed', icon: ReceiptText },
   null,
-  { href: '/destinations', label: 'Trips', icon: Map },
   { href: '/stats', label: 'Stats', icon: BarChart3 },
+  { href: '/settings', label: 'Settings', icon: Settings },
 ] as const
 
 export function BottomNav() {

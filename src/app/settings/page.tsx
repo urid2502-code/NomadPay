@@ -71,7 +71,7 @@ export default function SettingsPage() {
 
   return (
     <>
-      <AppHeader title={t('Settings')} subtitle="NomadPay" />
+      <AppHeader page={t('Settings')} />
       <div className="px-4 pt-2">
         <SectionTitle>{t('Account')}</SectionTitle>
         {sync.user ? (
