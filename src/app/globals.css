@@ -240,3 +240,16 @@ select option {
   color: var(--text);
 }
 
+
+/* Off-screen feed days skip layout/paint until scrolled near (keeps long lists smooth on phones). */
+.cv-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 260px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

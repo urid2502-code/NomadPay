@@ -264,6 +264,13 @@ export const useApp = create<AppState>((set, get) => {
     ]
   }
 
+  /** A brand-new, empty trip (every new account and fresh device starts here). */
+  function freshTrip(name?: string) {
+    const today = todayISO()
+    const people = name ? [{ ...EMPTY_TRIP.people[0], name }] : EMPTY_TRIP.people
+    return [toRecord('trip', { ...EMPTY_TRIP, people, startDate: today, endDate: today, updatedAt: Date.now() })]
+  }
+
   /** Replaces the whole dataset, tombstoning anything not in `next` so other devices drop it too. */
   async function replaceRecords(next: SyncRecord[]) {
     const now = Date.now()
@@ -295,14 +302,11 @@ export const useApp = create<AppState>((set, get) => {
 
     const cloudEmpty = !cloud.some((r) => !r.deleted)
     if (cloudEmpty) {
-      // New account: keep what the user built on this device, but don't upload the untouched demo trip.
+      // New account starts empty. Only what the user created on this device is uploaded, never demo data.
       const seedIds = new Set((await seedRecords()).map((r) => r.id))
-      const userMade = sameDeviceData && local.some((r) => !r.deleted && !seedIds.has(r.id))
-      if (userMade) await commit(local)
-      else {
-        const today = todayISO()
-        await commit([toRecord('trip', { ...EMPTY_TRIP, startDate: today, endDate: today, updatedAt: Date.now() })])
-      }
+      const userMade = sameDeviceData ? local.filter((r) => !r.deleted && !seedIds.has(r.id)) : []
+      const localTrip = local.find((r) => r.kind === 'trip' && !r.deleted)
+      await commit(userMade.length && localTrip ? [localTrip, ...userMade] : freshTrip(user.name))
     } else if (wasLegacySynced) {
       // This device synced before accounts existed: keep its unsent edits.
       const unsent = local.filter((r) => pendingIds.has(r.id) && r.updatedAt > (records.get(r.id)?.updatedAt ?? -1))
@@ -373,9 +377,17 @@ export const useApp = create<AppState>((set, get) => {
     })
 
     if (!all.length) {
-      // Signed-in device without data: pull the real trip first; only fall back to the demo trip if there is none.
+      // Signed-in device without data: pull the real trip first; otherwise start with an empty trip.
       if (user && navigator.onLine) await get().syncNow()
-      if (!records.size) await commit(await seedRecords())
+      if (!records.size) await commit(freshTrip(user?.name))
+    } else if (!user) {
+      // Devices that still hold the old, untouched demo trip start fresh too.
+      const seedIds = new Set((await seedRecords()).map((r) => r.id))
+      if (all.every((r) => seedIds.has(r.id))) {
+        records.clear()
+        await clearData()
+        await commit(freshTrip())
+      }
     }
 
     const s = get()
@@ -559,7 +571,7 @@ export const useApp = create<AppState>((set, get) => {
       await Promise.all([setMeta('userId', null), setMeta('user', null), setMeta('hookToken', null), setMeta('cursor', 0), setMeta('lastSyncAt', null)])
       set((s) => ({ ...derive(), groups: [], sync: { ...s.sync, user: null, hookToken: null, cursor: 0, pending: 0, lastSyncAt: null, status: 'disabled', error: undefined } }))
       await setMeta('groups', null)
-      await commit(await seedRecords())
+      await commit(freshTrip())
     },
     async loadGroups() {
       if (!get().sync.user || !navigator.onLine) return

@@ -34,14 +34,16 @@ export function Sheet({
       {open && (
         <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center" role="dialog" aria-modal>
           <motion.div
-            className="absolute inset-0 bg-black/55 backdrop-blur-[2px]"
+            className="absolute inset-0 bg-black/60"
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
             onClick={onClose}
           />
           <motion.div
-            className={`relative flex w-full max-w-lg flex-col rounded-t-[28px] border border-line bg-surface shadow-2xl sm:rounded-[28px] ${tall ? 'h-[94dvh] sm:h-[88dvh]' : 'max-h-[92dvh]'}`}
-            initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }}
-            transition={{ type: 'spring', stiffness: 380, damping: 36, mass: 0.9 }}
+            className={`relative flex w-full max-w-lg flex-col rounded-t-[28px] border border-line bg-surface shadow-2xl will-change-transform sm:rounded-[28px] ${tall ? 'h-[94dvh] sm:h-[88dvh]' : 'max-h-[92dvh]'}`}
+            initial={{ y: '100%' }} animate={{ y: 0 }}
+            exit={{ y: '100%', transition: { duration: 0.24, ease: [0.32, 0.72, 0, 1] } }}
+            transition={{ type: 'spring', stiffness: 420, damping: 40, mass: 0.8 }}
             drag="y" dragControls={drag} dragListener={false} dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0, bottom: 0.6 }}
             onDragEnd={onDragEnd}
           >

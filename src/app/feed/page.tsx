@@ -2,7 +2,7 @@
 
 import { AnimatePresence } from 'framer-motion'
 import { ClipboardPaste, Search, SlidersHorizontal, X } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { AppHeader } from '@/components/AppHeader'
 import { Glyph } from '@/components/CategoryIcon'
 import { ExpenseRow, PageSkeleton } from '@/components/ExpenseRow'
@@ -21,6 +21,7 @@ import type { CategoryId, Expense, PaymentMethod } from '@/lib/types'
 
 type Special = 'apple_pay' | 'excluded' | 'shared' | 'spread'
 const SPECIALS: [Special, string][] = [['apple_pay', 'Apple Pay auto'], ['shared', 'Shared'], ['spread', 'Spread'], ['excluded', 'Excluded']]
+const DAYS_PER_PAGE = 10
 
 export default function FeedPage() {
   const { ready, trip, destinations, expenses, openSheet } = useApp()
@@ -51,8 +52,11 @@ export default function FeedPage() {
     return [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([x]) => x)
   }, [expenses])
 
+  // Typing stays instant; the (larger) list re-filters right after.
+  const query = useDeferredValue(q)
+
   const filtered = useMemo(() => {
-    const needle = q.trim().toLowerCase()
+    const needle = query.trim().toLowerCase()
     return expenses.filter((e) => {
       if (dest !== 'all' && e.destinationId !== dest) return false
       if (cat && e.category !== cat) return false
@@ -67,13 +71,30 @@ export default function FeedPage() {
       if (!needle) return true
       return [e.title, e.notes, e.cardName, ...e.tags, cats.meta(e.category).label, e.currency].some((s) => s?.toLowerCase().includes(needle))
     })
-  }, [expenses, q, dest, cat, tag, method, from, to, special, cats])
+  }, [expenses, query, dest, cat, tag, method, from, to, special, cats])
 
   const groups = useMemo(() => {
     const map = new Map<string, Expense[]>()
-    for (const e of filtered) map.set(e.date, [...(map.get(e.date) ?? []), e])
+    for (const e of filtered) {
+      const list = map.get(e.date)
+      if (list) list.push(e)
+      else map.set(e.date, [e])
+    }
     return [...map.entries()]
   }, [filtered])
+
+  // Render day groups in pages as the user scrolls, so long trips open instantly.
+  const [pages, setPages] = useState(1)
+  const sentinel = useRef<HTMLDivElement>(null)
+  useEffect(() => setPages(1), [query, dest, cat, tag, method, from, to, special])
+  useEffect(() => {
+    const el = sentinel.current
+    if (!el) return
+    const io = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) setPages((p) => p + 1) }, { rootMargin: '600px 0px' })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [groups.length, pages])
+  const visible = groups.slice(0, pages * DAYS_PER_PAGE)
 
   const total = filtered.reduce((s, e) => s + e.homeAmount, 0)
   const activeFilters = [dest !== 'all', cat, tag, method, special, from || to].filter(Boolean).length
@@ -127,10 +148,10 @@ export default function FeedPage() {
 
       <div className="px-4 pt-2">
         <p className="mt-2 text-center text-[11px] text-faint">{t('Swipe left to delete · right to edit')}</p>
-        {groups.map(([date, items]) => {
+        {visible.map(([date, items]) => {
           const dayTotal = items.filter((e) => !e.excludeFromBudget).reduce((s, e) => s + costOf(e, trip.meId), 0)
           return (
-            <section key={date} className="mt-3">
+            <section key={date} className="cv-auto mt-3">
               <div className="flex items-baseline justify-between px-2 pb-1">
                 <h3 className="text-[13px] font-bold">{relativeDayLabel(date)}</h3>
                 <span className="num text-xs font-semibold text-muted">{t('your share {amount}', { amount: formatMoney(dayTotal, home) })}</span>
@@ -143,11 +164,12 @@ export default function FeedPage() {
             </section>
           )
         })}
+        {visible.length < groups.length && <div ref={sentinel} className="h-px" />}
         {groups.length === 0 && (
           <div className="mt-16 text-center">
             <div className="text-4xl">🧾</div>
-            <div className="mt-2 font-semibold">{t('Nothing here')}</div>
-            <div className="text-sm text-muted">{t('Try another search or clear the filters.')}</div>
+            <div className="mt-2 font-semibold">{expenses.length ? t('Nothing here') : t('No expenses yet')}</div>
+            <div className="text-sm text-muted">{expenses.length ? t('Try another search or clear the filters.') : t('Tap + to log your first expense.')}</div>
           </div>
         )}
       </div>

@@ -2,7 +2,7 @@
 
 import { animate, motion, useMotionValue, useTransform, type PanInfo } from 'framer-motion'
 import { CalendarRange, EyeOff, Pencil, Trash2, Users } from 'lucide-react'
-import { useRef } from 'react'
+import { memo, useRef } from 'react'
 import { useApp, useT } from '@/lib/client/store'
 import { formatMoney } from '@/lib/currencies'
 import { formatDay } from '@/lib/dates'
@@ -28,11 +28,14 @@ const METHOD_DOT: Record<PaymentMethod, string> = {
 
 const THRESHOLD = 88
 
+export const ExpenseRow = memo(ExpenseRowImpl, (a, b) => a.e === b.e && a.home === b.home && a.showDate === b.showDate && a.swipe === b.swipe)
+
 /**
  * Expense list row. Tap to edit; with `swipe`, drag left to delete (with undo) or right to edit.
  * Gestures are physical (left = delete) in both LTR and RTL.
+ * Memoised on the expense object: rows only re-render when that expense actually changes.
  */
-export function ExpenseRow({ e, home, onClick, showDate, swipe }: { e: Expense; home: HomeCurrency; onClick?: () => void; showDate?: boolean; swipe?: boolean }) {
+function ExpenseRowImpl({ e, home, onClick, showDate, swipe }: { e: Expense; home: HomeCurrency; onClick?: () => void; showDate?: boolean; swipe?: boolean }) {
   const t = useT()
   const x = useMotionValue(0)
   // Set while a drag is in progress so the pointer-up that ends a swipe is not treated as a tap.
@@ -91,7 +94,12 @@ export function ExpenseRow({ e, home, onClick, showDate, swipe }: { e: Expense; 
   }
 
   return (
-    <motion.div layout="position" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, height: 0 }} className="relative overflow-hidden rounded-2xl">
+    <motion.div
+      initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, height: 0, transition: { duration: 0.2, ease: [0.32, 0.72, 0, 1] } }}
+      transition={{ duration: 0.18, ease: 'easeOut' }}
+      className="relative overflow-hidden rounded-2xl"
+    >
       <div className="absolute inset-0 flex items-center justify-between" dir="ltr">
         <motion.div style={{ opacity: editOpacity }} className="flex h-full items-center gap-1.5 bg-indigo/90 px-5 text-sm font-bold text-white"><Pencil className="size-4" />{t('Edit')}</motion.div>
         <motion.div style={{ opacity: deleteOpacity }} className="flex h-full items-center gap-1.5 bg-coral/90 px-5 text-sm font-bold text-white">{t('Delete')}<Trash2 className="size-4" /></motion.div>
@@ -100,7 +108,7 @@ export function ExpenseRow({ e, home, onClick, showDate, swipe }: { e: Expense; 
         drag="x" dragDirectionLock dragConstraints={{ left: 0, right: 0 }} dragElastic={0.7} onDragEnd={onDragEnd}
         onDragStart={() => { dragged.current = true }}
         onTap={() => { if (!dragged.current) onClick?.() }} style={{ x }}
-        className="relative flex w-full cursor-pointer touch-pan-y items-center gap-3 rounded-2xl bg-surface px-2 py-2.5 text-start transition-colors hover:bg-surface-2"
+        className="relative flex w-full cursor-pointer touch-pan-y items-center gap-3 rounded-2xl bg-surface px-2 py-2.5 text-start will-change-transform active:bg-surface-2"
       >
         {row}
       </motion.div>

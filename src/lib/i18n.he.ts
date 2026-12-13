@@ -330,6 +330,8 @@ export const HE: Record<string, string> = {
   '{n} travellers': '{n} מטיילים',
   '{n}% of days': '{n}% מהימים',
   '{spent} of {budget}': '{spent} מתוך {budget}',
+  'No expenses yet': 'עדיין אין הוצאות',
+  'Tap + to log your first expense.': 'לחצו + כדי לרשום את ההוצאה הראשונה.',
   'You joined “{name}”': 'הצטרפת ל„{name}”',
   'Settled with {name}': 'החשבון עם {name} סגור',
   'Delete “{title}”?': 'למחוק את „{title}”?',
