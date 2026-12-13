@@ -9,6 +9,7 @@ import { addDays, spanDays, todayISO } from '@/lib/dates'
 import { COUNTRY_CURRENCY, countryCodeOf, flagEmojiFromCode, flagPalette } from '@/lib/flags'
 import { uid } from '@/lib/ids'
 import type { Destination } from '@/lib/types'
+import { ConfirmDialog } from './ConfirmDialog'
 import { CountryField } from './CountryField'
 import { Flag } from './Flag'
 import { Sheet } from './Sheet'
@@ -33,6 +34,7 @@ export function DestinationEditor({ value, onClose, onDelete, onSaved }: { value
   const [d, setD] = useState<Destination>(initial)
   const [budgetCurrency, setBudgetCurrency] = useState(initial.budgetInput?.currency ?? home)
   const [budgetValue, setBudgetValue] = useState(String(initial.budgetInput?.amount ?? (initial.budgetAmount || '')))
+  const [confirmDelete, setConfirmDelete] = useState(false)
   const set = <K extends keyof Destination>(k: K, v: Destination[K]) => setD((x) => ({ ...x, [k]: v }))
   const flagColors = flagPalette(countryCodeOf(d))
 
@@ -69,11 +71,20 @@ export function DestinationEditor({ value, onClose, onDelete, onSaved }: { value
       open={!!value} onClose={onClose} title={value === 'new' ? t('New destination') : t('Edit destination')}
       footer={
         <div className="flex gap-2">
-          {value && value !== 'new' && <button onClick={() => onDelete(d.id)} className="grid w-14 place-items-center rounded-2xl bg-coral/10 text-coral" aria-label={t('Delete')}><Trash2 className="size-5" /></button>}
+          {value && value !== 'new' && <button onClick={() => setConfirmDelete(true)} className="grid w-14 place-items-center rounded-2xl bg-coral/10 text-coral" aria-label={t('Delete')}><Trash2 className="size-5" /></button>}
           <button onClick={save} className="flex-1 rounded-2xl bg-aurora py-3.5 font-extrabold text-on-accent">{t('Save destination')}</button>
         </div>
       }
     >
+      <ConfirmDialog
+        open={confirmDelete}
+        icon={<Trash2 className="size-5" />}
+        title={t('Delete {name}?', { name: (value && value !== 'new' ? value.name : d.name) || t('this destination') })}
+        message={t('Its expenses stay in the trip, without a destination.')}
+        confirmLabel={t('Delete')} cancelLabel={t('Cancel')}
+        onCancel={() => setConfirmDelete(false)}
+        onConfirm={() => { setConfirmDelete(false); onDelete(d.id) }}
+      />
       <CountryField d={d} onName={(v) => set('name', v)} onPick={pickCountry} />
       <div className="mb-1.5 flex flex-wrap items-center gap-2">
         {[...(flagColors ? [flagColors] : []), ...GRADIENTS].map((g, i) => {
