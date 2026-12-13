@@ -57,7 +57,7 @@ export function ScopeSwitcher() {
   const newestFirst = [...destinations].sort((a, b) => b.startDate.localeCompare(a.startDate) || b.endDate.localeCompare(a.endDate))
   const items = [{ id: 'trip', label: t('Total trip'), d: null }, ...newestFirst.map((d) => ({ id: d.id, label: d.name, d }))]
   return (
-    <div className="no-scrollbar -mx-4 mt-2.5 flex items-center gap-1.5 overflow-x-auto px-4" style={{ maskImage: 'linear-gradient(90deg, #000 88%, transparent)', WebkitMaskImage: 'linear-gradient(90deg, #000 88%, transparent)' }}>
+    <div className="fade-end no-scrollbar -mx-4 mt-2.5 flex items-center gap-1.5 overflow-x-auto px-4">
       {items.map((i) => {
         const active = scope === i.id
         return (

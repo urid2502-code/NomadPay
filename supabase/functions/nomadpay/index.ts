@@ -14,7 +14,7 @@
 // SUPABASE_URL / SUPABASE_ANON_KEY are injected by Supabase. Deploy with verify_jwt = false.
 // Bundled with esbuild (see scripts/deploy-function.mjs) so it can reuse src/lib.
 
-import { buildApplePayExpense, type ApplePayPayload } from '../../../src/lib/applePay'
+import { buildApplePayExpense, normalizeApplePayPayload } from '../../../src/lib/applePay'
 import { FALLBACK_RATES } from '../../../src/lib/currencies'
 import { involves } from '../../../src/lib/split'
 import type { Destination, Expense, HomeCurrency, RatesTable, RecordKind, Settlement, SyncRecord, Trip } from '../../../src/lib/types'
@@ -228,30 +228,34 @@ async function handleSync(req: Request) {
   return json({ cursor, changes: pulled.map(({ serverTs: _s, ...r }) => r) })
 }
 
-async function readPayload(req: Request): Promise<ApplePayPayload | null> {
+async function readPayload(req: Request): Promise<unknown> {
+  const url = new URL(req.url)
+  const query = Object.fromEntries([...url.searchParams].filter(([k]) => k !== 'token'))
+  if (req.method === 'GET') return Object.keys(query).length ? query : null
   const type = req.headers.get('content-type') ?? ''
   try {
     if (type.includes('application/x-www-form-urlencoded') || type.includes('multipart/form-data')) {
-      return Object.fromEntries((await req.formData()).entries()) as ApplePayPayload
+      return { ...query, ...Object.fromEntries((await req.formData()).entries()) }
     }
     const text = await req.text()
-    return text ? (JSON.parse(text) as ApplePayPayload) : (Object.fromEntries(new URL(req.url).searchParams) as ApplePayPayload)
+    return text.trim() ? text : Object.keys(query).length ? query : null
   } catch {
     return null
   }
 }
 
 async function handleApplePay(req: Request) {
-  if (req.method === 'GET') return json({ ok: true, usage: 'POST JSON { amount, currency, merchant, card_name, timestamp, category?, payment_method? } with "Authorization: Bearer <personal key>"' })
+  const raw = await readPayload(req)
+  if (req.method === 'GET' && !raw) return json({ ok: true, usage: 'POST JSON { amount, merchant } (or currency, card_name, timestamp, category) to this link' })
   const userId = await keyUser(req)
   if (!userId) return unauthorized('Missing or invalid personal key')
-  const payload = await readPayload(req)
-  if (!payload) return json({ ok: false, error: 'Body must be JSON or form data' }, 400)
   const [trips, dests, rates] = await Promise.all([
     select(userId, 'select=*&kind=eq.trip&deleted=eq.false'),
     select(userId, 'select=*&kind=eq.destination&deleted=eq.false'),
     getRates(),
   ])
+  const payload = normalizeApplePayPayload(raw)
+  if (!payload) return json({ ok: false, error: 'Empty request – add the amount and merchant to the request body' }, 400)
   const result = buildApplePayExpense(payload, {
     trip: (trips[0]?.data as Trip | undefined) ?? null,
     destinations: dests.map((r) => r.data as Destination),

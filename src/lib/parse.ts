@@ -52,7 +52,7 @@ export function parseNumber(raw: string, currency?: string): number | undefined 
 export function parseAmountString(input: unknown, hintCurrency?: string): { amount?: number; currency?: string } {
   if (typeof input === 'number') return Number.isFinite(input) ? { amount: Math.abs(input) } : {}
   if (typeof input !== 'string') return {}
-  const text = input.trim()
+  const text = input.replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069\u061c]/g, '').trim()
   const before = new RegExp(`(${CURRENCY_TOKEN})\\s?-?(${NUMBER_TOKEN})`, 'i').exec(text)
   const after = new RegExp(`-?(${NUMBER_TOKEN})\\s?(${CURRENCY_TOKEN})`, 'i').exec(text)
   if (before) {
@@ -143,7 +143,7 @@ export interface ParsedTransaction {
 }
 
 export function parseTransactionText(text: string, hintCurrency?: string, today = todayISO()): ParsedTransaction {
-  const flat = text.replace(/\r/g, '')
+  const flat = text.replace(/\r/g, '').replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069\u061c]/g, '')
 
   const keyed = new RegExp(`(?:בסך|סכום|amount|total|charged|purchase of|payment of|spent|paid)\\s*:?\\s*([^\\n]{0,24})`, 'i').exec(flat)
   let money = keyed ? parseAmountString(keyed[1], hintCurrency) : {}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildApplePayExpense } from './applePay'
+import { buildApplePayExpense, normalizeApplePayPayload } from './applePay'
 import { allocate, summarize } from './budget'
 import { evaluateExpression } from './calc'
 import { guessCategory } from './categories'
@@ -144,6 +144,14 @@ describe('apple pay webhook mapping', () => {
   })
   it('rejects payloads without an amount', () => {
     expect(buildApplePayExpense({ merchant: 'x' }, ctx)).toMatchObject({ ok: false, status: 422 })
+  })
+  it('accepts whatever a Hebrew iPhone Shortcut sends', () => {
+    const hebrewKeys = normalizeApplePayPayload('{"סכום":"\u200f45.90\u00a0₪","בית עסק":"Aroma"}')
+    expect(hebrewKeys).toMatchObject({ amount: '45.90\u00a0₪', merchant: 'Aroma' })
+    const r = buildApplePayExpense(hebrewKeys!, ctx)
+    expect(r.ok && r.expense).toMatchObject({ amount: 45.9, currency: 'ILS', title: 'Aroma' })
+    expect(normalizeApplePayPayload({ Amount: '₪12.50', Merchant: 'Grab' })).toMatchObject({ amount: '₪12.50', merchant: 'Grab' })
+    expect(normalizeApplePayPayload('7-Eleven\n฿146.00')).toMatchObject({ amount: 146, currency: 'THB', merchant: '7-Eleven' })
   })
   it('logs lock-screen quick adds with the chosen menu labels and no Apple Pay badge', () => {
     const r = buildApplePayExpense({ amount: '150', category: 'Food & Drink', payment_method: 'Cash', timestamp: '2026-12-04T13:00' }, ctx)

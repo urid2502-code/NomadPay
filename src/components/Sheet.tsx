@@ -1,14 +1,29 @@
 'use client'
 
-import { AnimatePresence, motion, useDragControls, type PanInfo } from 'framer-motion'
+import { animate, AnimatePresence, motion, useDragControls, useMotionValue, type PanInfo } from 'framer-motion'
 import { X } from 'lucide-react'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+
+const CLOSE_DISTANCE = 80
+const CLOSE_VELOCITY = 0.45 // px per ms
+
+/** Nearest vertically scrollable ancestor of `el` inside `root` (null if the content doesn't scroll). */
+function scrollerOf(el: HTMLElement | null, root: HTMLElement) {
+  for (let n = el; n && n !== root; n = n.parentElement) {
+    const oy = getComputedStyle(n).overflowY
+    if ((oy === 'auto' || oy === 'scroll') && n.scrollHeight > n.clientHeight + 1) return n
+  }
+  return null
+}
 
 export function Sheet({
   open, onClose, title, children, footer, tall, bare,
 }: { open: boolean; onClose: () => void; title?: ReactNode; children: ReactNode; footer?: ReactNode; tall?: boolean; bare?: boolean }) {
   const drag = useDragControls()
+  const y = useMotionValue(0)
+  const closeRef = useRef(onClose)
+  closeRef.current = onClose
   // Rendered into <body> so parents with overflow, filters or masks (e.g. the header) can't trap or clip the sheet.
   const [portalTarget, setPortalTarget] = useState<HTMLElement | null>(null)
   useEffect(() => setPortalTarget(document.body), [])
@@ -24,8 +39,71 @@ export function Sheet({
     }
   }, [open, onClose])
 
+  // Swipe down anywhere on the sheet (when its content is scrolled to the top) to dismiss, like iOS sheets.
+  // Native touch listeners (non-passive) so the gesture wins over iOS rubber-band scrolling.
+  const [sheetEl, setSheetEl] = useState<HTMLDivElement | null>(null)
+  useEffect(() => {
+    const root = sheetEl
+    if (!root) return
+    let start: { x: number; y: number; scroller: HTMLElement | null } | null = null
+    let state: 'idle' | 'dragging' | 'ignore' = 'idle'
+    let last = { y: 0, t: 0 }
+    let velocity = 0
+    const onStart = (e: TouchEvent) => {
+      const target = e.target as HTMLElement
+      if (e.touches.length !== 1 || target.closest('input[type="range"], textarea, .leaflet-container, [data-no-sheet-drag]')) {
+        state = 'ignore'
+        return
+      }
+      const t = e.touches[0]
+      start = { x: t.clientX, y: t.clientY, scroller: scrollerOf(target, root) }
+      state = 'idle'
+      last = { y: t.clientY, t: e.timeStamp }
+      velocity = 0
+    }
+    const onMove = (e: TouchEvent) => {
+      if (!start || state === 'ignore') return
+      const t = e.touches[0]
+      const dx = t.clientX - start.x
+      const dy = t.clientY - start.y
+      if (state === 'idle') {
+        if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return
+        const atTop = !start.scroller || start.scroller.scrollTop <= 0
+        state = dy > 0 && Math.abs(dy) > Math.abs(dx) && atTop ? 'dragging' : 'ignore'
+        if (state !== 'dragging') return
+      }
+      e.preventDefault()
+      const dt = Math.max(1, e.timeStamp - last.t)
+      velocity = (t.clientY - last.y) / dt
+      last = { y: t.clientY, t: e.timeStamp }
+      y.set(Math.max(0, dy))
+    }
+    const onEnd = () => {
+      if (state === 'dragging') {
+        if (y.get() > CLOSE_DISTANCE || velocity > CLOSE_VELOCITY) closeRef.current()
+        else animate(y, 0, { type: 'spring', stiffness: 500, damping: 40 })
+      }
+      start = null
+      state = 'idle'
+    }
+    root.addEventListener('touchstart', onStart, { passive: true })
+    root.addEventListener('touchmove', onMove, { passive: false })
+    root.addEventListener('touchend', onEnd)
+    root.addEventListener('touchcancel', onEnd)
+    return () => {
+      root.removeEventListener('touchstart', onStart)
+      root.removeEventListener('touchmove', onMove)
+      root.removeEventListener('touchend', onEnd)
+      root.removeEventListener('touchcancel', onEnd)
+    }
+  }, [sheetEl, y])
+
+  // Mouse: drag the handle / title bar.
   const onDragEnd = (_: unknown, info: PanInfo) => {
-    if (info.offset.y > 120 || info.velocity.y > 600) onClose()
+    if (info.offset.y > CLOSE_DISTANCE || info.velocity.y > 450) onClose()
+  }
+  const startMouseDrag = (e: React.PointerEvent) => {
+    if (e.pointerType === 'mouse') drag.start(e)
   }
 
   if (!portalTarget) return null
@@ -40,18 +118,20 @@ export function Sheet({
             onClick={onClose}
           />
           <motion.div
+            ref={setSheetEl}
             className={`relative flex w-full max-w-lg flex-col rounded-t-[28px] border border-line bg-surface shadow-2xl will-change-transform sm:rounded-[28px] ${tall ? 'h-[94dvh] sm:h-[88dvh]' : 'max-h-[92dvh]'}`}
+            style={{ y }}
             initial={{ y: '100%' }} animate={{ y: 0 }}
             exit={{ y: '100%', transition: { duration: 0.24, ease: [0.32, 0.72, 0, 1] } }}
             transition={{ type: 'spring', stiffness: 420, damping: 40, mass: 0.8 }}
-            drag="y" dragControls={drag} dragListener={false} dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0, bottom: 0.6 }}
+            drag="y" dragControls={drag} dragListener={false} dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0, bottom: 1 }}
             onDragEnd={onDragEnd}
           >
-            <div className="flex cursor-grab touch-none justify-center pt-2.5 pb-1" onPointerDown={(e) => drag.start(e)}>
+            <div className="flex cursor-grab touch-none justify-center pb-2 pt-3" onPointerDown={startMouseDrag}>
               <div className="h-1.5 w-10 rounded-full bg-line-strong" />
             </div>
             {title && (
-              <div className="flex items-center justify-between px-5 pb-2 pt-1" onPointerDown={(e) => drag.start(e)}>
+              <div className="flex items-center justify-between px-5 pb-2 pt-1" onPointerDown={startMouseDrag}>
                 <h2 className="text-lg font-bold tracking-tight">{title}</h2>
                 <button onClick={onClose} className="grid size-9 place-items-center rounded-full bg-surface-2 text-muted hover:text-ink" aria-label="Close">
                   <X className="size-4" />

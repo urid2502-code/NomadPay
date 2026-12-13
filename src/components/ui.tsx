@@ -51,9 +51,9 @@ export function Segmented<T extends string>({ value, onChange, options, id }: { 
           key={o.value}
           type="button"
           onClick={() => onChange(o.value)}
-          className={`relative flex-1 rounded-xl px-3 py-1.5 text-[13px] font-semibold transition-colors ${value === o.value ? 'text-ink' : 'text-muted'}`}
+          className={`relative flex-1 rounded-xl px-3 py-1.5 text-[13px] font-semibold transition-colors ${value === o.value ? 'text-aurora' : 'text-muted'}`}
         >
-          {value === o.value && <motion.span layoutId={layoutId} className="absolute inset-0 rounded-xl bg-surface shadow-sm" transition={{ type: 'spring', stiffness: 500, damping: 38 }} />}
+          {value === o.value && <motion.span layoutId={layoutId} className="seg-active absolute inset-0 rounded-xl" transition={{ type: 'spring', stiffness: 500, damping: 38 }} />}
           <span className="relative">{o.label}</span>
         </button>
       ))}

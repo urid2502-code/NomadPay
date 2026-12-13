@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next'
 import { Heebo, Inter, Plus_Jakarta_Sans } from 'next/font/google'
 import { Providers } from '@/components/Providers'
+import { accentBootScript } from '@/lib/accents'
 import { asset } from '@/lib/config'
 import './globals.css'
 
@@ -32,8 +33,8 @@ export const viewport: Viewport = {
   ],
 }
 
-// Runs before paint so the theme (default: dark) and language direction never flash.
-const bootScript = `try{var d=document.documentElement;var t=localStorage.getItem('np-theme')||'dark';var k=t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);d.classList.toggle('dark',k);d.style.colorScheme=k?'dark':'light';var l=localStorage.getItem('np-lang')||'en';d.lang=l;d.dir=l==='he'?'rtl':'ltr';}catch(e){}`
+// Runs before paint so the theme (default: dark) and colour theme never flash. The app is English-only (LTR).
+const bootScript = `try{var d=document.documentElement;var t=localStorage.getItem('np-theme')||'dark';var k=t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);d.classList.toggle('dark',k);d.style.colorScheme=k?'dark':'light';localStorage.removeItem('np-lang');}catch(e){}${accentBootScript}`
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

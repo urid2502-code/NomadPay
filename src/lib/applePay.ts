@@ -1,7 +1,7 @@
 import { guessCategory, CATEGORIES, PAYMENT_METHODS } from './categories'
 import { CURRENCIES, rateToHome, roundMoney } from './currencies'
 import { currentDestination, destinationForDate } from './budget'
-import { currencyFromToken, parseAmountString, parseTimestamp } from './parse'
+import { currencyFromToken, parseAmountString, parseTimestamp, parseTransactionText } from './parse'
 import type { CategoryId, Destination, Expense, HomeCurrency, PaymentMethod, RatesTable, Trip } from './types'
 
 export interface ApplePayPayload {
@@ -30,6 +30,63 @@ export type ApplePayResult =
   | { ok: false; status: number; error: string }
 
 const str = (v: unknown, max = 80) => (typeof v === 'string' ? v.trim().slice(0, max) : typeof v === 'number' ? String(v) : '')
+
+// Hebrew iPhones wrap amounts like "‏45.90 ₪" in invisible direction marks.
+const BIDI = /[\u200e\u200f\u202a-\u202e\u2066-\u2069\u061c]/g
+
+const FIELD_ALIASES: Record<keyof ApplePayPayload, string[]> = {
+  amount: ['amount', 'sum', 'price', 'total', 'value', 'סכום', 'מחיר', 'סהכ'],
+  currency: ['currency', 'מטבע'],
+  merchant: ['merchant', 'merchantname', 'name', 'store', 'shop', 'business', 'description', 'סוחר', 'ביתעסק', 'עסק', 'שם', 'תיאור'],
+  card_name: ['cardname', 'card', 'cardorpass', 'pass', 'wallet', 'כרטיס'],
+  timestamp: ['timestamp', 'date', 'time', 'datetime', 'תאריך', 'זמן'],
+  category: ['category', 'קטגוריה'],
+  payment_method: ['paymentmethod', 'method', 'אמצעיתשלום'],
+  notes: ['notes', 'note', 'הערות', 'הערה'],
+  lat: ['lat', 'latitude'],
+  lng: ['lng', 'lon', 'long', 'longitude'],
+}
+const fieldKey = (k: string) => k.toLowerCase().replace(/[\s_\-."'״׳]/g, '')
+const FIELD_BY_KEY = new Map<string, keyof ApplePayPayload>(
+  (Object.entries(FIELD_ALIASES) as [keyof ApplePayPayload, string[]][]).flatMap(([field, keys]) => keys.map((k) => [k, field] as const)),
+)
+
+/**
+ * Makes whatever an iOS Shortcut sends usable: JSON with English/Hebrew/any-case keys, form fields, query params,
+ * or the raw transaction as plain text (e.g. Request Body → File → Shortcut Input). Returns null if nothing is there.
+ */
+export function normalizeApplePayPayload(raw: unknown, hintCurrency?: string): ApplePayPayload | null {
+  if (typeof raw === 'string') {
+    const text = raw.replace(BIDI, '').trim()
+    if (!text) return null
+    try {
+      return normalizeApplePayPayload(JSON.parse(text), hintCurrency)
+    } catch {
+      const p = parseTransactionText(text, hintCurrency)
+      return p.amount ? { amount: p.amount, currency: p.currency, merchant: p.merchant } : { amount: text }
+    }
+  }
+  if (typeof raw === 'number') return { amount: raw }
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null
+  const out: ApplePayPayload = {}
+  const loose: string[] = []
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    const value = typeof v === 'string' ? v.replace(BIDI, '').trim() : v
+    const field = FIELD_BY_KEY.get(fieldKey(k))
+    if (field && out[field] === undefined && value !== '' && value !== null) out[field] = value
+    else if (typeof value === 'string' && value) loose.push(value)
+  }
+  // No recognisable amount key: look for an amount anywhere in the values (e.g. the whole transaction as one field).
+  if (out.amount === undefined && loose.length) {
+    const p = parseTransactionText(loose.join('\n'), hintCurrency)
+    if (p.amount) {
+      out.amount = p.amount
+      out.currency ??= p.currency
+      out.merchant ??= p.merchant
+    }
+  }
+  return out
+}
 
 function normalizeCurrency(v: unknown, hint?: string): string | undefined {
   const s = str(v, 12)

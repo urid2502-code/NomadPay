@@ -12,6 +12,7 @@ import { Flag } from '@/components/Flag'
 import { Wordmark } from '@/components/Logo'
 import { usePaceLabel } from '@/components/PaceLabel'
 import { SectionTitle } from '@/components/ui'
+import { accentPalette } from '@/lib/accents'
 import { currentDestination, dailyTotals, destinationBudget, expensesInScope, lastNDays, STATUS_COLOR, summarize } from '@/lib/budget'
 import { useAppState, useT } from '@/lib/client/store'
 import { asset } from '@/lib/config'
@@ -19,11 +20,11 @@ import { currencyInfo, formatMoney } from '@/lib/currencies'
 import { formatDay, todayISO } from '@/lib/dates'
 import { computeBalances, simplifyDebts } from '@/lib/split'
 
-/** Gauge/pill colours that read well on the deep-teal hero card. */
-const HERO_TONE = { good: '#C6F432', idle: '#E4FF8A', caution: '#FFC857', over: '#FF8A85' } as const
+/** Gauge/pill colours that read well on the dark hero card; "good" follows the colour theme. */
+const HERO_TONE = { caution: '#FFC857', over: '#FF8A85' } as const
 
 export default function HomePage() {
-  const { ready, trip, destinations, expenses, settlements, scope, setScope, openSheet, setScopeEdit } = useAppState('ready', 'trip', 'destinations', 'expenses', 'settlements', 'scope', 'setScope', 'openSheet', 'setScopeEdit')
+  const { ready, trip, destinations, expenses, settlements, scope, setScope, openSheet, setScopeEdit, accent, lang } = useAppState('ready', 'trip', 'destinations', 'expenses', 'settlements', 'scope', 'setScope', 'openSheet', 'setScopeEdit', 'accent', 'lang')
   const t = useT()
   const paceLabel = usePaceLabel()
   const today = todayISO()
@@ -51,7 +52,9 @@ export default function HomePage() {
 
   const dest = destinations.find((d) => d.id === scope)
   const pace = paceLabel(summary)
-  const heroTone = HERO_TONE[pace.tone]
+  const palette = accentPalette(accent)
+  const arrow = lang === 'he' ? '\u2190' : '\u2192'
+  const heroTone = pace.tone === 'good' ? palette.neon : pace.tone === 'idle' ? palette.soft : HERO_TONE[pace.tone]
   const paceColor = STATUS_COLOR[pace.tone]
   const spentRatio = summary.budget ? summary.spent / summary.budget : 0
   const elapsedRatio = summary.totalDays ? summary.elapsedDays / summary.totalDays : 0
@@ -76,10 +79,14 @@ export default function HomePage() {
           transition={{ type: 'spring', stiffness: 260, damping: 28 }}
           onClick={() => setScopeEdit(scope)}
           role="button" aria-label={t('Edit')}
-          className="relative cursor-pointer overflow-hidden rounded-[26px] border border-[#C6F432]/15 p-5 text-[#E6F0F1] shadow-[0_18px_50px_-24px_rgba(198,244,50,0.4)]"
-          style={{ background: dest ? flagBackground(dest) : 'linear-gradient(140deg, #3B5410 0%, #263A0A 45%, #141A0A 100%)' }}
+          className="relative cursor-pointer overflow-hidden rounded-[26px] border p-5 text-[#E6F0F1]"
+          style={{
+            background: dest ? flagBackground(dest) : `linear-gradient(140deg, ${palette.hero[0]} 0%, ${palette.hero[1]} 45%, ${palette.hero[2]} 100%)`,
+            borderColor: `${palette.accent}26`,
+            boxShadow: `0 18px 50px -24px ${palette.accent}66`,
+          }}
         >
-          <div className="pointer-events-none absolute -end-20 -top-24 size-64 rounded-full bg-[#C6F432]/20 blur-3xl" />
+          <div className="pointer-events-none absolute -end-20 -top-24 size-64 rounded-full blur-3xl" style={{ background: `${palette.accent}33` }} />
           <div className="pointer-events-none absolute -bottom-24 -start-16 size-56 rounded-full bg-[#C77DFF]/30 blur-3xl" />
           <div className="relative flex items-center justify-between text-[12px] font-medium text-[#BFE3E5]/80">
             <span className="truncate">{dest ? <span className="inline-flex items-center gap-1.5"><Flag d={dest} size="sm" />{dest.name}</span> : t('Total trip')}</span>
@@ -108,7 +115,7 @@ export default function HomePage() {
             </div>
           </div>
           <div className="num relative mt-4 flex justify-between border-t border-white/10 pt-3 text-[11px] text-[#BFE3E5]/70">
-            <span>{formatDay(summary.startDate)} → {trip.openEnded && scope === 'trip' ? t('No return date') : formatDay(summary.endDate)}</span>
+            <span>{formatDay(summary.startDate)} {arrow} {trip.openEnded && scope === 'trip' ? t('No return date') : formatDay(summary.endDate)}</span>
             <span>{t('{n}% of days', { n: Math.round(elapsedRatio * 100) })}</span>
           </div>
         </motion.section>
@@ -116,7 +123,7 @@ export default function HomePage() {
         {/* Quick summary */}
         <div className="mt-3 grid grid-cols-3 gap-2.5">
           <Stat icon={<CalendarClock className="size-3.5" />} color="#FFA94D" label={t('Spent today')} value={formatMoney(summary.todaySpent, home)} />
-          <Stat icon={<Wallet className="size-3.5" />} color="#C6F432" label={t('Remaining')} value={formatMoney(summary.remaining, home, { compact: true })} tone={summary.remaining < 0 ? STATUS_COLOR.over : undefined} />
+          <Stat icon={<Wallet className="size-3.5" />} color={palette.accent} label={t('Remaining')} value={formatMoney(summary.remaining, home, { compact: true })} tone={summary.remaining < 0 ? STATUS_COLOR.over : undefined} />
           <Stat icon={<TrendingUp className="size-3.5" />} color="#C77DFF" label={t('Avg daily')} value={formatMoney(summary.avgDaily, home)} tone={pace.tone === 'over' ? STATUS_COLOR.over : undefined} />
         </div>
 
@@ -185,7 +192,7 @@ export default function HomePage() {
             <div className="min-w-0 flex-1 text-sm">
               <div className="font-semibold">{t('Who owes whom')} · <span className="num" style={{ color: myBalance >= 0 ? STATUS_COLOR.good : STATUS_COLOR.over }}>{formatMoney(myBalance, home, { sign: true })}</span></div>
               <div className="num truncate text-xs text-muted">
-                {transfers.slice(0, 2).map((x) => `${trip.people.find((p) => p.id === x.from)?.name} → ${trip.people.find((p) => p.id === x.to)?.name} ${formatMoney(x.amount, home)}`).join(' · ')}
+                {transfers.slice(0, 2).map((x) => `${trip.people.find((p) => p.id === x.from)?.name} ${arrow} ${trip.people.find((p) => p.id === x.to)?.name} ${formatMoney(x.amount, home)}`).join(' · ')}
               </div>
             </div>
             <ArrowRight className="flip-rtl size-4 text-faint" />
@@ -208,11 +215,9 @@ export default function HomePage() {
 function Stat({ icon, label, value, tone, color }: { icon: React.ReactNode; label: string; value: string; tone?: string; color: string }) {
   return (
     <div className="card p-3">
-      <div className="flex items-center gap-1 text-[11px] font-medium text-muted">
-        <span className="grid size-5 place-items-center rounded-md" style={{ background: `color-mix(in srgb, ${color} 20%, transparent)`, color }}>{icon}</span>
-        <span className="truncate">{label}</span>
-      </div>
-      <div className="num mt-1 truncate text-[17px] font-bold tracking-tight" style={tone ? { color: tone } : undefined}>{value}</div>
+      <span className="grid size-6 place-items-center rounded-lg" style={{ background: `color-mix(in srgb, ${color} 20%, transparent)`, color }}>{icon}</span>
+      <div className="mt-1.5 truncate text-[11px] font-medium text-muted">{label}</div>
+      <div className="num mt-0.5 truncate text-[17px] font-bold tracking-tight" style={tone ? { color: tone } : undefined}>{value}</div>
     </div>
   )
 }

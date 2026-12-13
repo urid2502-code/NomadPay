@@ -3,6 +3,7 @@
 import { create } from 'zustand'
 import { useShallow } from 'zustand/react/shallow'
 import { useCallback } from 'react'
+import { accentById, applyAccent, DEFAULT_ACCENT, type AccentId } from '../accents'
 import { destinationForDate, type Scope } from '../budget'
 import { fallbackTable, formatMoney, rateToHome, roundMoney } from '../currencies'
 import { setDateLocale, todayISO } from '../dates'
@@ -85,6 +86,7 @@ interface AppState {
   rates: RatesTable
   scope: Scope
   theme: Theme
+  accent: AccentId
   lang: Lang
   online: boolean
   sync: SyncInfo
@@ -117,6 +119,7 @@ interface AppState {
   leaveGroup: (space: string) => Promise<void>
   setScope: (scope: Scope) => void
   setTheme: (theme: Theme) => void
+  setAccent: (accent: AccentId) => void
   setLang: (lang: Lang) => void
   setOnline: (online: boolean) => void
   showToast: (message: string, tone?: Toast['tone'], action?: Toast['action']) => void
@@ -351,7 +354,9 @@ export const useApp = create<AppState>((set, get) => {
 
   async function initialize() {
     const theme = (localStorage.getItem('np-theme') as Theme | null) ?? 'dark'
-    const lang = (localStorage.getItem('np-lang') as Lang | null) ?? 'en'
+    const accent = accentById(localStorage.getItem('np-accent')).id
+    // English-only app: older installs may still have Hebrew saved, which is ignored.
+    const lang: Lang = 'en'
     setDateLocale(lang)
     const scope = localStorage.getItem('np-scope') ?? 'trip'
     const [all, outbox, rates, cursor, lastSyncAt, userId, cachedUser, hookToken, cachedGroups] = await Promise.all([
@@ -378,6 +383,7 @@ export const useApp = create<AppState>((set, get) => {
     set({
       ...derive(),
       theme,
+      accent,
       lang,
       online: navigator.onLine,
       groups: user && user.id === userId ? cachedGroups ?? [] : [],
@@ -432,6 +438,7 @@ export const useApp = create<AppState>((set, get) => {
     rates: fallbackTable(),
     scope: 'trip',
     theme: 'dark',
+    accent: DEFAULT_ACCENT,
     lang: 'en',
     online: true,
     sync: { user: null, hookToken: null, cursor: 0, pending: 0, status: 'idle', lastSyncAt: null },
@@ -659,6 +666,11 @@ export const useApp = create<AppState>((set, get) => {
       localStorage.setItem('np-theme', theme)
       applyTheme(theme)
       set({ theme })
+    },
+    setAccent(accent) {
+      localStorage.setItem('np-accent', accent)
+      applyAccent(accent)
+      set({ accent })
     },
     setLang(lang) {
       localStorage.setItem('np-lang', lang)

@@ -1,6 +1,6 @@
 import { logoSvg } from '@/lib/logo'
 
-const MARK = logoSvg({ id: 'nph', background: true })
+const MARK = logoSvg({ id: 'nph', background: true, themed: true })
 
 export function LogoMark({ className = 'size-9' }: { className?: string }) {
   return <span className={`inline-block shrink-0 [&>svg]:size-full ${className}`} dangerouslySetInnerHTML={{ __html: MARK }} aria-hidden />

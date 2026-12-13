@@ -16,15 +16,16 @@
   --muted: #55555c;
   --faint: #8e8e95;
   --glass: rgba(242, 242, 244, 0.97);
-  --accent: #5c8a00;
-  --neon: #86c400;
-  --on-accent: #ffffff;
+  /* Accent tokens come from the chosen colour theme (src/lib/accents.ts); fallbacks are Electric lime. */
+  --accent: var(--a-l, #5c8a00);
+  --neon: var(--a-l-neon, #86c400);
+  --on-accent: var(--a-l-on, #ffffff);
   --steel: #3f86b0;
   --slate: #274d60;
   --gold: #d18f1e;
   --coral: #dc4d48;
-  --glow: rgba(110, 170, 0, 0.28);
-  --bg-glow: rgba(140, 200, 20, 0.08);
+  --glow: var(--a-l-glow, rgba(110, 170, 0, 0.28));
+  --bg-glow: var(--a-l-bgglow, rgba(140, 200, 20, 0.08));
   --bg-glow-2: rgba(147, 97, 230, 0.08);
   --shadow: 0 1px 2px rgba(3, 23, 22, 0.04), 0 4px 12px rgba(3, 23, 22, 0.05);
 }
@@ -41,14 +42,14 @@
   --muted: #a1a1aa;
   --faint: #63636b;
   --glass: rgba(0, 0, 0, 0.97);
-  --accent: #c6f432;
-  --neon: #e4ff6b;
-  --on-accent: #0c1003;
+  --accent: var(--a-d, #c6f432);
+  --neon: var(--a-d-neon, #e4ff6b);
+  --on-accent: var(--a-d-on, #0c1003);
   --steel: #6bb8de;
   --slate: #274d60;
   --gold: #f5b544;
   --coral: #f2706b;
-  --glow: rgba(198, 244, 50, 0.32);
+  --glow: var(--a-d-glow, rgba(198, 244, 50, 0.32));
   --bg-glow: transparent;
   --bg-glow-2: transparent;
   --shadow: none;
@@ -191,29 +192,50 @@ html:not(.dark) .liquid-glass {
     0 10px 30px rgba(0, 0, 0, 0.12),
     0 2px 6px rgba(0, 0, 0, 0.08);
 }
-/* Active tab: a lighter pill inside the glass (no extra backdrop-filter). */
+/* Active tab: an accent-tinted pill inside the glass (no extra backdrop-filter). */
 .liquid-pill {
-  background: rgba(255, 255, 255, 0.14);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  background: color-mix(in srgb, var(--accent) 22%, rgba(255, 255, 255, 0.08));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent);
   transition: background-color 0.2s, box-shadow 0.2s;
   will-change: transform;
 }
 html:not(.dark) .liquid-pill {
-  background: rgba(0, 0, 0, 0.06);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  background: color-mix(in srgb, var(--accent) 16%, rgba(255, 255, 255, 0.6));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), inset 0 0 0 1px color-mix(in srgb, var(--accent) 25%, transparent);
 }
 /* While pressed/dragged the lens "lifts": clearer, brighter rim and a soft drop shadow, like iOS 26. */
 .liquid-pill.liquid-pill-pressed {
-  background: rgba(255, 255, 255, 0.2);
+  background: color-mix(in srgb, var(--accent) 30%, rgba(255, 255, 255, 0.14));
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.55),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.22),
+    inset 0 0 0 1px color-mix(in srgb, var(--accent) 50%, transparent),
     inset 0 -6px 12px rgba(255, 255, 255, 0.06),
-    0 6px 18px rgba(0, 0, 0, 0.35);
+    0 6px 18px rgba(0, 0, 0, 0.35),
+    0 0 18px -4px var(--glow);
 }
 html:not(.dark) .liquid-pill.liquid-pill-pressed {
-  background: rgba(255, 255, 255, 0.55);
-  box-shadow: inset 0 1px 0 #fff, inset 0 0 0 1px rgba(0, 0, 0, 0.06), 0 6px 18px rgba(0, 0, 0, 0.15);
+  background: color-mix(in srgb, var(--accent) 22%, rgba(255, 255, 255, 0.7));
+  box-shadow: inset 0 1px 0 #fff, inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent), 0 6px 18px rgba(0, 0, 0, 0.15);
+}
+/* Horizontal scrollers fade out at the end edge (right in LTR, left in Hebrew). */
+.fade-end {
+  -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent);
+  mask-image: linear-gradient(90deg, #000 88%, transparent);
+}
+[dir='rtl'] .fade-end {
+  -webkit-mask-image: linear-gradient(270deg, #000 88%, transparent);
+  mask-image: linear-gradient(270deg, #000 88%, transparent);
+}
+/* Active segment in Segmented controls: bright accent tint + rim + soft glow. */
+.seg-active {
+  background: color-mix(in srgb, var(--accent) 18%, var(--surface-3));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent), 0 0 16px -6px var(--glow);
+}
+html:not(.dark) .seg-active {
+  background: color-mix(in srgb, var(--accent) 14%, #ffffff);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent), 0 1px 2px rgba(0, 0, 0, 0.06);
 }
 @supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
   .liquid-glass { background: rgba(28, 28, 32, 0.94); }

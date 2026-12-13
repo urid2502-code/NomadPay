@@ -2,7 +2,7 @@
 
 import { motion } from 'framer-motion'
 import {
-  Cloud, Languages, LogOut, Moon, Plus, RefreshCw, Smartphone, Sun, SunMoon, Tags, Trash2,
+  Check, Cloud, LogOut, Moon, Palette, Plus, RefreshCw, Smartphone, Sun, SunMoon, Tags, Trash2,
 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { AppHeader } from '@/components/AppHeader'
@@ -11,8 +11,9 @@ import { PageSkeleton } from '@/components/ExpenseRow'
 import { LogoMark, Wordmark } from '@/components/Logo'
 import { ShortcutGuideSheet } from '@/components/ShortcutGuide'
 import { Segmented, SectionTitle } from '@/components/ui'
+import { ACCENTS, shade } from '@/lib/accents'
 import { CATEGORIES, CATEGORY_SWATCHES as SWATCHES } from '@/lib/categories'
-import { useAppState, useT, type Lang, type Theme } from '@/lib/client/store'
+import { useAppState, useT, type Theme } from '@/lib/client/store'
 import { currencyInfo, CURRENCIES, FALLBACK_RATES, rateToHome } from '@/lib/currencies'
 import { uid } from '@/lib/ids'
 import type { BuiltinCategoryId } from '@/lib/types'
@@ -27,7 +28,7 @@ const GoogleIcon = () => (
 )
 
 export default function SettingsPage() {
-  const { ready, trip, destinations, expenses, rates, theme, setTheme, lang, setLang, sync, signIn, signOut, syncNow, refreshRates, setRateOverride, saveTrip, showToast } = useAppState('ready', 'trip', 'destinations', 'expenses', 'rates', 'theme', 'setTheme', 'lang', 'setLang', 'sync', 'signIn', 'signOut', 'syncNow', 'refreshRates', 'setRateOverride', 'saveTrip', 'showToast')
+  const { ready, trip, destinations, expenses, rates, theme, setTheme, accent, setAccent, sync, signIn, signOut, syncNow, refreshRates, setRateOverride, saveTrip, showToast } = useAppState('ready', 'trip', 'destinations', 'expenses', 'rates', 'theme', 'setTheme', 'accent', 'setAccent', 'sync', 'signIn', 'signOut', 'syncNow', 'refreshRates', 'setRateOverride', 'saveTrip', 'showToast')
   const t = useT()
   const [guide, setGuide] = useState(false)
   const [overrideDraft, setOverrideDraft] = useState<Record<string, string>>({})
@@ -107,6 +108,32 @@ export default function SettingsPage() {
 
         <SectionTitle>{t('Appearance')}</SectionTitle>
         <div className="card space-y-3 p-3">
+          <div>
+            <div className="mb-2 flex items-center gap-1.5 px-1 text-xs font-semibold text-muted"><Palette className="size-3.5" />{t('App colour')}</div>
+            <div className="grid grid-cols-4 gap-2">
+              {ACCENTS.map((a) => {
+                const on = accent === a.id
+                return (
+                  <motion.button
+                    key={a.id} whileTap={{ scale: 0.92 }} onClick={() => setAccent(a.id)}
+                    className={`flex flex-col items-center gap-1.5 rounded-2xl px-1 py-2.5 transition-colors ${on ? 'bg-surface-3' : 'bg-surface-2'}`}
+                    aria-pressed={on} aria-label={t(a.label)}
+                  >
+                    <span
+                      className="grid size-9 place-items-center rounded-full"
+                      style={{
+                        background: `linear-gradient(140deg, ${a.dark.neon}, ${a.dark.accent} 55%, ${shade(a.dark.accent, 0.45)})`,
+                        boxShadow: on ? `0 0 0 2px var(--surface), 0 0 0 4px ${a.dark.accent}, 0 0 16px ${a.dark.accent}88` : `inset 0 1px 0 rgba(255,255,255,0.35)`,
+                      }}
+                    >
+                      {on && <Check className="size-4" style={{ color: a.dark.on }} strokeWidth={3} />}
+                    </span>
+                    <span className="w-full truncate text-center text-[11px] font-semibold leading-tight">{t(a.label)}</span>
+                  </motion.button>
+                )
+              })}
+            </div>
+          </div>
           <Segmented<Theme>
             id="theme" value={theme} onChange={setTheme}
             options={[
@@ -116,10 +143,6 @@ export default function SettingsPage() {
             ]}
           />
           {theme === 'system' && <p className="px-1 text-xs text-muted">{t('Follows your phone’s light / dark setting')}</p>}
-          <div className="flex items-center gap-2">
-            <Languages className="size-4 shrink-0 text-muted" />
-            <div className="flex-1"><Segmented<Lang> id="lang" value={lang} onChange={setLang} options={[{ value: 'en', label: 'English' }, { value: 'he', label: 'עברית' }]} /></div>
-          </div>
         </div>
 
         <SectionTitle>{t('Apple Wallet automation')}</SectionTitle>

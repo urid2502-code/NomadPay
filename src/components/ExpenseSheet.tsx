@@ -242,7 +242,7 @@ function ExpenseForm() {
 
         <div className="flex flex-col items-center pb-1 pt-2">
           <div className="flex items-baseline gap-2" dir="ltr">
-            <button onClick={() => setPicker((p) => (p === 'currency' ? null : 'currency'))} className="rounded-xl bg-surface-2 px-2.5 py-1 text-base font-bold text-muted transition-colors hover:text-ink">
+            <button onClick={() => setPicker((p) => (p === 'currency' ? null : 'currency'))}             className="num rounded-xl bg-surface-2 px-2.5 py-1 text-base font-bold text-muted transition-colors hover:text-ink">
               {info.symbol} <span className="text-xs">{currency}</span>
             </button>
             <button data-amount onClick={() => { setKeypadOpen((v) => !v); haptic(5) }} aria-label={t('Amount')} className={`rounded-2xl px-1.5 ${keypadOpen ? '' : 'bg-surface-2/60'}`}>
@@ -280,7 +280,7 @@ function ExpenseForm() {
           <SelectButton
             active={picker === 'currency'} onClick={() => setPicker((p) => (p === 'currency' ? null : 'currency'))}
             label={t('Currency')} value={currency}
-            icon={<span className="grid size-8 place-items-center rounded-lg bg-surface text-sm font-extrabold text-muted">{info.symbol}</span>}
+            icon={<span className="num grid size-8 place-items-center rounded-lg bg-surface text-sm font-extrabold text-muted">{info.symbol}</span>}
           />
         </div>
 
@@ -305,7 +305,7 @@ function ExpenseForm() {
           )}
           {picker === 'category' && (
             <motion.div key="cat" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.2 }} className="overflow-hidden">
-              <div className="grid grid-cols-4 gap-1.5 pt-2">
+              <div className="grid grid-cols-4 gap-1.5 px-0.5 pb-1 pt-2">
                 {cats.list.map((c) => {
                   const on = category === c.id
                   return (
@@ -316,7 +316,7 @@ function ExpenseForm() {
                       style={on ? { background: `${c.color}22`, ['--tw-ring-color' as string]: c.color } : undefined}
                     >
                       <CategoryTile color={c.color} glyph={c.glyph} className="size-9 rounded-xl" glyphClass="size-[18px]" />
-                      <span className="line-clamp-2 text-center text-[11px] font-semibold leading-tight">{c.label}</span>
+                      <span className="line-clamp-2 w-full hyphens-auto break-words text-center text-[10.5px] font-semibold leading-tight tracking-tight">{c.label}</span>
                     </button>
                   )
                 })}

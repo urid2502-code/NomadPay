@@ -49,7 +49,7 @@ export function JoinSheet() {
       {!error && !preview && <div className="skeleton h-24 rounded-2xl" />}
       {preview && (
         <div className="space-y-4">
-          <div className="rounded-3xl bg-gradient-to-br from-[#1E2A08] to-[#3B5410] p-4 text-white">
+          <div className="rounded-3xl bg-gradient-to-br from-[var(--lg-deep)] to-[var(--lg-dark)] p-4 text-white">
             <div className="text-xs text-white/70">{t('{name} invited you to split expenses', { name: preview.ownerName })}</div>
             <div className="mt-0.5 text-xl font-extrabold" dir="auto">{preview.tripName}</div>
             <div className="mt-1 text-xs text-white/70">{t('You’ll see only the expenses you share and who owes whom.')}</div>

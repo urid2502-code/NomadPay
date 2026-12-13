@@ -112,7 +112,7 @@ export function BottomNav() {
   }
 
   return (
-    <nav className="pointer-events-none fixed inset-x-0 bottom-0 z-40 pb-[max(env(safe-area-inset-bottom),14px)]">
+    <nav dir="ltr" className="pointer-events-none fixed inset-x-0 bottom-0 z-40 pb-[max(env(safe-area-inset-bottom),14px)]">
       <div className="pointer-events-auto mx-auto flex max-w-lg items-center gap-2.5 px-4">
         <motion.div
           ref={barRef}

@@ -44,13 +44,14 @@ export function ShortcutGuideSheet({ open, onClose }: { open: boolean; onClose: 
   const steps: { title: string; body: string; fields?: boolean }[] = [
     { title: t('Create the automation'), body: t('Shortcuts → Automation → + → Transaction. Pick your cards, choose “Run Immediately” → Next → New Blank Automation.') },
     { title: t('Add “Get Contents of URL”'), body: t('Search for the action and paste your link into it.') },
-    { title: t('Send two values'), body: t('Tap the arrow on the action: Method POST, Request Body JSON, then add:'), fields: true },
+    { title: t('Send two values'), body: t('Tap the arrow on the action: Method POST, Request Body JSON, add two Text fields. For each value tap “Shortcut Input” and pick:'), fields: true },
+    { title: t('See a confirmation (recommended)'), body: t('Add “Show Notification” with “Contents of URL” – after every payment you’ll see what was logged, or what went wrong.') },
     { title: t('Done'), body: t('Pay once with Apple Pay – the expense appears in NomadPay with the right trip, currency and category.') },
   ]
 
   return (
     <Sheet open={open} onClose={onClose} tall title={t('Apple Pay → NomadPay')}>
-      <div className="mb-4 rounded-3xl bg-gradient-to-br from-[#1E2A08] to-[#3B5410] p-4 text-white">
+      <div className="mb-4 rounded-3xl bg-gradient-to-br from-[var(--lg-deep)] to-[var(--lg-dark)] p-4 text-white">
         <div className="flex items-center gap-3">
           <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-white/15"><Zap className="size-5" /></span>
           <div>
@@ -85,7 +86,7 @@ export function ShortcutGuideSheet({ open, onClose }: { open: boolean; onClose: 
                       {[['amount', 'Amount'], ['merchant', 'Merchant']].map(([k, v]) => (
                         <div key={k} className="flex items-center justify-between gap-2 border-b border-line px-3 py-2 text-xs last:border-0">
                           <code className="font-semibold text-aurora">{k}</code>
-                          <span className="rounded-md bg-[#0A84FF]/20 px-1.5 py-0.5 font-semibold text-[#64B5FF]">{v}</span>
+                          <span className="rounded-md bg-[#0A84FF]/20 px-1.5 py-0.5 font-semibold text-[#64B5FF]">{t(v)}</span>
                         </div>
                       ))}
                     </div>
