@@ -1,7 +1,7 @@
 'use client'
 
 import { motion } from 'framer-motion'
-import { Banknote, Download, FileJson, FileSpreadsheet, Map as MapIcon } from 'lucide-react'
+import { Banknote, Map as MapIcon } from 'lucide-react'
 import dynamic from 'next/dynamic'
 import { useMemo, useState } from 'react'
 import {
@@ -14,7 +14,6 @@ import {
   categoryBreakdown, costOf, dailySeries, destinationDailyTarget, expensesInScope, live, paymentBreakdown, summarize,
 } from '@/lib/budget'
 import { PAYMENT_METHODS } from '@/lib/categories'
-import { exportCSV, exportJSON, exportXLSX } from '@/lib/client/export'
 import { useCategories } from '@/lib/client/hooks'
 import { useApp, useT } from '@/lib/client/store'
 import { formatMoney } from '@/lib/currencies'
@@ -41,7 +40,7 @@ function ChartTooltip({ active, payload, label, home }: { active?: boolean; payl
 }
 
 export function StatsView() {
-  const { trip, destinations, expenses, settlements, scope, showToast } = useApp()
+  const { trip, destinations, expenses, scope } = useApp()
   const t = useT()
   const cats = useCategories()
   const [mode, setMode] = useState<'all' | 'daily'>('daily')
@@ -90,17 +89,6 @@ export function StatsView() {
   }, [scoped, me])
 
   const axis = { stroke: 'var(--faint)', fontSize: 10, tickLine: false, axisLine: false }
-
-  const doExport = async (kind: 'csv' | 'xlsx' | 'json') => {
-    try {
-      if (kind === 'csv') exportCSV(trip, destinations, expenses)
-      else if (kind === 'xlsx') await exportXLSX(trip, destinations, expenses)
-      else exportJSON(trip, destinations, expenses, settlements)
-      showToast(t('Exported {kind}', { kind: kind.toUpperCase() }), 'success')
-    } catch (err) {
-      showToast(`${t('Export failed')}: ${(err as Error).message}`, 'error')
-    }
-  }
 
   return (
     <div>
@@ -253,22 +241,6 @@ export function StatsView() {
       <div className="card overflow-hidden p-1.5">
         <ExpenseMap expenses={scoped} home={home} />
       </div>
-
-      <SectionTitle><span className="inline-flex items-center gap-1.5"><Download className="size-3.5" />{t('Export')}</span></SectionTitle>
-      <div className="grid grid-cols-3 gap-2">
-        <ExportButton onClick={() => doExport('csv')} icon={<FileSpreadsheet className="size-5" />} label="CSV" />
-        <ExportButton onClick={() => doExport('xlsx')} icon={<FileSpreadsheet className="size-5 text-aurora" />} label="Excel" />
-        <ExportButton onClick={() => doExport('json')} icon={<FileJson className="size-5 text-steel" />} label="JSON" />
-      </div>
     </div>
-  )
-}
-
-function ExportButton({ onClick, icon, label }: { onClick: () => void; icon: React.ReactNode; label: string }) {
-  return (
-    <motion.button whileTap={{ scale: 0.95 }} onClick={onClick} className="card flex flex-col items-center gap-1.5 py-4 text-sm font-semibold">
-      {icon}
-      {label}
-    </motion.button>
   )
 }

@@ -42,7 +42,6 @@ The app talks to the hosted Edge Function even in development. Sign in with Goog
 | Smart import | Paste a card/bank SMS (Hebrew or English) or drop an Apple Wallet screenshot or receipt. OCR runs on the device with Tesseract.js. |
 | Peers | Companions, balances, Splitwise-style simplified "who owes whom", one-tap **Settle up** (with undo). |
 | Stats | Category donut and ranked list, spend by destination, daily burn timeline vs. target, cash vs. card with an ATM planner, top tags, and a Leaflet expense map. |
-| Export | CSV (UTF-8 BOM, so Excel handles Hebrew), Excel `.xlsx`, and JSON backup/restore. |
 | Offline | Service worker caches the app shell, map tiles and OCR assets. Every change is written to IndexedDB plus an outbox first, then synced when back online. |
 | UX | Dark neon-teal theme (Auto/Light/Dark in Settings), Hebrew/English with full RTL (in Settings), tabular numbers, swipe to delete/edit, skeleton loaders, spring animations and haptics. |
 
@@ -106,7 +105,7 @@ The npm scripts run Node with `--use-system-ca`, so they also work on networks t
 src/app/                    pages (/, /feed, /destinations, /stats, /settings)
 src/components/             UI (expense sheet, keypad, gauges, charts, Shortcut guide, connect QR, …)
 src/lib/                    domain logic: budgets, splits, parsers, currencies, flags, seed, i18n, config
-src/lib/client/             IndexedDB, Zustand store + sync engine, export, OCR
+src/lib/client/             IndexedDB, Zustand store + sync engine, Google sign-in, OCR
 supabase/functions/nomadpay Edge Function backend
 scripts/                    flag assets/palette generators, Edge Function deploy
 _legacy-vite/               the earlier Vite prototype, kept for reference

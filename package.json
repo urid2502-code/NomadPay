@@ -27,7 +27,6 @@
     "react-leaflet": "^5.0.0",
     "recharts": "^3.11.3",
     "tesseract.js": "^7.0.0",
-    "write-excel-file": "^4.1.13",
     "zustand": "^5.1.0"
   },
   "devDependencies": {
