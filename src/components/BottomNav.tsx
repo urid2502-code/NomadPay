@@ -31,7 +31,7 @@ export function BottomNav() {
                 {active && (
                   <motion.span
                     layoutId="nav-pill"
-                    className="absolute inset-0 rounded-full bg-ink/10"
+                    className="liquid-pill absolute inset-0 rounded-full"
                     transition={{ type: 'spring', stiffness: 500, damping: 38 }}
                   />
                 )}

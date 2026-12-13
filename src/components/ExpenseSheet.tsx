@@ -9,7 +9,7 @@ import { currentDestination, destinationForDate } from '@/lib/budget'
 import { evaluateExpression, hasOperator } from '@/lib/calc'
 import { guessCategory, PAYMENT_METHODS } from '@/lib/categories'
 import { useCategories } from '@/lib/client/hooks'
-import { useApp, useT } from '@/lib/client/store'
+import { useApp, useAppState, useT } from '@/lib/client/store'
 import { CURRENCIES, currencyInfo, formatMoney, roundMoney } from '@/lib/currencies'
 import { diffDays, formatDay, relativeDayLabel, todayISO } from '@/lib/dates'
 import { uid } from '@/lib/ids'
@@ -57,7 +57,7 @@ export function ExpenseSheet() {
 const nowTime = () => new Date().toTimeString().slice(0, 5)
 
 function ExpenseForm() {
-  const { sheet, trip, destinations, expenses, convert, saveExpense, deleteExpense, closeSheet, showToast } = useApp()
+  const { sheet, trip, destinations, expenses, convert, saveExpense, deleteExpense, closeSheet, showToast } = useAppState('sheet', 'trip', 'destinations', 'expenses', 'convert', 'saveExpense', 'deleteExpense', 'closeSheet', 'showToast')
   const t = useT()
   const cats = useCategories()
   const existing = sheet.expenseId ? expenses.find((e) => e.id === sheet.expenseId) : undefined

@@ -3,7 +3,7 @@
 import { AlertTriangle, BellRing, Check, ChevronRight, Copy, CreditCard, Eye, EyeOff, Globe, Send, Smartphone, Zap } from 'lucide-react'
 import Link from 'next/link'
 import { useState, type ReactNode } from 'react'
-import { useApp, useT } from '@/lib/client/store'
+import { useAppState, useT } from '@/lib/client/store'
 import { API_BASE } from '@/lib/config'
 import { Sheet } from './Sheet'
 
@@ -123,7 +123,7 @@ const FIELDS: [string, string][] = [
 ]
 
 export function ShortcutGuideSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { sync, syncNow, showToast } = useApp()
+  const { sync, syncNow, showToast } = useAppState('sync', 'syncNow', 'showToast')
   const t = useT()
   const [testing, setTesting] = useState(false)
   const url = `${API_BASE}/apple-pay`

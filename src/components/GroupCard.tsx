@@ -3,7 +3,7 @@
 import { HandCoins, LogOut, Plus, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { guessCategory } from '@/lib/categories'
-import { useApp, useT, type Group } from '@/lib/client/store'
+import { useAppState, useT, type Group } from '@/lib/client/store'
 import { CURRENCIES, formatMoney, rateToHome, roundMoney } from '@/lib/currencies'
 import { formatDay, todayISO } from '@/lib/dates'
 import { uid } from '@/lib/ids'
@@ -17,7 +17,7 @@ const rec = (kind: 'expense' | 'settlement', data: Expense | Settlement, deleted
 
 /** A trip someone else invited us to: our balance with each person and the expenses we share. */
 export function GroupCard({ g }: { g: Group }) {
-  const { groupWrite, leaveGroup, showToast } = useApp()
+  const { groupWrite, leaveGroup, showToast } = useAppState('groupWrite', 'leaveGroup', 'showToast')
   const t = useT()
   const [adding, setAdding] = useState(false)
   const home = g.homeCurrency
@@ -96,7 +96,7 @@ export function GroupCard({ g }: { g: Group }) {
 }
 
 function GroupExpenseSheet({ g, open, onClose }: { g: Group; open: boolean; onClose: () => void }) {
-  const { rates, groupWrite, showToast } = useApp()
+  const { rates, groupWrite, showToast } = useAppState('rates', 'groupWrite', 'showToast')
   const t = useT()
   const [title, setTitle] = useState('')
   const [amount, setAmount] = useState('')

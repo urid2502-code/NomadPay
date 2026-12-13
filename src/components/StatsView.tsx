@@ -15,7 +15,7 @@ import {
 } from '@/lib/budget'
 import { PAYMENT_METHODS } from '@/lib/categories'
 import { useCategories } from '@/lib/client/hooks'
-import { useApp, useT } from '@/lib/client/store'
+import { useAppState, useT } from '@/lib/client/store'
 import { formatMoney } from '@/lib/currencies'
 import { formatDay, todayISO } from '@/lib/dates'
 
@@ -40,7 +40,7 @@ function ChartTooltip({ active, payload, label, home }: { active?: boolean; payl
 }
 
 export function StatsView() {
-  const { trip, destinations, expenses, scope } = useApp()
+  const { trip, destinations, expenses, scope } = useAppState('trip', 'destinations', 'expenses', 'scope')
   const t = useT()
   const cats = useCategories()
   const [mode, setMode] = useState<'all' | 'daily'>('daily')

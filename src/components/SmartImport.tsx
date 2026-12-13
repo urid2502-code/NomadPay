@@ -5,7 +5,7 @@ import { ClipboardPaste, ImageUp, ScanText, Sparkles } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { currentDestination } from '@/lib/budget'
 import { useCategories } from '@/lib/client/hooks'
-import { useApp, useT } from '@/lib/client/store'
+import { useAppState, useT } from '@/lib/client/store'
 import { formatMoney } from '@/lib/currencies'
 import { formatDay } from '@/lib/dates'
 import { parseTransactionText } from '@/lib/parse'
@@ -20,7 +20,7 @@ const SAMPLES = [
 ]
 
 export function SmartImportSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { destinations, trip, convert, openSheet, showToast } = useApp()
+  const { destinations, trip, convert, openSheet, showToast } = useAppState('destinations', 'trip', 'convert', 'openSheet', 'showToast')
   const t = useT()
   const cats = useCategories()
   const [text, setText] = useState('')

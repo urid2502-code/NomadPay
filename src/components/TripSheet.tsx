@@ -3,7 +3,7 @@
 import { Infinity } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { destinationBudget } from '@/lib/budget'
-import { useApp, useT } from '@/lib/client/store'
+import { useAppState, useT } from '@/lib/client/store'
 import { formatMoney } from '@/lib/currencies'
 import { addDays, spanDays, todayISO } from '@/lib/dates'
 import type { HomeCurrency } from '@/lib/types'
@@ -12,7 +12,7 @@ import { Segmented, Toggle } from './ui'
 
 /** Trip name, dates, total budget and home currency, edited in a bottom sheet to keep the page clean. */
 export function TripSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { trip, destinations, saveTrip, changeHomeCurrency, showToast } = useApp()
+  const { trip, destinations, saveTrip, changeHomeCurrency, showToast } = useAppState('trip', 'destinations', 'saveTrip', 'changeHomeCurrency', 'showToast')
   const t = useT()
   const [draft, setDraft] = useState({ name: trip.name, startDate: trip.startDate, endDate: trip.endDate, openEnded: !!trip.openEnded, totalBudget: String(trip.totalBudget || '') })
   useEffect(() => {

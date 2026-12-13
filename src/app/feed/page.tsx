@@ -12,7 +12,7 @@ import { Pill } from '@/components/ui'
 import { costOf } from '@/lib/budget'
 import { PAYMENT_METHODS } from '@/lib/categories'
 import { useCategories } from '@/lib/client/hooks'
-import { useApp, useT } from '@/lib/client/store'
+import { useAppState, useT } from '@/lib/client/store'
 import { asset } from '@/lib/config'
 import { formatMoney } from '@/lib/currencies'
 import { relativeDayLabel } from '@/lib/dates'
@@ -24,7 +24,7 @@ const SPECIALS: [Special, string][] = [['apple_pay', 'Apple Pay auto'], ['shared
 const DAYS_PER_PAGE = 10
 
 export default function FeedPage() {
-  const { ready, trip, destinations, expenses, openSheet } = useApp()
+  const { ready, trip, destinations, expenses, openSheet } = useAppState('ready', 'trip', 'destinations', 'expenses', 'openSheet')
   const t = useT()
   const cats = useCategories()
   const [q, setQ] = useState('')

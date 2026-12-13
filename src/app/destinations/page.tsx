@@ -13,13 +13,13 @@ import { usePaceLabel } from '@/components/PaceLabel'
 import { TripSheet } from '@/components/TripSheet'
 import { Segmented, SectionTitle, Toggle } from '@/components/ui'
 import { destinationBudget, STATUS_COLOR, summarize } from '@/lib/budget'
-import { useApp, useT } from '@/lib/client/store'
+import { useAppState, useT } from '@/lib/client/store'
 import { currencyInfo, formatMoney } from '@/lib/currencies'
 import { addDays, formatDay, spanDays, todayISO } from '@/lib/dates'
 import type { Destination, HomeCurrency } from '@/lib/types'
 
 export default function DestinationsPage() {
-  const { ready, trip, destinations, expenses, deleteDestination, showToast } = useApp()
+  const { ready, trip, destinations, expenses, deleteDestination, showToast } = useAppState('ready', 'trip', 'destinations', 'expenses', 'deleteDestination', 'showToast')
   const t = useT()
   const paceLabel = usePaceLabel()
   const [editing, setEditing] = useState<Destination | 'new' | null>(null)
@@ -103,7 +103,7 @@ export default function DestinationsPage() {
 }
 
 function LegCard({ d, index, onEdit }: { d: Destination; index: number; onEdit: () => void }) {
-  const { trip, destinations, expenses } = useApp()
+  const { trip, destinations, expenses } = useAppState('trip', 'destinations', 'expenses')
   const t = useT()
   const paceLabel = usePaceLabel()
   const home = trip.homeCurrency

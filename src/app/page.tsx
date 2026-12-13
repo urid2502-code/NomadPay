@@ -13,7 +13,7 @@ import { Wordmark } from '@/components/Logo'
 import { usePaceLabel } from '@/components/PaceLabel'
 import { SectionTitle } from '@/components/ui'
 import { currentDestination, dailyTotals, destinationBudget, expensesInScope, lastNDays, STATUS_COLOR, summarize } from '@/lib/budget'
-import { useApp, useT } from '@/lib/client/store'
+import { useAppState, useT } from '@/lib/client/store'
 import { asset } from '@/lib/config'
 import { currencyInfo, formatMoney } from '@/lib/currencies'
 import { formatDay, todayISO } from '@/lib/dates'
@@ -23,7 +23,7 @@ import { computeBalances, simplifyDebts } from '@/lib/split'
 const HERO_TONE = { good: '#2DF5E0', idle: '#9EE7F5', caution: '#FFC857', over: '#FF8A85' } as const
 
 export default function HomePage() {
-  const { ready, trip, destinations, expenses, settlements, scope, setScope, openSheet } = useApp()
+  const { ready, trip, destinations, expenses, settlements, scope, setScope, openSheet } = useAppState('ready', 'trip', 'destinations', 'expenses', 'settlements', 'scope', 'setScope', 'openSheet')
   const t = useT()
   const paceLabel = usePaceLabel()
   const today = todayISO()

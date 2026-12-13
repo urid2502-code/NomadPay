@@ -5,14 +5,14 @@ import { CloudOff, Globe2, LogIn, Pencil, Plus, RefreshCw } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState, type ReactNode } from 'react'
-import { useApp, useT } from '@/lib/client/store'
+import { useAppState, useT } from '@/lib/client/store'
 import { DestinationEditor } from './DestinationEditor'
 import { Flag } from './Flag'
 import { LogoMark, Wordmark } from './Logo'
 import { TripSheet } from './TripSheet'
 
 export function SyncBadge() {
-  const { sync, online, syncNow } = useApp()
+  const { sync, online, syncNow } = useAppState('sync', 'online', 'syncNow')
   const t = useT()
   const router = useRouter()
   const signedOut = !sync.user
@@ -50,7 +50,7 @@ export function AppHeader({ page, children }: { page: string; children?: ReactNo
 
 /** Total trip ↔ destination switcher shared by Home and Stats. Tapping the active "Total trip" edits the trip. */
 export function ScopeSwitcher() {
-  const { scope, setScope, destinations, showToast } = useApp()
+  const { scope, setScope, destinations, showToast } = useAppState('scope', 'setScope', 'destinations', 'showToast')
   const t = useT()
   const [adding, setAdding] = useState(false)
   const [editingTrip, setEditingTrip] = useState(false)

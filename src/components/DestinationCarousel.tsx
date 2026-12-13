@@ -4,7 +4,7 @@ import { motion } from 'framer-motion'
 import { ArrowRight } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { destinationBudget, STATUS_COLOR, summarize } from '@/lib/budget'
-import { useApp, useT } from '@/lib/client/store'
+import { useAppState, useT } from '@/lib/client/store'
 import { currencyInfo, formatMoney } from '@/lib/currencies'
 import { formatDay, todayISO } from '@/lib/dates'
 import type { Destination } from '@/lib/types'
@@ -25,7 +25,7 @@ export function flagBackground(d: Destination, angle = 145) {
 
 /** Swipeable, snap-to-card carousel of the trip's countries (Total trip view). */
 export function DestinationCarousel() {
-  const { trip, destinations, expenses, setScope } = useApp()
+  const { trip, destinations, expenses, setScope } = useAppState('trip', 'destinations', 'expenses', 'setScope')
   const t = useT()
   const home = trip.homeCurrency
   const today = todayISO()

@@ -16,7 +16,7 @@
   --text: #031716;
   --muted: #3e5f66;
   --faint: #7e9aa0;
-  --glass: rgba(238, 245, 245, 0.86);
+  --glass: rgba(238, 245, 245, 0.97);
   --accent: #0a9097;
   --neon: #10c7bc;
   --on-accent: #ffffff;
@@ -41,7 +41,7 @@
   --text: #f2f2f3;
   --muted: #a1a1aa;
   --faint: #63636b;
-  --glass: rgba(0, 0, 0, 0.9);
+  --glass: rgba(0, 0, 0, 0.97);
   --accent: #19d3c5;
   --neon: #2df5e0;
   --on-accent: #031716;
@@ -136,18 +136,80 @@
 }
 
 @utility glass {
+  /* Near-opaque instead of blurred: one less backdrop-filter while scrolling, and no blur "pop" during page fades. */
   background: var(--glass);
-  backdrop-filter: blur(14px) saturate(140%);
-  -webkit-backdrop-filter: blur(14px) saturate(140%);
 }
 
-/* iOS-style floating "liquid glass" capsule (bottom tab bar). */
-@utility liquid-glass {
-  background: color-mix(in srgb, var(--surface) 72%, transparent);
-  backdrop-filter: blur(28px) saturate(180%);
-  -webkit-backdrop-filter: blur(28px) saturate(180%);
-  border: 1px solid var(--line-strong);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+/* iOS-style floating "liquid glass" capsule (bottom tab bar). Safari can't refract (SVG backdrop filters are
+   Chromium-only), so the look is built from blur + saturation + brightness, a tint, a gradient rim, an inner glow
+   and a top sheen — all on a single backdrop-filter layer to stay cheap while scrolling. */
+.liquid-glass {
+  position: relative;
+  isolation: isolate;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.03) 45%, rgba(255, 255, 255, 0.07) 100%),
+    rgba(22, 22, 26, 0.42);
+  -webkit-backdrop-filter: blur(20px) saturate(180%) brightness(1.08);
+  backdrop-filter: blur(20px) saturate(180%) brightness(1.08);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.32),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.08),
+    inset 0 0 14px 1px rgba(255, 255, 255, 0.06),
+    0 10px 30px rgba(0, 0, 0, 0.45),
+    0 2px 6px rgba(0, 0, 0, 0.3);
+}
+/* Angled gradient rim: bright top-left and bottom-right like light catching the edge. */
+.liquid-glass::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  padding: 1px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.6) 0%, rgba(255, 255, 255, 0.08) 30%, rgba(255, 255, 255, 0.04) 70%, rgba(255, 255, 255, 0.4) 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+/* Soft sheen across the top. */
+.liquid-glass::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(120% 70% at 50% -10%, rgba(255, 255, 255, 0.2), transparent 60%);
+}
+html:not(.dark) .liquid-glass {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.7) 0%, rgba(255, 255, 255, 0.35) 100%),
+    rgba(255, 255, 255, 0.35);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 0 14px 1px rgba(255, 255, 255, 0.4),
+    0 10px 30px rgba(0, 0, 0, 0.12),
+    0 2px 6px rgba(0, 0, 0, 0.08);
+}
+/* Active tab: a lighter pill inside the glass (no extra backdrop-filter). */
+.liquid-pill {
+  background: rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+html:not(.dark) .liquid-pill {
+  background: rgba(0, 0, 0, 0.06);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+@supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  .liquid-glass { background: rgba(28, 28, 32, 0.94); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .liquid-glass {
+    background: rgba(28, 28, 32, 0.96);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }
 
 @utility no-scrollbar {

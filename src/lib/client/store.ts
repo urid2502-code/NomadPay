@@ -1,6 +1,7 @@
 'use client'
 
 import { create } from 'zustand'
+import { useShallow } from 'zustand/react/shallow'
 import { useCallback } from 'react'
 import { destinationForDate, type Scope } from '../budget'
 import { fallbackTable, formatMoney, rateToHome, roundMoney } from '../currencies'
@@ -676,6 +677,18 @@ export const useApp = create<AppState>((set, get) => {
     },
   }
 })
+
+/**
+ * Subscribe to just the listed fields: the component re-renders only when one of them changes (shallow compare),
+ * not on every store update such as background sync status ticks.
+ */
+export function useAppState<K extends keyof AppState>(...keys: K[]): Pick<AppState, K> {
+  return useApp(useShallow((s: AppState) => {
+    const picked = {} as Pick<AppState, K>
+    for (const k of keys) picked[k] = s[k]
+    return picked
+  }))
+}
 
 /** Translator bound to the current UI language: t('Left today'), t('Day {n} of {total}', { n, total }). */
 export function useT() {

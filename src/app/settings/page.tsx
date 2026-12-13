@@ -12,7 +12,7 @@ import { LogoMark, Wordmark } from '@/components/Logo'
 import { ShortcutGuideSheet } from '@/components/ShortcutGuide'
 import { Segmented, SectionTitle } from '@/components/ui'
 import { CATEGORIES } from '@/lib/categories'
-import { useApp, useT, type Lang, type Theme } from '@/lib/client/store'
+import { useAppState, useT, type Lang, type Theme } from '@/lib/client/store'
 import { currencyInfo, CURRENCIES, FALLBACK_RATES, rateToHome } from '@/lib/currencies'
 import { uid } from '@/lib/ids'
 import type { BuiltinCategoryId } from '@/lib/types'
@@ -29,8 +29,7 @@ const GoogleIcon = () => (
 )
 
 export default function SettingsPage() {
-  const s = useApp()
-  const { ready, trip, destinations, expenses, rates, theme, setTheme, lang, setLang, sync, signIn, signOut, syncNow, refreshRates, setRateOverride, saveTrip, showToast } = s
+  const { ready, trip, destinations, expenses, rates, theme, setTheme, lang, setLang, sync, signIn, signOut, syncNow, refreshRates, setRateOverride, saveTrip, showToast } = useAppState('ready', 'trip', 'destinations', 'expenses', 'rates', 'theme', 'setTheme', 'lang', 'setLang', 'sync', 'signIn', 'signOut', 'syncNow', 'refreshRates', 'setRateOverride', 'saveTrip', 'showToast')
   const t = useT()
   const [guide, setGuide] = useState(false)
   const [overrideDraft, setOverrideDraft] = useState<Record<string, string>>({})

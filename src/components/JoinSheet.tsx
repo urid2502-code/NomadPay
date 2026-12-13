@@ -2,7 +2,7 @@
 
 import { Check, Users } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { useApp, useT } from '@/lib/client/store'
+import { useAppState, useT } from '@/lib/client/store'
 import { API_BASE } from '@/lib/config'
 import { useRouter } from 'next/navigation'
 import { Sheet } from './Sheet'
@@ -15,7 +15,7 @@ interface Preview {
 
 /** Shown when the app is opened from an invite link (?join=…): sign in with Google, pick who you are, join. */
 export function JoinSheet() {
-  const { ready, pendingJoin, sync, signIn, joinGroup, dismissJoin } = useApp()
+  const { ready, pendingJoin, sync, signIn, joinGroup, dismissJoin } = useAppState('ready', 'pendingJoin', 'sync', 'signIn', 'joinGroup', 'dismissJoin')
   const t = useT()
   const router = useRouter()
   const [preview, setPreview] = useState<Preview | null>(null)

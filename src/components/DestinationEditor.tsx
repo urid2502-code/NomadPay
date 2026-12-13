@@ -3,7 +3,7 @@
 import { CalendarDays, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { destinationBudget } from '@/lib/budget'
-import { useApp, useT } from '@/lib/client/store'
+import { useAppState, useT } from '@/lib/client/store'
 import { CURRENCIES, currencyInfo, formatMoney } from '@/lib/currencies'
 import { addDays, spanDays, todayISO } from '@/lib/dates'
 import { COUNTRY_CURRENCY, countryCodeOf, flagEmojiFromCode, flagPalette } from '@/lib/flags'
@@ -21,7 +21,7 @@ const GRADIENTS: [string, string][] = [
 
 /** Add / edit a destination leg. `value`: destination to edit, 'new' to create, null when closed. */
 export function DestinationEditor({ value, onClose, onDelete, onSaved }: { value: Destination | 'new' | null; onClose: () => void; onDelete: (id: string) => void; onSaved?: (d: Destination) => void }) {
-  const { trip, destinations, saveDestination, convert, showToast, lang } = useApp()
+  const { trip, destinations, saveDestination, convert, showToast, lang } = useAppState('trip', 'destinations', 'saveDestination', 'convert', 'showToast', 'lang')
   const t = useT()
   const home = trip.homeCurrency
   const last = destinations[destinations.length - 1]

@@ -6,14 +6,14 @@ import { useEffect, useMemo, useState } from 'react'
 import { ExpenseRow } from '@/components/ExpenseRow'
 import { GroupCard } from '@/components/GroupCard'
 import { SectionTitle } from '@/components/ui'
-import { useApp, useT } from '@/lib/client/store'
+import { useAppState, useT } from '@/lib/client/store'
 import { formatMoney } from '@/lib/currencies'
 import { formatDay, todayISO } from '@/lib/dates'
 import { uid } from '@/lib/ids'
 import { computeBalances, expenseShares, isShared, simplifyDebts } from '@/lib/split'
 
 export function PeersView() {
-  const { trip, expenses, settlements, groups, sync, saveTrip, addSettlement, deleteSettlement, openSheet, showToast, createInviteLink, loadGroups, signIn } = useApp()
+  const { trip, expenses, settlements, groups, sync, saveTrip, addSettlement, deleteSettlement, openSheet, showToast, createInviteLink, loadGroups, signIn } = useAppState('trip', 'expenses', 'settlements', 'groups', 'sync', 'saveTrip', 'addSettlement', 'deleteSettlement', 'openSheet', 'showToast', 'createInviteLink', 'loadGroups', 'signIn')
   const t = useT()
   const [inviting, setInviting] = useState(false)
   const home = trip.homeCurrency
