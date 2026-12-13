@@ -16,8 +16,9 @@ export const metadata: Metadata = {
   applicationName: 'NomadPay',
   appleWebApp: { capable: true, title: 'NomadPay', statusBarStyle: 'black-translucent' },
   icons: {
-    icon: [{ url: asset('/icons/favicon-64.png'), sizes: '64x64', type: 'image/png' }, { url: asset('/icons/icon-192.png'), sizes: '192x192', type: 'image/png' }],
-    apple: [{ url: asset('/icons/icon-180.png'), sizes: '180x180', type: 'image/png' }],
+    icon: [{ url: asset('/icons/favicon-64.png?v=2'), sizes: '64x64', type: 'image/png' }, { url: asset('/icons/icon-192.png?v=2'), sizes: '192x192', type: 'image/png' }],
+    // ?v= busts iOS's cached home-screen icon when the logo changes.
+    apple: [{ url: asset('/icons/icon-180.png?v=2'), sizes: '180x180', type: 'image/png' }],
   },
   formatDetection: { telephone: false },
 }

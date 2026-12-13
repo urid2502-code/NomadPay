@@ -1,16 +1,15 @@
 import { asset } from '@/lib/config'
 
-/** NomadPay emblem (hiker, mountain, sun, plane and the "N" ribbon) as a rounded app-icon tile. */
+/**
+ * NomadPay emblem (hiker, mountain, sun, plane and the "N" ribbon). Light mode: the emblem alone on the page;
+ * dark mode: on a black rounded tile (see .logo-mark in globals.css).
+ */
 export function LogoMark({ className = 'size-9' }: { className?: string }) {
   return (
-    // eslint-disable-next-line @next/next/no-img-element -- static export: next/image optimisation is unavailable
-    <img
-      src={asset('/brand/mark.png')}
-      alt=""
-      aria-hidden
-      draggable={false}
-      className={`inline-block shrink-0 select-none rounded-[26%] shadow-[0_0_0_1px_rgba(255,255,255,0.08),0_4px_14px_-6px_rgba(0,227,207,0.45)] ${className}`}
-    />
+    <span className={`logo-mark inline-grid shrink-0 place-items-center rounded-[26%] ${className}`} aria-hidden>
+      {/* eslint-disable-next-line @next/next/no-img-element -- static export: next/image optimisation is unavailable */}
+      <img src={asset('/brand/emblem.png')} alt="" draggable={false} className="size-full select-none object-contain" />
+    </span>
   )
 }
 

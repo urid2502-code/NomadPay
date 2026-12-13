@@ -5,7 +5,7 @@ export const dynamic = 'force-static'
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'NomadPay ג€” Travel Budget & Expenses',
+    name: 'NomadPay — Travel Budget & Expenses',
     short_name: 'NomadPay',
     description: 'Offline-first travel budget with Apple Pay automation, multi-currency and splits.',
     start_url: asset('/'),
@@ -16,9 +16,9 @@ export default function manifest(): MetadataRoute.Manifest {
     theme_color: '#121214',
     categories: ['finance', 'travel'],
     icons: [
-      { src: asset('/icons/icon-192.png'), sizes: '192x192', type: 'image/png', purpose: 'any' },
-      { src: asset('/icons/icon-512.png'), sizes: '512x512', type: 'image/png', purpose: 'any' },
-      { src: asset('/icons/icon-maskable-512.png'), sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+      { src: asset('/icons/icon-192.png?v=2'), sizes: '192x192', type: 'image/png', purpose: 'any' },
+      { src: asset('/icons/icon-512.png?v=2'), sizes: '512x512', type: 'image/png', purpose: 'any' },
+      { src: asset('/icons/icon-maskable-512.png?v=2'), sizes: '512x512', type: 'image/png', purpose: 'maskable' },
     ],
     shortcuts: [
       { name: 'Add expense', url: asset('/?add=1') },

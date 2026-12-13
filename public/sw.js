@@ -1,12 +1,12 @@
-/* NomadPay service worker ג€” offline app shell, runtime caching and background-sync wake-ups.
+/* NomadPay service worker — offline app shell, runtime caching and background-sync wake-ups.
  * All paths are relative to the worker's scope, so it works at "/" locally and "/NomadPay/" on GitHub Pages. */
-const VERSION = 'v13'
+const VERSION = 'v14'
 const SHELL = `np-shell-${VERSION}`
 const RUNTIME = `np-runtime-${VERSION}`
 const TILES = `np-tiles-${VERSION}`
 const SCOPE = new URL(self.registration.scope).pathname // e.g. "/NomadPay/"
 const at = (p) => SCOPE + p.replace(/^\//, '')
-const PRECACHE = ['', 'feed/', 'destinations/', 'stats/', 'settings/', 'manifest.webmanifest', 'brand/mark.png', 'icons/icon-192.png', 'icons/icon-512.png'].map(at)
+const PRECACHE = ['', 'feed/', 'destinations/', 'stats/', 'settings/', 'manifest.webmanifest', 'brand/emblem.png', 'icons/icon-192.png', 'icons/icon-512.png'].map(at)
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
