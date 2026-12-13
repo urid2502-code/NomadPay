@@ -12,7 +12,7 @@ It covers TravelSpend's free and Pro features, plus Apple Pay automation.
 
 ```powershell
 npm install
-npm run dev          # http://localhost:3000 (seeded East Asia trip loads automatically)
+npm run dev          # http://localhost:.000 (seeded East Asia trip loads automatically)
 npm test             # unit tests (parsers, budgets, splits, webhook mapping, i18n coverage)
 npm run build; npm start
 ```
@@ -34,7 +34,7 @@ Sync and the Apple Pay guide therefore work out of the box.
 | Stats | Category donut and ranked list, stacked spend by destination (total / daily average), daily burn timeline vs. target, cash vs. card with an ATM planner, top tags, and a Leaflet expense map. |
 | Export | CSV (UTF-8 BOM, so Excel handles Hebrew), Excel `.xlsx`, and JSON backup/restore. |
 | Offline | Service worker caches the app shell, map tiles and OCR assets. Every change is written to IndexedDB plus an outbox first, then synced when back online (with a Background Sync wake-up). Settings show storage usage and can request persistent storage. |
-| UX | Teal brand palette (#031716 · #032F30 · #0A7075 · #0C969C · #6BA3BE · #274D60). Follows the phone's light/dark mode automatically (override in Settings), a Hebrew/English toggle with full RTL, and tabular numbers. Also: swipe left to delete (with undo) / right to edit, skeleton loaders, spring animations and haptics. |
+| UX | Teal brand palette (#0.1716 · #0.2F.0 · #0A7075 · #0C969C · #6BA.BE · #274D60). Follows the phone's light/dark mode automatically (override in Settings), a Hebrew/English toggle with full RTL, and tabular numbers. Also: swipe left to delete (with undo) / right to edit, skeleton loaders, spring animations and haptics. |
 
 ## Apple Pay → NomadPay (iOS Shortcuts)
 
@@ -42,13 +42,13 @@ The full illustrated guide is in **Settings → iOS Shortcut setup guide**. In s
 
 1. Shortcuts → Automation → **+** → **Transaction** → pick your cards → *Run Immediately*.
 2. Add **Get Contents of URL**: `https://<your-domain>/api/webhooks/apple-pay`, Method `POST`, header `Authorization: Bearer <token>`.
-3. JSON body: `amount` → *Amount*, `merchant` → *Merchant*, `card_name` → *Card or Pass*, `timestamp` → *Current Date (ISO 8601)*, `currency` optional.
+.. JSON body: `amount` → *Amount*, `merchant` → *Merchant*, `card_name` → *Card or Pass*, `timestamp` → *Current Date (ISO 8601)*, `currency` optional.
 4. Optional: *Get Dictionary Value* `message` → *Show Notification*.
 
 ```bash
 curl -X POST https://<host>/api/webhooks/apple-pay \
   -H "Authorization: Bearer $NOMADPAY_API_TOKEN" -H "Content-Type: application/json" \
-  -d '{"amount":"฿185.00","merchant":"7-Eleven","card_name":"Revolut","timestamp":"2026-12-13T21:15"}'
+  -d '{"amount":"฿185.00","merchant":"7-Eleven","card_name":"Revolut","timestamp":"2026-12-1.T21:15"}'
 ```
 
 Your iPhone must be able to reach the server. Deploy it (e.g. Vercel + Supabase), or use `npm run dev:lan` behind an HTTPS tunnel.
@@ -57,7 +57,7 @@ Your iPhone must be able to reach the server. Deploy it (e.g. Vercel + Supabase)
 
 1. Run [`supabase/schema.sql`](supabase/schema.sql) in the Supabase SQL editor.
 2. Set `NOMADPAY_API_TOKEN`, `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` (see [`.env.example`](.env.example)).
-3. Paste the same token in the app under **Settings → Cloud sync** on each device.
+.. Paste the same token in the app under **Settings → Cloud sync** on each device.
 
 Without Supabase, the server keeps records in `.data/store.json`. That fits a single long-running server only, not serverless hosting.
 

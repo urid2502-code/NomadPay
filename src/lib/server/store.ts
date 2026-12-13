@@ -91,7 +91,11 @@ const toRecord = (r: Row): StoredRecord => ({
 
 function supabaseStore(url: string, key: string): RecordStore {
   const endpoint = `${url.replace(/\/$/, '')}/rest/v1/nomadpay_records`
-  const headers = { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' }
+  // Legacy service_role keys are JWTs (eyJ…) and go in both headers; new `sb_secret_…` keys are not JWTs,
+  // so they are sent only as `apikey` and the gateway authorises the request as service_role.
+  const headers: Record<string, string> = key.startsWith('eyJ')
+    ? { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' }
+    : { apikey: key, 'Content-Type': 'application/json' }
   const get = async (query: string) => {
     const res = await fetch(`${endpoint}?${query}`, { headers, cache: 'no-store' })
     if (!res.ok) throw new Error(`Supabase read failed: ${res.status} ${await res.text()}`)

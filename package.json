@@ -5,11 +5,11 @@
   "scripts": {
     "flags": "node scripts/copy-flags.mjs",
     "predev": "node scripts/copy-flags.mjs",
-    "dev": "next dev",
-    "dev:lan": "next dev -H 0.0.0.0",
+    "dev": "node --use-system-ca node_modules/next/dist/bin/next dev",
+    "dev:lan": "node --use-system-ca node_modules/next/dist/bin/next dev -H 0.0.0.0",
     "prebuild": "node scripts/copy-flags.mjs",
-    "build": "next build",
-    "start": "next start",
+    "build": "node --use-system-ca node_modules/next/dist/bin/next build",
+    "start": "node --use-system-ca node_modules/next/dist/bin/next start",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
