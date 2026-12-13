@@ -1,9 +1,10 @@
 'use client'
 
 import { AnimatePresence, motion } from 'framer-motion'
-import { ArrowRight, HandCoins, Plus, Trash2, Undo2, UserPlus } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { ArrowRight, Check, HandCoins, Share2, Trash2, Undo2, UserPlus } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
 import { ExpenseRow } from '@/components/ExpenseRow'
+import { GroupCard } from '@/components/GroupCard'
 import { SectionTitle } from '@/components/ui'
 import { useApp, useT } from '@/lib/client/store'
 import { formatMoney } from '@/lib/currencies'
@@ -11,15 +12,15 @@ import { formatDay, todayISO } from '@/lib/dates'
 import { uid } from '@/lib/ids'
 import { computeBalances, expenseShares, isShared, simplifyDebts } from '@/lib/split'
 
-const COLORS = ['#FF7AB8', '#5CB8FF', '#FFA94D', '#C77DFF', '#4ADE80', '#FF6B6B', '#3D9BFF']
-
 export function PeersView() {
-  const { trip, expenses, settlements, saveTrip, addSettlement, deleteSettlement, openSheet, showToast } = useApp()
+  const { trip, expenses, settlements, groups, sync, saveTrip, addSettlement, deleteSettlement, openSheet, showToast, createInviteLink, loadGroups, signIn } = useApp()
   const t = useT()
-  const [name, setName] = useState('')
+  const [inviting, setInviting] = useState(false)
   const home = trip.homeCurrency
   const nameOf = (id: string) => trip.people.find((p) => p.id === id)?.name ?? '?'
   const colorOf = (id: string) => trip.people.find((p) => p.id === id)?.color ?? '#94A3B8'
+
+  useEffect(() => { void loadGroups() }, [loadGroups])
 
   const balances = useMemo(() => computeBalances(trip.people, expenses, settlements), [trip.people, expenses, settlements])
   const transfers = useMemo(() => simplifyDebts(balances), [balances])
@@ -34,12 +35,22 @@ export function PeersView() {
     return { paid, share }
   }, [shared])
 
-  const addPerson = async () => {
-    const n = name.trim()
-    if (!n) return
-    await saveTrip({ people: [...trip.people, { id: uid('p'), name: n, color: COLORS[trip.people.length % COLORS.length] }] })
-    setName('')
-    showToast(t('{name} joined the trip', { name: n }), 'success')
+  const invite = async () => {
+    setInviting(true)
+    const link = await createInviteLink()
+    setInviting(false)
+    if (!link) return
+    const text = t('Join “{name}” on NomadPay to split our expenses', { name: trip.name })
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: 'NomadPay', text, url: link })
+        return
+      }
+    } catch (err) {
+      if ((err as Error).name === 'AbortError') return
+    }
+    await navigator.clipboard.writeText(`${text}\n${link}`)
+    showToast(t('Invite link copied – send it on WhatsApp'), 'success')
   }
 
   const removePerson = async (id: string) => {
@@ -56,6 +67,26 @@ export function PeersView() {
 
   return (
     <div>
+      <div className="card flex items-center gap-3 p-4">
+        <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-neon/25 to-sky/15 text-neon"><UserPlus className="size-5" /></span>
+        <div className="min-w-0 flex-1">
+          <div className="font-bold">{t('Invite friends')}</div>
+          <div className="text-xs text-muted">{t('Send a link – they join with Google and see only what you share')}</div>
+        </div>
+        {sync.user
+          ? <button disabled={inviting} onClick={invite} className="inline-flex items-center gap-1.5 rounded-xl bg-aurora px-3.5 py-2 text-sm font-bold text-on-accent disabled:opacity-50"><Share2 className="size-4" />{t('Share link')}</button>
+          : <button onClick={() => void signIn()} className="rounded-xl bg-surface-2 px-3.5 py-2 text-sm font-bold">{t('Sign in')}</button>}
+      </div>
+
+      {groups.length > 0 && (
+        <>
+          <SectionTitle>{t('Groups you joined')}</SectionTitle>
+          <div className="space-y-3">{groups.map((g) => <GroupCard key={g.space} g={g} />)}</div>
+        </>
+      )}
+
+      {trip.people.length > 1 && <SectionTitle>{t('Your trip')}</SectionTitle>}
+      {trip.people.length > 1 && (
       <div className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 pb-1">
         {trip.people.map((p) => {
           const b = balances.get(p.id) ?? 0
@@ -74,7 +105,9 @@ export function PeersView() {
           )
         })}
       </div>
+      )}
 
+      {trip.people.length > 1 && (<>
       <SectionTitle>{t('Who owes whom')}</SectionTitle>
       <div className="card divide-y divide-line">
         <AnimatePresence initial={false}>
@@ -103,18 +136,13 @@ export function PeersView() {
             <span key={p.id} className="inline-flex items-center gap-1.5 rounded-full bg-surface-2 py-1 pe-2 ps-1 text-sm font-semibold">
               <span className="size-5 rounded-full" style={{ background: p.color }} />
               {p.name}
-              {p.id !== trip.meId && <button onClick={() => removePerson(p.id)} className="text-faint hover:text-coral" aria-label={t('Remove')}><Trash2 className="size-3.5" /></button>}
+              {p.userId && p.id !== trip.meId && <span className="inline-flex items-center gap-0.5 rounded-full bg-aurora/15 px-1.5 text-[10px] font-bold text-aurora"><Check className="size-3" />{t('joined')}</span>}
+              {p.id !== trip.meId && !p.userId && <button onClick={() => removePerson(p.id)} className="text-faint hover:text-coral" aria-label={t('Remove')}><Trash2 className="size-3.5" /></button>}
             </span>
           ))}
         </div>
-        <div className="mt-3 flex gap-2">
-          <div className="relative flex-1">
-            <UserPlus className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-faint" />
-            <input className="field py-2 ps-9" placeholder={t('Add a companion')} value={name} dir="auto" onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && addPerson()} />
-          </div>
-          <button onClick={addPerson} className="grid size-10 place-items-center rounded-xl bg-aurora text-on-accent" aria-label={t('Add')}><Plus className="size-4" /></button>
-        </div>
       </div>
+      </>)}
 
       {settlements.length > 0 && (
         <>
@@ -132,6 +160,7 @@ export function PeersView() {
         </>
       )}
 
+      {trip.people.length > 1 && (<>
       <SectionTitle>{t('Shared expenses')}</SectionTitle>
       <div className="card p-1.5">
         {shared.slice(0, 40).map((e) => (
@@ -144,6 +173,11 @@ export function PeersView() {
         ))}
         {shared.length === 0 && <div className="p-6 text-center text-sm text-muted">{t('Turn on “Split with companions” when adding an expense.')}</div>}
       </div>
+      </>)}
+
+      {trip.people.length <= 1 && groups.length === 0 && (
+        <div className="card mt-4 p-6 text-center text-sm text-muted">{t('No one here yet. Share your invite link – friends who join appear here and you can split expenses with them.')}</div>
+      )}
     </div>
   )
 }

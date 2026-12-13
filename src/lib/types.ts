@@ -35,6 +35,8 @@ export interface Person {
   id: string
   name: string
   color: string
+  /** Set when a real NomadPay user joined the group through an invite link. */
+  userId?: string
 }
 
 export interface Trip {

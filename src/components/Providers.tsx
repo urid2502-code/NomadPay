@@ -6,6 +6,7 @@ import { applyTheme, useApp } from '@/lib/client/store'
 import { asset } from '@/lib/config'
 import { BottomNav } from './BottomNav'
 import { ExpenseSheet } from './ExpenseSheet'
+import { JoinSheet } from './JoinSheet'
 import { ToastHost } from './Toast'
 
 type SyncCapableRegistration = ServiceWorkerRegistration & { sync?: { register: (tag: string) => Promise<void> } }
@@ -63,6 +64,7 @@ export function Providers({ children }: { children: ReactNode }) {
       <main className="mx-auto min-h-dvh max-w-lg pb-32">{children}</main>
       <BottomNav />
       <ExpenseSheet />
+      <JoinSheet />
       <ToastHost />
     </>
   )

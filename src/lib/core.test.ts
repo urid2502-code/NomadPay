@@ -5,7 +5,7 @@ import { evaluateExpression } from './calc'
 import { guessCategory } from './categories'
 import { fallbackTable } from './currencies'
 import { parseAmountString, parseTimestamp, parseTransactionText } from './parse'
-import { computeBalances, simplifyDebts } from './split'
+import { computeBalances, pairwiseBalances, simplifyDebts } from './split'
 import type { Destination, Expense, Trip } from './types'
 
 const trip: Trip = {
@@ -105,6 +105,16 @@ describe('splitting', () => {
     ], [{ id: 's', from: 'c', to: 'a', amount: 50, date: '2026-12-02', updatedAt: 0 }])
     expect(Object.fromEntries(net)).toEqual({ a: 80, b: -30, c: -50 })
     expect(simplifyDebts(net)).toEqual([{ from: 'c', to: 'a', amount: 50 }, { from: 'b', to: 'a', amount: 30 }])
+  })
+  it('gives a joined friend their own balance with each person from what involves them', () => {
+    const expenses = [
+      exp({ homeAmount: 300, split: { paidBy: 'a', mode: 'equal', shares: { a: 1, b: 1, c: 1 } } }),
+      exp({ homeAmount: 100, amount: 100, split: { paidBy: 'b', mode: 'exact', shares: { a: 70, b: 30 } } }),
+      exp({ homeAmount: 60, split: { paidBy: 'c', mode: 'equal', shares: { a: 1, c: 1 } } }),
+    ]
+    const settlements = [{ id: 's', from: 'b', to: 'a', amount: 20, date: '2026-12-02', updatedAt: 0 }]
+    expect(Object.fromEntries(pairwiseBalances('b', expenses, settlements))).toEqual({ a: -10 })
+    expect(Object.fromEntries(pairwiseBalances('a', expenses, settlements))).toEqual({ b: 10, c: 70 })
   })
 })
 

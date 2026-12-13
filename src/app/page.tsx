@@ -1,9 +1,9 @@
 'use client'
 
 import { motion } from 'framer-motion'
-import { ArrowRight, CalendarClock, ClipboardPaste, Smartphone, TrendingUp, Users, Wallet } from 'lucide-react'
+import { ArrowRight, CalendarClock, TrendingUp, Users, Wallet } from 'lucide-react'
 import Link from 'next/link'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo } from 'react'
 import { AppHeader, ScopeSwitcher } from '@/components/AppHeader'
 import { ExpenseRow, PageSkeleton } from '@/components/ExpenseRow'
 import { AnimatedMoney, LinearGauge, RadialGauge } from '@/components/Gauges'
@@ -11,8 +11,6 @@ import { DestinationCarousel, flagBackground } from '@/components/DestinationCar
 import { Flag } from '@/components/Flag'
 import { Wordmark } from '@/components/Logo'
 import { usePaceLabel } from '@/components/PaceLabel'
-import { ShortcutGuideSheet } from '@/components/ShortcutGuide'
-import { SmartImportSheet } from '@/components/SmartImport'
 import { SectionTitle } from '@/components/ui'
 import { currentDestination, dailyTotals, destinationBudget, expensesInScope, lastNDays, STATUS_COLOR, summarize } from '@/lib/budget'
 import { useApp, useT } from '@/lib/client/store'
@@ -28,8 +26,6 @@ export default function HomePage() {
   const { ready, trip, destinations, expenses, settlements, scope, setScope, openSheet } = useApp()
   const t = useT()
   const paceLabel = usePaceLabel()
-  const [importOpen, setImportOpen] = useState(false)
-  const [guideOpen, setGuideOpen] = useState(false)
   const today = todayISO()
   const home = trip.homeCurrency
 
@@ -178,12 +174,6 @@ export default function HomePage() {
           </div>
         </div>
 
-        {/* Quick actions */}
-        <div className="mt-3 grid grid-cols-2 gap-3">
-          <QuickAction onClick={() => setImportOpen(true)} icon={<ClipboardPaste className="size-[18px]" />} title={t('Smart import')} sub={t('SMS, screenshot, receipt')} />
-          <QuickAction onClick={() => setGuideOpen(true)} icon={<Smartphone className="size-[18px]" />} title={t('Apple Pay auto-log')} sub={t('iOS Shortcut setup')} tone="violet" />
-        </div>
-
         {transfers.length > 0 && (
           <Link href="/stats?tab=peers" className="card mt-3 flex items-center gap-3 p-4">
             <div className="grid size-10 place-items-center rounded-xl bg-gradient-to-br from-orange/30 to-pink/20 text-orange"><Users className="size-[18px]" /></div>
@@ -206,9 +196,6 @@ export default function HomePage() {
           {scoped.length === 0 && <div className="p-6 text-center text-sm text-muted">{t('No expenses yet — tap + to log your first one.')}</div>}
         </div>
       </div>
-
-      <SmartImportSheet open={importOpen} onClose={() => setImportOpen(false)} />
-      <ShortcutGuideSheet open={guideOpen} onClose={() => setGuideOpen(false)} />
     </>
   )
 }
@@ -222,17 +209,5 @@ function Stat({ icon, label, value, tone, color }: { icon: React.ReactNode; labe
       </div>
       <div className="num mt-1 truncate text-[17px] font-bold tracking-tight" style={tone ? { color: tone } : undefined}>{value}</div>
     </div>
-  )
-}
-
-function QuickAction({ onClick, icon, title, sub, tone }: { onClick: () => void; icon: React.ReactNode; title: string; sub: string; tone?: 'violet' }) {
-  return (
-    <motion.button whileTap={{ scale: 0.98 }} onClick={onClick} className="card flex items-center gap-3 p-3.5 text-start">
-      <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${tone === 'violet' ? 'bg-gradient-to-br from-violet/30 to-pink/20 text-violet' : 'bg-gradient-to-br from-neon/25 to-sky/15 text-neon'}`}>{icon}</span>
-      <span className="min-w-0">
-        <span className="block text-sm font-semibold">{title}</span>
-        <span className="block truncate text-[11px] text-muted">{sub}</span>
-      </span>
-    </motion.button>
   )
 }

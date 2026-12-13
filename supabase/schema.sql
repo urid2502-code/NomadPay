@@ -29,3 +29,25 @@ create table if not exists public.nomadpay_tokens (
 alter table public.nomadpay_tokens enable row level security;
 
 grant all on public.nomadpay_records, public.nomadpay_tokens to service_role;
+
+-- Group invites: one link per trip owner.
+create table if not exists public.nomadpay_invites (
+  code        text primary key,
+  space_id    uuid not null unique,
+  created_by  uuid not null,
+  created_at  timestamptz not null default now()
+);
+
+-- Friends who joined a trip's group; person_id is their entry in that trip's people list.
+create table if not exists public.nomadpay_group_members (
+  space_id    uuid not null,
+  user_id     uuid not null,
+  person_id   text not null,
+  joined_at   timestamptz not null default now(),
+  primary key (space_id, user_id)
+);
+create index if not exists nomadpay_group_members_user on public.nomadpay_group_members (user_id);
+
+alter table public.nomadpay_invites enable row level security;
+alter table public.nomadpay_group_members enable row level security;
+grant all on public.nomadpay_invites, public.nomadpay_group_members to service_role;

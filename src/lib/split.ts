@@ -18,6 +18,35 @@ export function isShared(e: Expense) {
   return !!e.split && Object.values(e.split.shares).filter((v) => v > 0).length > 1
 }
 
+/** True when a shared expense was paid by or is split with `personId`. */
+export function involves(e: Expense, personId: string) {
+  return isShared(e) && (e.split!.paidBy === personId || (e.split!.shares[personId] ?? 0) > 0)
+}
+
+/**
+ * One person's balance with each other person, using only the expenses and settlements that involve them
+ * (what a friend who joined by link can see). Positive = that person owes `me`.
+ */
+export function pairwiseBalances(me: string, expenses: Expense[], settlements: Settlement[]) {
+  const out = new Map<string, number>()
+  const add = (p: string, v: number) => out.set(p, (out.get(p) ?? 0) + v)
+  for (const e of expenses) {
+    if (e.deleted || !involves(e, me)) continue
+    const shares = expenseShares(e)
+    if (e.split!.paidBy === me) {
+      for (const [p, s] of shares) if (p !== me) add(p, s)
+    } else {
+      add(e.split!.paidBy, -(shares.get(me) ?? 0))
+    }
+  }
+  for (const s of settlements) {
+    if (s.deleted) continue
+    if (s.from === me) add(s.to, s.amount)
+    else if (s.to === me) add(s.from, -s.amount)
+  }
+  return out
+}
+
 /** Positive = is owed money, negative = owes money. */
 export function computeBalances(people: Person[], expenses: Expense[], settlements: Settlement[]) {
   const net = new Map<string, number>(people.map((p) => [p.id, 0]))

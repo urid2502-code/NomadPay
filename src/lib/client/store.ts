@@ -59,12 +59,28 @@ interface SyncInfo {
   error?: string
 }
 
+export interface Group {
+  space: string
+  tripName: string
+  homeCurrency: Trip['homeCurrency']
+  ownerId: string
+  /** Our person id inside that trip. */
+  meId: string
+  people: { id: string; name: string; color: string; joined: boolean }[]
+  expenses: Expense[]
+  settlements: Settlement[]
+}
+
 interface AppState {
   ready: boolean
   trip: Trip
   destinations: Destination[]
   expenses: Expense[]
   settlements: Settlement[]
+  /** Other people's trips this account joined by invite link (only the shared expenses that involve us). */
+  groups: Group[]
+  /** Invite code from a ?join= link waiting for the user to accept. */
+  pendingJoin: string | null
   rates: RatesTable
   scope: Scope
   theme: Theme
@@ -92,6 +108,12 @@ interface AppState {
   syncNow: () => Promise<void>
   signIn: () => Promise<void>
   signOut: () => Promise<void>
+  loadGroups: () => Promise<void>
+  createInviteLink: () => Promise<string | null>
+  joinGroup: (personId?: string) => Promise<boolean>
+  dismissJoin: () => void
+  groupWrite: (space: string, records: SyncRecord[]) => Promise<boolean>
+  leaveGroup: (space: string) => Promise<void>
   setScope: (scope: Scope) => void
   setTheme: (theme: Theme) => void
   setLang: (lang: Lang) => void
@@ -154,6 +176,18 @@ async function postSync(since: number, changes: SyncRecord[]): Promise<SyncRespo
   if (res.status === 401) throw new AuthError('Session expired – please sign in again')
   if (!res.ok) throw new Error(`Sync failed (${res.status})`)
   return (await res.json()) as SyncResponse
+}
+
+/** Authenticated call to the Edge Function; returns the JSON body or throws with the server's message. */
+async function api<T>(path: string, body?: unknown): Promise<T> {
+  const res = await fetch(`${API_BASE}${path}`, {
+    method: body === undefined ? 'GET' : 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await accessToken()}` },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  })
+  const json = (await res.json().catch(() => ({}))) as T & { error?: string }
+  if (!res.ok) throw new Error(json.error ?? `Request failed (${res.status})`)
+  return json
 }
 
 /** System notification for webhook expenses that arrive while the app is in the background. */
@@ -292,7 +326,10 @@ export const useApp = create<AppState>((set, get) => {
   function onSignedIn(user: AuthUser) {
     void setMeta('user', user)
     set((s) => ({ sync: { ...s.sync, user, status: 'idle', error: undefined } }))
-    void get().syncNow().then(() => { if (!get().sync.hookToken && adoptedUser === user.id) void fetchMe() })
+    void get().syncNow().then(() => {
+      if (!get().sync.hookToken && adoptedUser === user.id) void fetchMe()
+      void get().loadGroups()
+    })
   }
 
   async function initialize() {
@@ -300,9 +337,9 @@ export const useApp = create<AppState>((set, get) => {
     const lang = (localStorage.getItem('np-lang') as Lang | null) ?? 'en'
     setDateLocale(lang)
     const scope = localStorage.getItem('np-scope') ?? 'trip'
-    const [all, outbox, rates, cursor, lastSyncAt, userId, cachedUser, hookToken] = await Promise.all([
+    const [all, outbox, rates, cursor, lastSyncAt, userId, cachedUser, hookToken, cachedGroups] = await Promise.all([
       getAllRecords(), getOutbox(), getMeta<RatesTable>('rates'), getMeta<number>('cursor'), getMeta<number>('lastSyncAt'),
-      getMeta<string>('userId'), getMeta<AuthUser>('user'), getMeta<string>('hookToken'),
+      getMeta<string>('userId'), getMeta<AuthUser>('user'), getMeta<string>('hookToken'), getMeta<Group[]>('groups'),
     ])
     for (const r of all) records.set(r.id, r)
     adoptedUser = userId ?? null
@@ -311,8 +348,11 @@ export const useApp = create<AppState>((set, get) => {
     const { data } = await supabase.auth.getSession().catch(() => ({ data: { session: null } }))
     const url = new URL(window.location.href)
     const authError = url.searchParams.get('error_description')
-    if (url.searchParams.has('code') || authError) {
-      for (const k of ['code', 'error', 'error_code', 'error_description', 'state']) url.searchParams.delete(k)
+    const joinCode = url.searchParams.get('join')
+    // Survives the Google sign-in redirect, so the invite can be accepted right after signing in.
+    if (joinCode) localStorage.setItem('np-join', joinCode)
+    if (url.searchParams.has('code') || authError || joinCode) {
+      for (const k of ['code', 'error', 'error_code', 'error_description', 'state', 'join']) url.searchParams.delete(k)
       window.history.replaceState(null, '', url.pathname + url.search + url.hash)
     }
     // Offline, an expired session can't refresh yet; keep showing the account until we're back online.
@@ -323,6 +363,8 @@ export const useApp = create<AppState>((set, get) => {
       theme,
       lang,
       online: navigator.onLine,
+      groups: user && user.id === userId ? cachedGroups ?? [] : [],
+      pendingJoin: localStorage.getItem('np-join'),
       rates: rates ? { ...rates, source: 'cached' } : fallbackTable(),
       sync: {
         user, hookToken: user && user.id === userId ? hookToken ?? null : null,
@@ -359,6 +401,8 @@ export const useApp = create<AppState>((set, get) => {
     destinations: [],
     expenses: [],
     settlements: [],
+    groups: [],
+    pendingJoin: null,
     rates: fallbackTable(),
     scope: 'trip',
     theme: 'dark',
@@ -513,8 +557,69 @@ export const useApp = create<AppState>((set, get) => {
       records.clear()
       await clearData()
       await Promise.all([setMeta('userId', null), setMeta('user', null), setMeta('hookToken', null), setMeta('cursor', 0), setMeta('lastSyncAt', null)])
-      set((s) => ({ ...derive(), sync: { ...s.sync, user: null, hookToken: null, cursor: 0, pending: 0, lastSyncAt: null, status: 'disabled', error: undefined } }))
+      set((s) => ({ ...derive(), groups: [], sync: { ...s.sync, user: null, hookToken: null, cursor: 0, pending: 0, lastSyncAt: null, status: 'disabled', error: undefined } }))
+      await setMeta('groups', null)
       await commit(await seedRecords())
+    },
+    async loadGroups() {
+      if (!get().sync.user || !navigator.onLine) return
+      try {
+        const { groups } = await api<{ groups: Group[] }>('/groups')
+        set({ groups })
+        await setMeta('groups', groups)
+      } catch {
+        /* keep the cached groups */
+      }
+    },
+    async createInviteLink() {
+      try {
+        // The owner's trip must be on the server before friends can join it.
+        if (get().sync.pending) await get().syncNow()
+        const { code } = await api<{ code: string }>('/invite', {})
+        return `${window.location.origin}${BASE_PATH}/?join=${encodeURIComponent(code)}`
+      } catch (err) {
+        get().showToast((err as Error).message, 'error')
+        return null
+      }
+    },
+    async joinGroup(personId) {
+      const code = get().pendingJoin
+      if (!code) return false
+      try {
+        const res = await api<{ tripName: string }>('/join', { code, personId })
+        localStorage.removeItem('np-join')
+        set({ pendingJoin: null })
+        await get().loadGroups()
+        get().showToast(translate(get().lang, 'You joined “{name}”', { name: res.tripName }), 'success')
+        return true
+      } catch (err) {
+        get().showToast((err as Error).message, 'error')
+        return false
+      }
+    },
+    dismissJoin() {
+      localStorage.removeItem('np-join')
+      set({ pendingJoin: null })
+    },
+    async groupWrite(space, recs) {
+      try {
+        await api('/groups/write', { space, records: recs })
+        await get().loadGroups()
+        return true
+      } catch (err) {
+        get().showToast((err as Error).message, 'error')
+        return false
+      }
+    },
+    async leaveGroup(space) {
+      try {
+        await api('/groups/leave', { space })
+        const groups = get().groups.filter((g) => g.space !== space)
+        set({ groups })
+        await setMeta('groups', groups)
+      } catch (err) {
+        get().showToast((err as Error).message, 'error')
+      }
     },
     setScope(scope) {
       localStorage.setItem('np-scope', scope)

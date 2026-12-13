@@ -40,7 +40,7 @@ The app talks to the hosted Edge Function even in development. Sign in with Goog
 | Lock Screen | A Shortcut on the iOS 18 Lock Screen (or Control Center / Action Button / Back Tap) asks for amount, category and payment method and logs the expense without opening the app. |
 | Account | Sign in with Google; every account has its own private trip. Signed out, everything stays on the device. |
 | Smart import | Paste a card/bank SMS (Hebrew or English) or drop an Apple Wallet screenshot or receipt. OCR runs on the device with Tesseract.js. |
-| Peers | Companions, balances, Splitwise-style simplified "who owes whom", one-tap **Settle up** (with undo). |
+| Peers | Invite friends with a link (WhatsApp share): they sign in with Google, optionally claim an existing name, and see only the shared expenses that involve them plus their balance with each person; they can add shared expenses and settle up. Splitwise-style "who owes whom" with one-tap **Settle up** (with undo). |
 | Stats | Category donut and ranked list, spend by destination, daily burn timeline vs. target, cash vs. card with an ATM planner, top tags, and a Leaflet expense map. |
 | Offline | Service worker caches the app shell, map tiles and OCR assets. Every change is written to IndexedDB plus an outbox first, then synced when back online. |
 | UX | Dark neon-teal theme (Auto/Light/Dark in Settings), Hebrew/English with full RTL (in Settings), tabular numbers, swipe to delete/edit, skeleton loaders, spring animations and haptics. |
@@ -94,6 +94,9 @@ The npm scripts run Node with `--use-system-ca`, so they also work on networks t
 | Route | Purpose |
 | --- | --- |
 | `GET /me` | signed-in user + personal Shortcut key (Supabase session) |
+| `POST /invite` · `GET /invite?code=` | create your group invite code · public preview for the join screen |
+| `POST /join` | join a trip's group by invite code, optionally claiming an existing name (Supabase session) |
+| `GET /groups` · `POST /groups/write` · `POST /groups/leave` | groups you joined: only shared expenses/settlements involving you; add/edit only those (Supabase session) |
 | `POST /apple-pay` | iOS Shortcut target (personal key as Bearer / `X-Api-Token` / `?token=`) |
 | `POST /sync` | push local changes (last-write-wins) + pull changes since a cursor (Supabase session) |
 | `GET /sync` | status check (Supabase session) |
