@@ -1,20 +1,21 @@
 'use client'
 
 import { motion } from 'framer-motion'
-import { Check, Images, ScanText } from 'lucide-react'
+import { CalendarDays, Check, Images, ScanText } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { destinationForDate } from '@/lib/budget'
 import { useCategories } from '@/lib/client/hooks'
 import { useAppState, useT } from '@/lib/client/store'
 import { CURRENCIES, formatMoney, roundMoney } from '@/lib/currencies'
-import { formatDay } from '@/lib/dates'
+import { addDays, formatDay } from '@/lib/dates'
 import { uid } from '@/lib/ids'
 import { mergePages, parseTravelSpendPage, type TravelSpendRow } from '@/lib/travelspend'
 import type { Expense } from '@/lib/types'
 import { CategoryIcon } from './CategoryIcon'
 import { Sheet } from './Sheet'
 
-type Row = TravelSpendRow & { key: string; include: boolean; existing: boolean }
+/** `group` is the date read from the screenshot ('' when none): rows stay in their group while you set a date. */
+type Row = TravelSpendRow & { key: string; group: string; include: boolean; existing: boolean; repeat?: boolean }
 
 /** Import a TravelSpend trip from screenshots of its Entries list: read on-device, review, then save in one go. */
 export function TravelSpendImportSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -50,7 +51,7 @@ export function TravelSpendImportSheet({ open, onClose }: { open: boolean; onClo
       const isExisting = (r: TravelSpendRow) => expenses.some((e) => e.date === r.date && (Math.abs(e.amount - (r.original?.amount ?? r.amount)) < 0.01 || Math.abs(e.homeAmount - r.amount) < 0.01))
       setRows(merged.map((r, i) => {
         const existing = isExisting(r)
-        return { ...r, key: `${i}`, existing, include: !existing && !!r.date }
+        return { ...r, key: `${i}`, group: r.date, existing, include: !existing && !!r.date }
       }))
     } catch {
       showToast(t('Could not read the screenshots (the first time needs a connection)'), 'error')
@@ -60,13 +61,26 @@ export function TravelSpendImportSheet({ open, onClose }: { open: boolean; onClo
   }
 
   const toggle = (key: string) => setRows((rs) => rs && rs.map((r) => (r.key === key ? { ...r, include: !r.include } : r)))
-  const setDate = (key: string, date: string) => setRows((rs) => rs && rs.map((r) => (r.key === key ? { ...r, date, include: !!date } : r)))
+  /** Dating an undated row: untick it if that day already has the same row (it was read from another screenshot too). */
+  const dated = (rs: Row[], r: Row, date: string): Row => {
+    const repeat = !!date && rs.some((o) => o.group !== '' && o.date === date && o.title === r.title && Math.abs(o.amount - r.amount) < 0.01)
+    return { ...r, date, repeat, include: !!date && !r.existing && !repeat }
+  }
+  const setDate = (key: string, date: string) => setRows((rs) => rs && rs.map((r) => (r.key === key ? dated(rs, r, date) : r)))
+  /** Same date for every row the screenshots gave no day for. */
+  const setUndated = (date: string) => setRows((rs) => rs && rs.map((r) => (r.group === '' ? dated(rs, r, date) : r)))
 
   const chosen = rows?.filter((r) => r.include && r.date) ?? []
   const groups = useMemo(() => {
     const m = new Map<string, Row[]>()
-    for (const r of rows ?? []) m.set(r.date, [...(m.get(r.date) ?? []), r])
+    for (const r of rows ?? []) m.set(r.group, [...(m.get(r.group) ?? []), r])
     return [...m]
+  }, [rows])
+  // Days to offer for undated rows: the days found, plus the day after the latest (TravelSpend lists newest first,
+  // so rows above the first day header usually belong to a later day).
+  const suggestions = useMemo(() => {
+    const found = [...new Set((rows ?? []).map((r) => r.group).filter(Boolean))].sort().reverse()
+    return found.length ? [addDays(found[0], 1), ...found].slice(0, 6) : []
   }, [rows])
 
   function toExpense(r: Row): Expense {
@@ -158,10 +172,20 @@ export function TravelSpendImportSheet({ open, onClose }: { open: boolean; onClo
                 {date ? formatDay(date, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }) : t('Date not found')}
                 {!date && <span className="normal-case tracking-normal">{t('Set a date to import')}</span>}
               </div>
+              {!date && suggestions.length > 0 && (
+                <div className="no-scrollbar -mx-1 mb-2 flex gap-1.5 overflow-x-auto px-1" data-no-sheet-drag>
+                  <span className="shrink-0 self-center text-[11px] text-muted">{t('All on')}</span>
+                  {suggestions.map((s) => (
+                    <button key={s} onClick={() => setUndated(s)} className={`num shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${list.every((r) => r.date === s) ? 'bg-aurora text-on-accent' : 'bg-surface-2 text-ink'}`}>
+                      {formatDay(s, { weekday: 'short', day: 'numeric', month: 'short' })}
+                    </button>
+                  ))}
+                </div>
+              )}
               <div className="card divide-y divide-line">
                 {list.map((r) => (
                   <div key={r.key} className={`flex items-center gap-3 px-3 py-2.5 ${r.include ? '' : 'opacity-50'}`}>
-                    <button onClick={() => r.date && toggle(r.key)} aria-pressed={r.include} aria-label={r.title}
+                    <button onClick={() => (r.date ? toggle(r.key) : showToast(t('Set a date to import'), 'info'))} aria-pressed={r.include} aria-label={r.title}
                       className={`grid size-6 shrink-0 place-items-center rounded-full border-2 ${r.include ? 'border-aurora bg-aurora text-on-accent' : 'border-line-strong'}`}>
                       {r.include && <Check className="size-3.5" strokeWidth={3} />}
                     </button>
@@ -171,8 +195,17 @@ export function TravelSpendImportSheet({ open, onClose }: { open: boolean; onClo
                       <div className="truncate text-[11px] text-muted">
                         {cats.meta(r.category).label} · {r.paymentLabel || r.paymentMethod}
                         {r.existing && <span className="text-amber"> · {t('Already in NomadPay')}</span>}
+                        {r.repeat && <span className="text-amber"> · {t('Already in this import')}</span>}
                       </div>
-                      {!r.date && <input type="date" className="field mt-1 py-1 text-xs" onChange={(e) => setDate(r.key, e.target.value)} />}
+                      {r.group === '' && (
+                        // A visible chip with the real date input stretched invisibly over it: an empty iOS date input
+                        // collapses to nothing, and the picker must stay mounted while its wheel spins.
+                        <label className={`num relative mt-1 inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold ${r.date ? 'bg-aurora/15 text-aurora' : 'bg-amber/15 text-amber'}`} data-no-sheet-drag>
+                          <CalendarDays className="size-3.5" />
+                          {r.date ? formatDay(r.date, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) : t('Pick a date')}
+                          <input type="date" value={r.date} onChange={(e) => setDate(r.key, e.target.value)} className="absolute inset-0 h-full w-full cursor-pointer opacity-0" aria-label={t('Pick a date')} />
+                        </label>
+                      )}
                     </div>
                     <div className="text-end">
                       <div className="num text-sm font-bold">{formatMoney(r.amount, listCurrency, { decimals: 2 })}</div>

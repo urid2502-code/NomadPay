@@ -483,4 +483,7 @@ export const HE: Record<string, string> = {
   'Date not found': 'לא נמצא תאריך',
   'Set a date to import': 'בחרו תאריך כדי לייבא',
   'Already in NomadPay': 'כבר קיים ב-NomadPay',
+  'All on': 'הכול ב-',
+  'Pick a date': 'בחירת תאריך',
+  'Already in this import': 'כבר קיים בייבוא הזה',
 }
