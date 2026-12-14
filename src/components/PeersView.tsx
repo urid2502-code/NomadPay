@@ -10,9 +10,8 @@ import { useAppState, useT } from '@/lib/client/store'
 import { formatMoney } from '@/lib/currencies'
 import { formatDay, todayISO } from '@/lib/dates'
 import { uid } from '@/lib/ids'
+import { newPerson } from '@/lib/people'
 import { computeBalances, expenseShares, isShared, simplifyDebts } from '@/lib/split'
-
-const PERSON_COLORS = ['#FF7AB8', '#5CB8FF', '#FFA94D', '#C77DFF', '#4ADE80', '#FF6B6B', '#3D9BFF']
 
 export function PeersView() {
   const { trip, expenses, settlements, groups, sync, saveTrip, addSettlement, deleteSettlement, openSheet, showToast, createInviteLink, loadGroups, signIn } = useAppState('trip', 'expenses', 'settlements', 'groups', 'sync', 'saveTrip', 'addSettlement', 'deleteSettlement', 'openSheet', 'showToast', 'createInviteLink', 'loadGroups', 'signIn')
@@ -66,10 +65,9 @@ export function PeersView() {
   const addPerson = async () => {
     const name = newName.trim()
     if (!name) return
-    if (trip.people.some((p) => p.name.trim().toLowerCase() === name.toLowerCase())) return showToast(t('{name} is already on the trip', { name }), 'error')
-    const used = new Set(trip.people.map((p) => p.color))
-    const color = PERSON_COLORS.find((c) => !used.has(c)) ?? PERSON_COLORS[trip.people.length % PERSON_COLORS.length]
-    await saveTrip({ people: [...trip.people, { id: uid('p'), name, color }] })
+    const person = newPerson(name, trip.people)
+    if (!person) return showToast(t('{name} is already on the trip', { name }), 'error')
+    await saveTrip({ people: [...trip.people, person] })
     setNewName('')
     showToast(t('{name} added', { name }), 'success')
   }

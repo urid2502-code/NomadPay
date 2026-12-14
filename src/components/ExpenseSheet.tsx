@@ -1,9 +1,7 @@
 'use client'
 
 import { AnimatePresence, motion } from 'framer-motion'
-import {
-  Banknote, CalendarDays, CalendarRange, Check, ChevronDown, CreditCard, Globe2, Landmark, PenLine, Smartphone, Trash2, Users, X,
-} from 'lucide-react'
+import { Banknote, CalendarDays, CalendarRange, Check, ChevronDown, CreditCard, Globe2, Landmark, PenLine, Smartphone, Trash2, UserPlus, Users, X } from 'lucide-react'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { currentDestination, destinationForDate } from '@/lib/budget'
 import { evaluateExpression, hasOperator } from '@/lib/calc'
@@ -13,6 +11,7 @@ import { useApp, useAppState, useT } from '@/lib/client/store'
 import { CURRENCIES, currencyInfo, formatMoney, roundMoney } from '@/lib/currencies'
 import { diffDays, formatDay, relativeDayLabel, todayISO } from '@/lib/dates'
 import { uid } from '@/lib/ids'
+import { newPerson } from '@/lib/people'
 import type { CategoryId, Expense, ExpenseSplit, PaymentMethod, SplitMode } from '@/lib/types'
 import { CategoryTile } from './CategoryIcon'
 import { ApplePayBadge } from './ExpenseRow'
@@ -58,7 +57,7 @@ export function ExpenseSheet() {
 const nowTime = () => new Date().toTimeString().slice(0, 5)
 
 function ExpenseForm() {
-  const { sheet, trip, destinations, expenses, convert, saveExpense, deleteExpense, closeSheet, showToast } = useAppState('sheet', 'trip', 'destinations', 'expenses', 'convert', 'saveExpense', 'deleteExpense', 'closeSheet', 'showToast')
+  const { sheet, trip, destinations, expenses, convert, saveExpense, deleteExpense, closeSheet, showToast, saveTrip } = useAppState('sheet', 'trip', 'destinations', 'expenses', 'convert', 'saveExpense', 'deleteExpense', 'closeSheet', 'showToast', 'saveTrip')
   const t = useT()
   const cats = useCategories()
   const existing = sheet.expenseId ? expenses.find((e) => e.id === sheet.expenseId) : undefined
@@ -97,6 +96,18 @@ function ExpenseForm() {
   const [split, setSplit] = useState<ExpenseSplit>(base?.split ?? {
     paidBy: trip.meId, mode: 'equal', shares: Object.fromEntries(trip.people.map((p) => [p.id, 1])),
   })
+  const [personName, setPersonName] = useState('')
+  /** Adds a travel partner right here and includes them in this split. */
+  const addPerson = async () => {
+    const name = personName.trim()
+    if (!name) return
+    const person = newPerson(name, trip.people)
+    if (!person) return showToast(t('{name} is already on the trip', { name }), 'error')
+    await saveTrip({ people: [...trip.people, person] })
+    setSplit((s) => ({ ...s, shares: { ...s.shares, [person.id]: s.mode === 'equal' ? 1 : 0 } }))
+    setPersonName('')
+    haptic(8)
+  }
   const [picker, setPicker] = useState<'category' | 'method' | 'currency' | null>(null)
   const [textFocus, setTextFocus] = useState(false)
   const [keypadOpen, setKeypadOpen] = useState(true)
@@ -355,8 +366,8 @@ function ExpenseForm() {
 
         <ReceiptField value={receipt} onChange={setReceipt} />
 
-        {/* Splitting stays available for trips with companions; every other extra option was removed to keep this screen simple. */}
-        {trip.people.length > 1 && (
+        {/* Splitting is the one extra kept on this screen; companions can be added right here. */}
+        {(
           <div className="mt-3 rounded-2xl bg-surface-2 px-3">
                   <Toggle checked={splitOn} onChange={setSplitOn} icon={<Users className="size-4" />} label={t('Split with companions')} hint={t('Equal, exact amounts or percentages')} />
                   {splitOn && (
@@ -396,6 +407,15 @@ function ExpenseForm() {
                             </div>
                           )
                         })}
+                      </div>
+                      <div className="flex gap-2">
+                        <input
+                          className="field flex-1 py-2" placeholder={t('Add person')} value={personName} dir="auto" maxLength={40} {...focusProps}
+                          onChange={(e) => setPersonName(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void addPerson() } }}
+                        />
+                        <button onClick={() => void addPerson()} disabled={!personName.trim()} className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-aurora px-3 text-sm font-bold text-on-accent disabled:opacity-40" aria-label={t('Add person')}>
+                          <UserPlus className="size-4" />{t('Add')}
+                        </button>
                       </div>
                       {splitError && <div className="num text-xs font-semibold text-amber">{splitError}</div>}
                     </div>
