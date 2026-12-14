@@ -8,7 +8,7 @@ import { useApp, useT } from '@/lib/client/store'
 import { formatMoney } from '@/lib/currencies'
 import { formatDay } from '@/lib/dates'
 import { isShared } from '@/lib/split'
-import type { Expense, HomeCurrency, PaymentMethod } from '@/lib/types'
+import type { Expense, HomeCurrency } from '@/lib/types'
 import { CategoryIcon } from './CategoryIcon'
 import { haptic } from './ui'
 
@@ -21,10 +21,6 @@ export function ApplePayBadge({ small }: { small?: boolean }) {
       Pay
     </span>
   )
-}
-
-const METHOD_DOT: Record<PaymentMethod, string> = {
-  apple_pay: 'bg-ink', card: 'bg-indigo', cash: 'bg-emerald', wise_revolut: 'bg-cyan', transfer: 'bg-gold',
 }
 
 const THRESHOLD = 88
@@ -72,7 +68,7 @@ function ExpenseRowImpl({ e, home, onClick, showDate, swipe }: { e: Expense; hom
           {e.source === 'apple_pay' && <ApplePayBadge small />}
         </div>
         <div className="mt-0.5 flex items-center gap-1.5 text-xs text-muted">
-          <span className={`size-1.5 shrink-0 rounded-full ${METHOD_DOT[e.paymentMethod] ?? 'bg-muted'}`} />
+          <span className="size-1.5 shrink-0 rounded-full" style={{ background: cats.meta(e.category).color }} />
           {showDate ? <span className="num">{formatDay(e.date)}</span> : <span className="truncate">{cats.meta(e.category).label}</span>}
           {e.spreadUntil && <span className="inline-flex items-center gap-0.5"><CalendarRange className="size-3" />{t('Spread')}</span>}
           {e.excludeFromBudget && <span className="inline-flex items-center gap-0.5"><EyeOff className="size-3" />{t('Excluded')}</span>}
