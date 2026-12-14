@@ -19,6 +19,7 @@ import { ApplePayBadge } from './ExpenseRow'
 import { Flag } from './Flag'
 import { applyKey, Keypad } from './Keypad'
 import { RangeCalendar } from './RangeCalendar'
+import { ReceiptField } from './ReceiptField'
 import { Sheet } from './Sheet'
 import { haptic, Pill, Segmented, Toggle } from './ui'
 
@@ -87,7 +88,7 @@ function ExpenseForm() {
   // Extras are no longer editable here, but values on existing expenses are kept when saving.
   const tags = base?.tags ?? []
   const notes = base?.notes ?? ''
-  const receipt = base?.receipt
+  const [receipt, setReceipt] = useState<string | undefined>(base?.receipt)
   const exclude = base?.excludeFromBudget ?? false
   const [spreadUntil, setSpreadUntil] = useState(base?.spreadUntil ?? '')
   const location = base?.location
@@ -351,6 +352,8 @@ function ExpenseForm() {
             }}
           />
         </div>
+
+        <ReceiptField value={receipt} onChange={setReceipt} />
 
         {/* Splitting stays available for trips with companions; every other extra option was removed to keep this screen simple. */}
         {trip.people.length > 1 && (

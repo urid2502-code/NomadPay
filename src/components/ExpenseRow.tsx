@@ -1,7 +1,7 @@
 'use client'
 
 import { animate, motion, useMotionValue, useTransform, type PanInfo } from 'framer-motion'
-import { CalendarRange, EyeOff, Pencil, Trash2, Users } from 'lucide-react'
+import { CalendarRange, EyeOff, Paperclip, Pencil, Trash2, Users } from 'lucide-react'
 import { memo, useRef } from 'react'
 import { useCategories } from '@/lib/client/hooks'
 import { useApp, useT } from '@/lib/client/store'
@@ -70,6 +70,7 @@ function ExpenseRowImpl({ e, home, onClick, showDate, swipe }: { e: Expense; hom
         <div className="mt-0.5 flex items-center gap-1.5 text-xs text-muted">
           <span className="size-1.5 shrink-0 rounded-full" style={{ background: cats.meta(e.category).color }} />
           {showDate ? <span className="num">{formatDay(e.date)}</span> : <span className="truncate">{cats.meta(e.category).label}</span>}
+          {e.receipt && <Paperclip className="size-3 shrink-0" aria-label={t('Receipt attached')} />}
           {e.spreadUntil && <span className="inline-flex items-center gap-0.5"><CalendarRange className="size-3" />{t('Spread')}</span>}
           {e.excludeFromBudget && <span className="inline-flex items-center gap-0.5"><EyeOff className="size-3" />{t('Excluded')}</span>}
           {isShared(e) && <span className="inline-flex items-center gap-0.5"><Users className="size-3" />{t('Split')}</span>}

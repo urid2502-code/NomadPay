@@ -486,4 +486,12 @@ export const HE: Record<string, string> = {
   'All on': 'הכול ב-',
   'Pick a date': 'בחירת תאריך',
   'Already in this import': 'כבר קיים בייבוא הזה',
+  'Could not read that photo': 'לא הצלחנו לקרוא את התמונה',
+  'Adding receipt…': 'מצרף קבלה…',
+  'Receipt': 'קבלה',
+  'Take photo': 'צילום',
+  'Choose': 'בחירה',
+  'View receipt': 'הצגת הקבלה',
+  'Receipt attached': 'קבלה מצורפת',
+  'Tap to view': 'הקישו להצגה',
 }
