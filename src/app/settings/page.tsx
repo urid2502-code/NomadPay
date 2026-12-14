@@ -2,13 +2,14 @@
 
 import { motion } from 'framer-motion'
 import {
-  Check, Cloud, LogOut, Moon, Palette, Plus, RefreshCw, Sun, SunMoon, Tags, Trash2,
+  Check, Cloud, LogOut, Moon, Palette, PlayCircle, Plus, RefreshCw, Sun, SunMoon, Tags, Trash2,
 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { AppHeader } from '@/components/AppHeader'
 import { Glyph } from '@/components/CategoryIcon'
 import { PageSkeleton } from '@/components/ExpenseRow'
 import { LogoMark, Wordmark } from '@/components/Logo'
+import { openTutorial } from '@/components/TutorialSheet'
 import { Segmented, SectionTitle } from '@/components/ui'
 import { ACCENTS, shade } from '@/lib/accents'
 import { CATEGORIES, CATEGORY_SWATCHES as SWATCHES } from '@/lib/categories'
@@ -103,6 +104,15 @@ export default function SettingsPage() {
             </button>
           </div>
         )}
+
+        <SectionTitle>{t('Help')}</SectionTitle>
+        <button onClick={openTutorial} className="card flex w-full items-center gap-3 p-4 text-start">
+          <span className="grid size-10 place-items-center rounded-xl bg-aurora/15 text-aurora"><PlayCircle className="size-5" /></span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-bold">{t('How to use NomadPay')}</span>
+            <span className="block text-xs text-muted">{t('Watch the one-minute video guide')}</span>
+          </span>
+        </button>
 
         <SectionTitle>{t('Appearance')}</SectionTitle>
         <div className="card space-y-3 p-3">

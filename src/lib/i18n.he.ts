@@ -501,4 +501,9 @@ export const HE: Record<string, string> = {
   'No app needed to split with them. If they join with your link later, they pick their name and see what you shared.': 'אפשר לפצל איתם גם בלי שיש להם את האפליקציה. אם יצטרפו אחר כך בקישור שלך, הם יבחרו את השם שלהם ויראו מה פוצל איתם.',
   'Add the people you travel with above, then turn on “Split with companions” when adding an expense.': 'הוסיפו למעלה את האנשים שאתם מטיילים איתם, ואז הפעילו “Split with companions” כשמוסיפים הוצאה.',
   'Add person': 'הוספת אדם',
+  'How to use NomadPay': 'איך משתמשים ב-NomadPay',
+  'Got it, let’s go': 'הבנתי, יאללה',
+  'A one-minute tour: budgets, adding expenses, receipts, splitting with friends and importing. You can watch it again any time from your profile.': 'סיור של דקה: תקציב, הוספת הוצאות, קבלות, פיצול עם חברים וייבוא. אפשר לצפות בו שוב בכל זמן מהפרופיל.',
+  'Help': 'עזרה',
+  'Watch the one-minute video guide': 'צפייה במדריך הווידאו של דקה',
 }

@@ -8,6 +8,7 @@ import { BottomNav } from './BottomNav'
 import { Footer } from './Footer'
 import { ExpenseSheet } from './ExpenseSheet'
 import { JoinSheet } from './JoinSheet'
+import { TutorialSheet } from './TutorialSheet'
 import { ToastHost } from './Toast'
 
 type SyncCapableRegistration = ServiceWorkerRegistration & { sync?: { register: (tag: string) => Promise<void> } }
@@ -86,6 +87,7 @@ export function Providers({ children }: { children: ReactNode }) {
       <BottomNav />
       <ExpenseSheet />
       <JoinSheet />
+      <TutorialSheet />
       <ToastHost />
     </>
   )

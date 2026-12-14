@@ -1,6 +1,6 @@
 /* NomadPay service worker — offline app shell, runtime caching and background-sync wake-ups.
  * All paths are relative to the worker's scope, so it works at "/" locally and "/NomadPay/" on GitHub Pages. */
-const VERSION = 'v16'
+const VERSION = 'v17'
 const SHELL = `np-shell-${VERSION}`
 const RUNTIME = `np-runtime-${VERSION}`
 const TILES = `np-tiles-${VERSION}`
@@ -77,6 +77,9 @@ self.addEventListener('fetch', (event) => {
     return
   }
   if (url.origin !== self.location.origin || !url.pathname.startsWith(SCOPE)) return
+
+  // Video needs byte-range responses (iOS); let the network handle it.
+  if (url.pathname.includes('/tutorial/')) return
 
   if (url.pathname.includes('/_next/static/') || url.pathname.includes('/icons/') || url.pathname.includes('/brand/') || url.pathname.includes('/flags/')) {
     event.respondWith(cacheFirst(request, RUNTIME))
