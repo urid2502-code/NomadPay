@@ -154,6 +154,14 @@ export function parseTravelSpendPage(page: OcrPage, carryDate = '', ref = new Da
   const headers: Header[] = []
   const headerWords = new Set<OcrWord>()
   for (const l of lines) {
+    // Recent days are labelled "Today" / "Yesterday" instead of a weekday and date.
+    const rel = /^(today|yesterday)\b/i.exec(lineText(l))
+    if (rel) {
+      const d = new Date(ref.getFullYear(), ref.getMonth(), ref.getDate() - (rel[1].toLowerCase() === 'yesterday' ? 1 : 0))
+      headers.push({ y: yc(l[0]), date: iso(d.getFullYear(), d.getMonth(), d.getDate()) })
+      for (const w of l) headerWords.add(w)
+      continue
+    }
     const m = /\b(mon|tue|wed|thu|fri|sat|sun)[a-z]*,?\s+(\d{1,2})(?:st|nd|rd|th)?\s+([a-z]{3})[a-z]*/i.exec(lineText(l))
     if (!m) continue
     const month = MONTHS.indexOf(m[3].toLowerCase())
