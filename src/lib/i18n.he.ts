@@ -494,4 +494,10 @@ export const HE: Record<string, string> = {
   'View receipt': 'הצגת הקבלה',
   'Receipt attached': 'קבלה מצורפת',
   'Tap to view': 'הקישו להצגה',
+  '{name} is already on the trip': '{name} כבר בטיול',
+  '{name} added': '{name} נוסף/ה',
+  'Remove {name}': 'הסרת {name}',
+  'Add a person by name': 'הוספת אדם לפי שם',
+  'No app needed to split with them. If they join with your link later, they pick their name and see what you shared.': 'אפשר לפצל איתם גם בלי שיש להם את האפליקציה. אם יצטרפו אחר כך בקישור שלך, הם יבחרו את השם שלהם ויראו מה פוצל איתם.',
+  'Add the people you travel with above, then turn on “Split with companions” when adding an expense.': 'הוסיפו למעלה את האנשים שאתם מטיילים איתם, ואז הפעילו “Split with companions” כשמוסיפים הוצאה.',
 }

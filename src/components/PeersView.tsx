@@ -1,7 +1,7 @@
 'use client'
 
 import { AnimatePresence, motion } from 'framer-motion'
-import { ArrowRight, Check, HandCoins, Share2, Trash2, Undo2, UserPlus } from 'lucide-react'
+import { ArrowRight, Check, HandCoins, Plus, Share2, Trash2, Undo2, UserPlus } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { ExpenseRow } from '@/components/ExpenseRow'
 import { GroupCard } from '@/components/GroupCard'
@@ -12,10 +12,13 @@ import { formatDay, todayISO } from '@/lib/dates'
 import { uid } from '@/lib/ids'
 import { computeBalances, expenseShares, isShared, simplifyDebts } from '@/lib/split'
 
+const PERSON_COLORS = ['#FF7AB8', '#5CB8FF', '#FFA94D', '#C77DFF', '#4ADE80', '#FF6B6B', '#3D9BFF']
+
 export function PeersView() {
   const { trip, expenses, settlements, groups, sync, saveTrip, addSettlement, deleteSettlement, openSheet, showToast, createInviteLink, loadGroups, signIn } = useAppState('trip', 'expenses', 'settlements', 'groups', 'sync', 'saveTrip', 'addSettlement', 'deleteSettlement', 'openSheet', 'showToast', 'createInviteLink', 'loadGroups', 'signIn')
   const t = useT()
   const [inviting, setInviting] = useState(false)
+  const [newName, setNewName] = useState('')
   const home = trip.homeCurrency
   const nameOf = (id: string) => trip.people.find((p) => p.id === id)?.name ?? '?'
   const colorOf = (id: string) => trip.people.find((p) => p.id === id)?.color ?? '#94A3B8'
@@ -59,6 +62,18 @@ export function PeersView() {
     await saveTrip({ people: trip.people.filter((p) => p.id !== id) })
   }
 
+  /** A companion by name only: splits work right away, and they can claim this name if they join by link later. */
+  const addPerson = async () => {
+    const name = newName.trim()
+    if (!name) return
+    if (trip.people.some((p) => p.name.trim().toLowerCase() === name.toLowerCase())) return showToast(t('{name} is already on the trip', { name }), 'error')
+    const used = new Set(trip.people.map((p) => p.color))
+    const color = PERSON_COLORS.find((c) => !used.has(c)) ?? PERSON_COLORS[trip.people.length % PERSON_COLORS.length]
+    await saveTrip({ people: [...trip.people, { id: uid('p'), name, color }] })
+    setNewName('')
+    showToast(t('{name} added', { name }), 'success')
+  }
+
   const settle = async (from: string, to: string, amount: number) => {
     const id = uid('stl')
     await addSettlement({ id, from, to, amount, date: todayISO(), updatedAt: Date.now() })
@@ -76,6 +91,27 @@ export function PeersView() {
         {sync.user
           ? <button disabled={inviting} onClick={invite} className="inline-flex items-center gap-1.5 rounded-xl bg-aurora px-3.5 py-2 text-sm font-bold text-on-accent disabled:opacity-50"><Share2 className="size-4" />{t('Share link')}</button>
           : <button onClick={() => void signIn()} className="rounded-xl bg-surface-2 px-3.5 py-2 text-sm font-bold">{t('Sign in')}</button>}
+      </div>
+
+      <SectionTitle>{t('Travel partners')}</SectionTitle>
+      <div className="card p-3">
+        {trip.people.length > 0 && (
+          <div className="mb-3 flex flex-wrap gap-2">
+            {trip.people.map((p) => (
+              <span key={p.id} className="inline-flex items-center gap-1.5 rounded-full bg-surface-2 py-1 pe-2 ps-1 text-sm font-semibold">
+                <span className="size-5 rounded-full" style={{ background: p.color }} />
+                {p.name}{p.id === trip.meId && <span className="text-muted">({t('you')})</span>}
+                {p.userId && p.id !== trip.meId && <span className="inline-flex items-center gap-0.5 rounded-full bg-aurora/15 px-1.5 text-[10px] font-bold text-aurora"><Check className="size-3" />{t('joined')}</span>}
+                {p.id !== trip.meId && !p.userId && <button onClick={() => removePerson(p.id)} className="text-faint hover:text-coral" aria-label={t('Remove {name}', { name: p.name })}><Trash2 className="size-3.5" /></button>}
+              </span>
+            ))}
+          </div>
+        )}
+        <form onSubmit={(e) => { e.preventDefault(); void addPerson() }} className="flex gap-2">
+          <input className="field flex-1 py-2.5" placeholder={t('Add a person by name')} value={newName} dir="auto" maxLength={40} onChange={(e) => setNewName(e.target.value)} />
+          <button type="submit" disabled={!newName.trim()} className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-aurora px-3.5 text-sm font-bold text-on-accent disabled:opacity-40"><Plus className="size-4" />{t('Add')}</button>
+        </form>
+        <div className="mt-2 text-[11px] text-muted">{t('No app needed to split with them. If they join with your link later, they pick their name and see what you shared.')}</div>
       </div>
 
       {groups.length > 0 && (
@@ -129,19 +165,6 @@ export function PeersView() {
         {transfers.length === 0 && <div className="p-6 text-center text-sm text-muted">🎉 {t('Everyone is square.')}</div>}
       </div>
 
-      <SectionTitle>{t('Travel partners')}</SectionTitle>
-      <div className="card p-3">
-        <div className="flex flex-wrap gap-2">
-          {trip.people.map((p) => (
-            <span key={p.id} className="inline-flex items-center gap-1.5 rounded-full bg-surface-2 py-1 pe-2 ps-1 text-sm font-semibold">
-              <span className="size-5 rounded-full" style={{ background: p.color }} />
-              {p.name}
-              {p.userId && p.id !== trip.meId && <span className="inline-flex items-center gap-0.5 rounded-full bg-aurora/15 px-1.5 text-[10px] font-bold text-aurora"><Check className="size-3" />{t('joined')}</span>}
-              {p.id !== trip.meId && !p.userId && <button onClick={() => removePerson(p.id)} className="text-faint hover:text-coral" aria-label={t('Remove')}><Trash2 className="size-3.5" /></button>}
-            </span>
-          ))}
-        </div>
-      </div>
       </>)}
 
       {settlements.length > 0 && (
@@ -176,7 +199,7 @@ export function PeersView() {
       </>)}
 
       {trip.people.length <= 1 && groups.length === 0 && (
-        <div className="card mt-4 p-6 text-center text-sm text-muted">{t('No one here yet. Share your invite link – friends who join appear here and you can split expenses with them.')}</div>
+        <div className="card mt-4 p-6 text-center text-sm text-muted">{t('Add the people you travel with above, then turn on “Split with companions” when adding an expense.')}</div>
       )}
     </div>
   )
