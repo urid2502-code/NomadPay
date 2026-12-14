@@ -2,14 +2,13 @@
 
 import { motion } from 'framer-motion'
 import {
-  Check, Cloud, LogOut, Moon, Palette, Plus, RefreshCw, Smartphone, Sun, SunMoon, Tags, Trash2,
+  Check, Cloud, LogOut, Moon, Palette, Plus, RefreshCw, Sun, SunMoon, Tags, Trash2,
 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { AppHeader } from '@/components/AppHeader'
 import { Glyph } from '@/components/CategoryIcon'
 import { PageSkeleton } from '@/components/ExpenseRow'
 import { LogoMark, Wordmark } from '@/components/Logo'
-import { ShortcutGuideSheet } from '@/components/ShortcutGuide'
 import { Segmented, SectionTitle } from '@/components/ui'
 import { ACCENTS, shade } from '@/lib/accents'
 import { CATEGORIES, CATEGORY_SWATCHES as SWATCHES } from '@/lib/categories'
@@ -30,7 +29,6 @@ const GoogleIcon = () => (
 export default function SettingsPage() {
   const { ready, trip, destinations, expenses, rates, theme, setTheme, accent, setAccent, sync, signIn, signOut, syncNow, refreshRates, setRateOverride, saveTrip, showToast } = useAppState('ready', 'trip', 'destinations', 'expenses', 'rates', 'theme', 'setTheme', 'accent', 'setAccent', 'sync', 'signIn', 'signOut', 'syncNow', 'refreshRates', 'setRateOverride', 'saveTrip', 'showToast')
   const t = useT()
-  const [guide, setGuide] = useState(false)
   const [overrideDraft, setOverrideDraft] = useState<Record<string, string>>({})
   const [extraCurrency, setExtraCurrency] = useState('')
   const [catName, setCatName] = useState('')
@@ -145,15 +143,6 @@ export default function SettingsPage() {
           {theme === 'system' && <p className="px-1 text-xs text-muted">{t('Follows your phone’s light / dark setting')}</p>}
         </div>
 
-        <SectionTitle>{t('Apple Wallet automation')}</SectionTitle>
-        <button onClick={() => setGuide(true)} className="card flex w-full items-center gap-3 p-4 text-start">
-          <span className="grid size-11 place-items-center rounded-2xl bg-aurora/10 text-aurora"><Smartphone className="size-5" /></span>
-          <span className="flex-1">
-            <span className="block font-bold">{t('Log Apple Pay automatically')}</span>
-            <span className="block text-xs text-muted">{t('Copy one link · one-minute setup')}</span>
-          </span>
-        </button>
-
         <SectionTitle action={<button onClick={async () => { await refreshRates(); showToast(t('Rates refreshed'), 'success') }} className="inline-flex items-center gap-1 text-xs font-semibold text-aurora"><RefreshCw className="size-3" />{t('Refresh')}</button>}>{t('Currency manager')}</SectionTitle>
         <div className="card p-4">
           <div className="mb-3 flex items-center gap-2 text-xs">
@@ -231,7 +220,6 @@ export default function SettingsPage() {
           <div className="text-[11px] uppercase tracking-[0.18em] text-faint">{t('Travel Budget & Expenses')}</div>
         </div>
       </div>
-      <ShortcutGuideSheet open={guide} onClose={() => setGuide(false)} />
     </>
   )
 }
