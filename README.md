@@ -1,7 +1,7 @@
 # NomadPay — Travel Budget & Expenses
 
 Offline-first, mobile-first PWA for multi-country backpacking trips ("הטיול הגדול").
-It covers TravelSpend's free and Pro features, plus Apple Pay automation.
+It covers TravelSpend's free and Pro features, plus a TravelSpend screenshot import.
 
 **Live app:** https://urid2502-code.github.io/NomadPay/
 
@@ -36,28 +36,12 @@ The app talks to the hosted Edge Function even in development. Sign in with Goog
 | Quick add | **+** FAB → bottom sheet with a tactile keypad and `+ − × ÷` calculator. Live conversion to the home currency, one-tap pills for 12 categories plus custom ones, and 5 payment methods. Destination and currency are picked automatically from the date. |
 | Pro options | Exclude from daily average · spread over multiple days · split equally/exact/% · tags · notes · compressed receipt photo · location pin (search, map or GPS) · manual exchange rate. |
 | Budgets | Total trip and destination views with a countries carousel. A pace arc shows "Under budget by ₪12/day" / "On track" / "Warning: +₪8/day", plus today's allowance, runway, and projected end balance per country. Shared expenses count only **your share**. |
-| Apple Pay | iOS Shortcuts *Transaction* automation → Edge Function. Matches the destination by timestamp, converts with live FX, categorizes by merchant keyword and adds an Apple Pay badge. Retries are de-duplicated; the open app picks new expenses up within seconds. |
 | Account | Sign in with Google; every account has its own private trip. Signed out, everything stays on the device. |
 | Smart import | Paste a card/bank SMS (Hebrew or English) or drop an Apple Wallet screenshot or receipt. OCR runs on the device with Tesseract.js. |
 | Peers | Invite friends with a link (WhatsApp share): they sign in with Google, optionally claim an existing name, and see only the shared expenses that involve them plus their balance with each person; they can add shared expenses and settle up. Splitwise-style "who owes whom" with one-tap **Settle up** (with undo). |
 | Stats | Category donut and ranked list, spend by destination, daily burn timeline vs. target, cash vs. card with an ATM planner, top tags, and a Leaflet expense map. |
 | Offline | Service worker caches the app shell, map tiles and OCR assets. Every change is written to IndexedDB plus an outbox first, then synced when back online. |
 | UX | Dark neon-teal theme (Auto/Light/Dark in Settings), Hebrew/English with full RTL (in Settings), tabular numbers, swipe to delete/edit, skeleton loaders, spring animations and haptics. |
-
-## Apple Pay → NomadPay (iOS Shortcuts)
-
-The full guide (with your URL and personal key) is in **Settings → iOS Shortcut setup guide**. Shortcuts can't sign in with Google, so each account gets a personal key that can only add expenses. In short:
-
-1. Shortcuts → Automation → **+** → **Transaction** → pick your cards → *Run Immediately*.
-2. Add **Get Contents of URL**: `https://<project-ref>.supabase.co/functions/v1/nomadpay/apple-pay`, Method `POST`, header `Authorization: Bearer <personal key>`.
-3. JSON body: `amount` → *Amount*, `merchant` → *Merchant*, `card_name` → *Card or Pass*, `timestamp` → *Current Date (ISO 8601)*, `currency` optional. For manual quick adds also send `category` and `payment_method` (ids or labels such as `Food & Drink`, `Cash`).
-4. Optional: *Get Dictionary Value* `message` → *Show Notification*.
-
-```bash
-curl -X POST https://<project-ref>.supabase.co/functions/v1/nomadpay/apple-pay \
-  -H "Authorization: Bearer $NOMADPAY_API_TOKEN" -H "Content-Type: application/json" \
-  -d '{"amount":"฿185.00","merchant":"7-Eleven","card_name":"Revolut","timestamp":"2026-12-13T21:15"}'
-```
 
 ## Deploying
 
@@ -96,7 +80,7 @@ The npm scripts run Node with `--use-system-ca`, so they also work on networks t
 | `POST /invite` · `GET /invite?code=` | create your group invite code · public preview for the join screen |
 | `POST /join` | join a trip's group by invite code, optionally claiming an existing name (Supabase session) |
 | `GET /groups` · `POST /groups/write` · `POST /groups/leave` | groups you joined: only shared expenses/settlements involving you; add/edit only those (Supabase session) |
-| `POST /apple-pay` | iOS Shortcut target (personal key as Bearer / `X-Api-Token` / `?token=`) |
+| `POST /apple-pay` | Legacy iOS Shortcut target (no longer offered in the app) |
 | `POST /sync` | push local changes (last-write-wins) + pull changes since a cursor (Supabase session) |
 | `GET /sync` | status check (Supabase session) |
 | `GET /rates` | daily USD-based exchange rates (public, cached) |

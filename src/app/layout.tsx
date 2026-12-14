@@ -12,7 +12,7 @@ const inter = Inter({ subsets: ['latin', 'latin-ext'], variable: '--font-inter',
 
 export const metadata: Metadata = {
   title: 'NomadPay · Travel Budget & Expenses',
-  description: 'Offline-first travel budget for multi-country backpacking trips — Apple Pay automation, multi-currency, splits.',
+  description: 'Offline-first travel budget for multi-country backpacking trips — multi-currency, splits, receipts.',
   applicationName: 'NomadPay',
   appleWebApp: { capable: true, title: 'NomadPay', statusBarStyle: 'black-translucent' },
   icons: {

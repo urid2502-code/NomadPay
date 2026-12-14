@@ -19,8 +19,8 @@ import { relativeDayLabel } from '@/lib/dates'
 import { isShared } from '@/lib/split'
 import type { CategoryId, Expense, PaymentMethod } from '@/lib/types'
 
-type Special = 'apple_pay' | 'excluded' | 'shared' | 'spread'
-const SPECIALS: [Special, string][] = [['apple_pay', 'Apple Pay auto'], ['shared', 'Shared'], ['spread', 'Spread'], ['excluded', 'Excluded']]
+type Special = 'excluded' | 'shared' | 'spread'
+const SPECIALS: [Special, string][] = [['shared', 'Shared'], ['spread', 'Spread'], ['excluded', 'Excluded']]
 const DAYS_PER_PAGE = 10
 
 export default function FeedPage() {
@@ -64,7 +64,6 @@ export default function FeedPage() {
       if (method && e.paymentMethod !== method) return false
       if (from && e.date < from) return false
       if (to && e.date > to) return false
-      if (special === 'apple_pay' && e.source !== 'apple_pay') return false
       if (special === 'excluded' && !e.excludeFromBudget) return false
       if (special === 'shared' && !isShared(e)) return false
       if (special === 'spread' && !e.spreadUntil) return false

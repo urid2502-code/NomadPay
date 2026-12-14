@@ -7,7 +7,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: 'NomadPay — Travel Budget & Expenses',
     short_name: 'NomadPay',
-    description: 'Offline-first travel budget with Apple Pay automation, multi-currency and splits.',
+    description: 'Offline-first travel budget with multi-currency, splits and receipts.',
     start_url: asset('/'),
     scope: asset('/'),
     display: 'standalone',
