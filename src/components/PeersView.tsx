@@ -192,12 +192,12 @@ export function PeersView() {
             </div>
           </div>
         ))}
-        {shared.length === 0 && <div className="p-6 text-center text-sm text-muted">{t('Turn on “Split with companions” when adding an expense.')}</div>}
+        {shared.length === 0 && <div className="p-6 text-center text-sm text-muted">{t('Tap “Split” at the top when adding an expense.')}</div>}
       </div>
       </>)}
 
       {trip.people.length <= 1 && groups.length === 0 && (
-        <div className="card mt-4 p-6 text-center text-sm text-muted">{t('Add the people you travel with above, then turn on “Split with companions” when adding an expense.')}</div>
+        <div className="card mt-4 p-6 text-center text-sm text-muted">{t('Add the people you travel with above, then tap “Split” at the top when adding an expense.')}</div>
       )}
     </div>
   )
