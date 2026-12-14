@@ -1,7 +1,7 @@
 'use client'
 
 import { motion } from 'framer-motion'
-import { ClipboardPaste, ImageUp, ScanText, Sparkles } from 'lucide-react'
+import { ChevronRight, ClipboardPaste, ImageUp, ListPlus, ScanText, Sparkles } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { currentDestination } from '@/lib/budget'
 import { useCategories } from '@/lib/client/hooks'
@@ -12,6 +12,7 @@ import { parseTransactionText } from '@/lib/parse'
 import { CategoryIcon } from './CategoryIcon'
 import { ApplePayBadge } from './ExpenseRow'
 import { Sheet } from './Sheet'
+import { TravelSpendImportSheet } from './TravelSpendImport'
 
 const SAMPLES = [
   { label: 'Israeli card SMS', text: 'בכרטיסך המסתיים ב-4821 אושרה עסקה ב-12/12 בסך 1,250.00 THB בבית עסק KHAO SOI KHUN YAI.' },
@@ -24,6 +25,7 @@ export function SmartImportSheet({ open, onClose }: { open: boolean; onClose: ()
   const t = useT()
   const cats = useCategories()
   const [text, setText] = useState('')
+  const [travelSpend, setTravelSpend] = useState(false)
   const [ocr, setOcr] = useState<{ busy: boolean; progress: number; preview?: string }>({ busy: false, progress: 0 })
   const hint = currentDestination(destinations)?.currency
   const parsed = useMemo(() => (text.trim() ? parseTransactionText(text, hint) : null), [text, hint])
@@ -92,6 +94,8 @@ export function SmartImportSheet({ open, onClose }: { open: boolean; onClose: ()
   const conv = parsed?.amount && parsed.currency ? convert(parsed.amount, parsed.currency) : null
 
   return (
+    <>
+    <TravelSpendImportSheet open={travelSpend} onClose={() => setTravelSpend(false)} />
     <Sheet
       open={open} onClose={onClose} title={<span className="flex items-center gap-2"><Sparkles className="size-5 text-aurora" />{t('Smart import')}</span>}
       footer={
@@ -100,6 +104,14 @@ export function SmartImportSheet({ open, onClose }: { open: boolean; onClose: ()
         </button>
       }
     >
+      <button onClick={() => { onClose(); setTravelSpend(true) }} className="mb-4 flex w-full items-center gap-3 rounded-2xl bg-surface-2 p-3 text-start active:bg-surface-3">
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-aurora/15 text-aurora"><ListPlus className="size-5" /></span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-bold">{t('Import from TravelSpend')}</span>
+          <span className="block text-xs text-muted">{t('A whole trip from screenshots of its expense list')}</span>
+        </span>
+        <ChevronRight className="flip-rtl size-4 text-faint" />
+      </button>
       <p className="text-sm text-muted">{t('Paste a card SMS, bank notification or drop a screenshot of an Apple Wallet transaction. Amount, currency, merchant and date are extracted on your device.')}</p>
 
       <div className="mt-3 grid grid-cols-2 gap-2">
@@ -157,5 +169,6 @@ export function SmartImportSheet({ open, onClose }: { open: boolean; onClose: ()
         </motion.div>
       )}
     </Sheet>
+    </>
   )
 }

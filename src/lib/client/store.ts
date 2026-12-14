@@ -95,6 +95,8 @@ interface AppState {
 
   init: () => Promise<void>
   saveExpense: (e: Expense) => Promise<void>
+  /** Saves many expenses in one write (imports). */
+  importExpenses: (list: Expense[]) => Promise<void>
   deleteExpense: (id: string) => Promise<void>
   saveDestination: (d: Destination) => Promise<void>
   deleteDestination: (id: string) => Promise<void>
@@ -456,6 +458,10 @@ export const useApp = create<AppState>((set, get) => {
 
     async saveExpense(e) {
       await commit([toRecord('expense', { ...e, updatedAt: Date.now() })])
+    },
+    async importExpenses(list) {
+      const now = Date.now()
+      await commit(list.map((e) => toRecord('expense', { ...e, updatedAt: now })))
     },
     async deleteExpense(id) {
       const r = records.get(id)
