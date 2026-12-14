@@ -110,7 +110,7 @@ export default function SettingsPage() {
           <span className="grid size-10 place-items-center rounded-xl bg-aurora/15 text-aurora"><PlayCircle className="size-5" /></span>
           <span className="min-w-0 flex-1">
             <span className="block text-sm font-bold">{t('How to use NomadPay')}</span>
-            <span className="block text-xs text-muted">{t('Watch the one-minute video guide')}</span>
+            <span className="block text-xs text-muted">{t('Watch the video guide')}</span>
           </span>
         </button>
 
