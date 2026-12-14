@@ -471,7 +471,7 @@ export const HE: Record<string, string> = {
   '{count} expenses imported': '{count} הוצאות יובאו',
   'Import {count} expenses': 'ייבוא {count} הוצאות',
   'In TravelSpend, open the trip’s Entries list.': 'ב-TravelSpend, פתחו את רשימת ההוצאות של הטיול.',
-  'Take screenshots while scrolling down. Overlapping is fine, repeated rows are skipped.': 'צלמו מסך תוך כדי גלילה למטה. חפיפה זה בסדר, שורות כפולות מדולגות.',
+  'Take screenshots while scrolling down, about half a screen each time, so every row is fully visible in one of them. Repeated rows are skipped.': 'צלמו מסך תוך כדי גלילה למטה, בערך חצי מסך כל פעם, כך שכל שורה תופיע במלואה באחד מהם. שורות כפולות מדולגות.',
   'Choose them all here, check the list and import.': 'בחרו את כולם כאן, בדקו את הרשימה וייבאו.',
   'Reading screenshot {n} of {count}…': 'קורא צילום מסך {n} מתוך {count}…',
   'Choose screenshots': 'בחירת צילומי מסך',

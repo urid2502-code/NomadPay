@@ -112,7 +112,7 @@ export function TravelSpendImportSheet({ open, onClose }: { open: boolean; onClo
         <>
           <ol className="space-y-2 text-sm text-muted">
             <li><b className="text-ink">1.</b> {t('In TravelSpend, open the trip’s Entries list.')}</li>
-            <li><b className="text-ink">2.</b> {t('Take screenshots while scrolling down. Overlapping is fine, repeated rows are skipped.')}</li>
+            <li><b className="text-ink">2.</b> {t('Take screenshots while scrolling down, about half a screen each time, so every row is fully visible in one of them. Repeated rows are skipped.')}</li>
             <li><b className="text-ink">3.</b> {t('Choose them all here, check the list and import.')}</li>
           </ol>
           <label className={`mt-4 flex cursor-pointer flex-col items-center justify-center gap-2 rounded-3xl border border-dashed border-aurora/50 bg-aurora/5 py-8 text-center ${reading ? 'pointer-events-none' : ''}`}>

@@ -19,6 +19,8 @@ export interface OcrWord {
 
 export interface OcrPage {
   width: number
+  /** Screenshot height. Rows in the bottom strip (under TravelSpend's floating buttons and tab bar) are skipped. */
+  height?: number
   words: OcrWord[]
 }
 
@@ -65,6 +67,9 @@ const PAYMENT_TAIL = /(credit\s*card|debit\s*card|card|cash|bank\s*transfer|tran
 const KNOWN_CATEGORY = /^(accommodation|activities|drinks|entertainment|fees\s*&\s*charges|flights|food|general|gifts|groceries|health(care)?|insurance|internet|laundry|other|restaurants|shopping|sightseeing|souvenirs|tours|transportation|transport|coffee|snacks|nightlife|communication|visa)/i
 
 const SYMBOLS: Record<string, string> = { $: 'USD', '€': 'EUR', '£': 'GBP', '฿': 'THB', '₪': 'ILS', '₫': 'VND', '¥': 'JPY', '₹': 'INR', '₩': 'KRW', '₱': 'PHP', '₺': 'TRY', '₴': 'UAH', '₦': 'NGN', '₭': 'LAK', '៛': 'KHR', '₨': 'NPR', 'RM': 'MYR', 'Rp': 'IDR' }
+
+/** Fraction of the screenshot height below which TravelSpend's ✦ / + buttons and tab bar cover the list. */
+const BOTTOM_CUTOFF = 0.84
 
 const HEBREW = /[֐-׿]/
 const clean = (s: string) => s.replace(/[‎‏‪-‮]/g, '').trim()
@@ -169,6 +174,8 @@ export function parseTravelSpendPage(page: OcrPage, carryDate = '', ref = new Da
     const pay = PAYMENT_TAIL.exec(text)
     const known = KNOWN_CATEGORY.test(text)
     if (!(pay && (known || text.includes('•'))) && !(known && text.includes('•'))) continue
+    // Half-covered rows at the bottom are read from the next (overlapping) screenshot instead.
+    if (page.height && Math.min(...textWords.map((w) => w.y0)) > page.height * BOTTOM_CUTOFF) continue
     const [cat, ...rest] = text.split('•').map((s) => s.trim())
     const units = textWords.map(h).sort((a, b) => a - b)
     anchors.push({
