@@ -503,7 +503,7 @@ export const HE: Record<string, string> = {
   'Add person': 'הוספת אדם',
   'How to use NomadPay': 'איך משתמשים ב-NomadPay',
   'Got it, let’s go': 'הבנתי, יאללה',
-  'A short tour: installing the app, signing in, budgets, expenses, receipts, splitting with friends and importing. You can watch it again any time from your profile.': 'סיור קצר: התקנת האפליקציה, התחברות, תקציב, הוצאות, קבלות, פיצול עם חברים וייבוא. אפשר לצפות בו שוב בכל זמן מהפרופיל.',
+  'A short tour: installing the app, signing in, budgets, expenses, receipts and splitting with friends. You can watch it again any time from your profile.': 'סיור קצר: התקנת האפליקציה, התחברות, תקציב, הוצאות, קבלות ופיצול עם חברים. אפשר לצפות בו שוב בכל זמן מהפרופיל.',
   'Help': 'עזרה',
   'Watch the video guide': 'צפייה במדריך הווידאו',
   'Don’t split this expense': 'לא לפצל את ההוצאה',

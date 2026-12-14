@@ -50,7 +50,7 @@ export function TutorialSheet() {
       title={<span className="flex items-center gap-2"><PlayCircle className="size-5 text-aurora" />{t('How to use NomadPay')}</span>}
       footer={<button onClick={close} className="w-full rounded-2xl bg-aurora py-3.5 font-bold text-[#04110f]">{t('Got it, let’s go')}</button>}
     >
-      <p className="mb-3 text-sm text-muted">{t('A short tour: installing the app, signing in, budgets, expenses, receipts, splitting with friends and importing. You can watch it again any time from your profile.')}</p>
+      <p className="mb-3 text-sm text-muted">{t('A short tour: installing the app, signing in, budgets, expenses, receipts and splitting with friends. You can watch it again any time from your profile.')}</p>
       <video
         ref={video}
         src={`${BASE_PATH}/tutorial/nomadpay-tour.mp4`}
