@@ -506,4 +506,12 @@ export const HE: Record<string, string> = {
   'A one-minute tour: budgets, adding expenses, receipts, splitting with friends and importing. You can watch it again any time from your profile.': 'סיור של דקה: תקציב, הוספת הוצאות, קבלות, פיצול עם חברים וייבוא. אפשר לצפות בו שוב בכל זמן מהפרופיל.',
   'Help': 'עזרה',
   'Watch the one-minute video guide': 'צפייה במדריך הווידאו של דקה',
+  'Split': 'פיצול',
+  'Don’t split this expense': 'לא לפצל את ההוצאה',
+  'Who’s in': 'מי משתתף',
+  'Add the people you travel with. They don’t need the app.': 'הוסף את האנשים שאתה מטייל איתם. הם לא צריכים את האפליקציה.',
+  'You': 'אתה',
+  'Name, e.g. Noa': 'שם, למשל נועה',
+  'How': 'איך',
+  'Amounts in {currency}': 'סכומים ב-{currency}',
 }

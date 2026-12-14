@@ -1,7 +1,7 @@
 'use client'
 
 import { AnimatePresence, motion } from 'framer-motion'
-import { Banknote, CalendarDays, CalendarRange, Check, ChevronDown, CreditCard, Globe2, Landmark, PenLine, Smartphone, Trash2, UserPlus, Users, X } from 'lucide-react'
+import { Banknote, CalendarDays, CalendarRange, Check, ChevronDown, CreditCard, Globe2, Landmark, PenLine, Smartphone, Trash2, Users, X } from 'lucide-react'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { currentDestination, destinationForDate } from '@/lib/budget'
 import { evaluateExpression, hasOperator } from '@/lib/calc'
@@ -11,16 +11,16 @@ import { useApp, useAppState, useT } from '@/lib/client/store'
 import { CURRENCIES, currencyInfo, formatMoney, roundMoney } from '@/lib/currencies'
 import { diffDays, formatDay, relativeDayLabel, todayISO } from '@/lib/dates'
 import { uid } from '@/lib/ids'
-import { newPerson } from '@/lib/people'
-import type { CategoryId, Expense, ExpenseSplit, PaymentMethod, SplitMode } from '@/lib/types'
+import type { CategoryId, Expense, ExpenseSplit, PaymentMethod } from '@/lib/types'
 import { CategoryTile } from './CategoryIcon'
 import { ApplePayBadge } from './ExpenseRow'
 import { Flag } from './Flag'
 import { applyKey, Keypad } from './Keypad'
 import { RangeCalendar } from './RangeCalendar'
 import { ReceiptField } from './ReceiptField'
+import { SplitSheet } from './SplitSheet'
 import { Sheet } from './Sheet'
-import { haptic, Pill, Segmented, Toggle } from './ui'
+import { haptic } from './ui'
 
 const METHOD_ICON: Record<PaymentMethod, ReactNode> = {
   apple_pay: <Smartphone className="size-4" />,
@@ -57,7 +57,7 @@ export function ExpenseSheet() {
 const nowTime = () => new Date().toTimeString().slice(0, 5)
 
 function ExpenseForm() {
-  const { sheet, trip, destinations, expenses, convert, saveExpense, deleteExpense, closeSheet, showToast, saveTrip } = useAppState('sheet', 'trip', 'destinations', 'expenses', 'convert', 'saveExpense', 'deleteExpense', 'closeSheet', 'showToast', 'saveTrip')
+  const { sheet, trip, destinations, expenses, convert, saveExpense, deleteExpense, closeSheet, showToast } = useAppState('sheet', 'trip', 'destinations', 'expenses', 'convert', 'saveExpense', 'deleteExpense', 'closeSheet', 'showToast')
   const t = useT()
   const cats = useCategories()
   const existing = sheet.expenseId ? expenses.find((e) => e.id === sheet.expenseId) : undefined
@@ -93,21 +93,12 @@ function ExpenseForm() {
   const location = base?.location
   const [manualRate, setManualRate] = useState(existing?.rateSource === 'manual' ? String(existing.rate) : '')
   const [splitOn, setSplitOn] = useState(!!base?.split)
-  const [split, setSplit] = useState<ExpenseSplit>(base?.split ?? {
-    paidBy: trip.meId, mode: 'equal', shares: Object.fromEntries(trip.people.map((p) => [p.id, 1])),
-  })
-  const [personName, setPersonName] = useState('')
-  /** Adds a travel partner right here and includes them in this split. */
-  const addPerson = async () => {
-    const name = personName.trim()
-    if (!name) return
-    const person = newPerson(name, trip.people)
-    if (!person) return showToast(t('{name} is already on the trip', { name }), 'error')
-    await saveTrip({ people: [...trip.people, person] })
-    setSplit((s) => ({ ...s, shares: { ...s.shares, [person.id]: s.mode === 'equal' ? 1 : 0 } }))
-    setPersonName('')
-    haptic(8)
-  }
+  // Shares hold only the people in the split (members with a 0 entry are dropped on save).
+  const [split, setSplitState] = useState<ExpenseSplit>(base?.split
+    ? { ...base.split, shares: Object.fromEntries(Object.entries(base.split.shares).filter(([, v]) => v > 0)) }
+    : { paidBy: trip.meId, mode: 'equal', shares: Object.fromEntries(trip.people.map((p) => [p.id, 1])) })
+  const setSplit = (fn: (s: ExpenseSplit) => ExpenseSplit) => setSplitState(fn)
+  const [splitOpen, setSplitOpen] = useState(false)
   const [picker, setPicker] = useState<'category' | 'method' | 'currency' | null>(null)
   const [textFocus, setTextFocus] = useState(false)
   const [keypadOpen, setKeypadOpen] = useState(true)
@@ -144,12 +135,6 @@ function ExpenseForm() {
           : null
 
   const canSave = amount > 0 && !splitError
-
-  const setMode = (mode: SplitMode) => {
-    const ids = sharedPeople.length ? sharedPeople.map(([id]) => id) : trip.people.map((p) => p.id)
-    const each = mode === 'equal' ? 1 : mode === 'percent' ? roundMoney(100 / ids.length) : roundMoney(amount / ids.length, info.decimals)
-    setSplit({ ...split, mode, shares: Object.fromEntries(trip.people.map((p) => [p.id, ids.includes(p.id) ? each : 0])) })
-  }
 
   const save = async () => {
     if (!canSave) return
@@ -202,6 +187,17 @@ function ExpenseForm() {
 
   return (
     <>
+      <SplitSheet
+        open={splitOpen}
+        onClose={() => {
+          setSplitOpen(false)
+          // Only you, and you paid: that's not a split.
+          if (sharedPeople.length <= 1 && sharedPeople.every(([id]) => id === trip.meId) && split.paidBy === trip.meId) setSplitOn(false)
+        }}
+        onRemove={() => { setSplitOn(false); setSplitOpen(false) }}
+        split={split} setSplit={setSplit} people={trip.people} meId={trip.meId}
+        amount={amount} homeAmount={homeAmount} home={home} currency={currency} decimals={info.decimals} error={splitError}
+      />
       <div className="flex items-center gap-2 px-5 pb-2" onPointerDownCapture={() => setKeypadOpen(false)}>
         <label className="relative inline-flex min-w-0 items-center gap-1.5 rounded-full bg-surface-2 px-3 py-1.5 text-[13px] font-semibold">
           <Flag d={dest ?? { flag: '🌍' }} size="xs" />
@@ -223,6 +219,14 @@ function ExpenseForm() {
         <button onClick={() => { setDateOpen((v) => !v); setPicker(null) }} className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-semibold ${dateOpen ? 'bg-aurora/15 text-aurora' : 'bg-surface-2'}`}>
           {spreadDays > 1 ? <CalendarRange className="size-3.5" /> : <CalendarDays className="size-3.5 text-muted" />}
           <span className="num">{spreadDays > 1 ? `${formatDay(date)} – ${formatDay(spreadUntil)}` : relativeDayLabel(date, today)}</span>
+        </button>
+        <button
+          onClick={() => { setSplitOn(true); setSplitOpen(true); setDateOpen(false); setPicker(null); haptic(6) }}
+          className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-semibold ${splitOn ? (splitError ? 'bg-amber/15 text-amber' : 'bg-aurora/15 text-aurora') : 'bg-surface-2'}`}
+          aria-label={t('Split')}
+        >
+          <Users className={`size-3.5 ${splitOn ? '' : 'text-muted'}`} />
+          <span className="num">{splitOn ? `${t('Split')} · ${sharedPeople.length}` : t('Split')}</span>
         </button>
         <div className="ms-auto flex items-center gap-1.5">
           {existing && (
@@ -366,62 +370,6 @@ function ExpenseForm() {
 
         <ReceiptField value={receipt} onChange={setReceipt} />
 
-        {/* Splitting is the one extra kept on this screen; companions can be added right here. */}
-        {(
-          <div className="mt-3 rounded-2xl bg-surface-2 px-3">
-                  <Toggle checked={splitOn} onChange={setSplitOn} icon={<Users className="size-4" />} label={t('Split with companions')} hint={t('Equal, exact amounts or percentages')} />
-                  {splitOn && (
-                    <div className="mb-3 space-y-3 ps-12">
-                      <div>
-                        <div className="mb-1.5 text-xs font-semibold text-muted">{t('Paid by')}</div>
-                        <div className="flex flex-wrap gap-1.5">
-                          {trip.people.map((p) => (
-                            <Pill key={p.id} active={split.paidBy === p.id} color={p.color} onClick={() => setSplit({ ...split, paidBy: p.id })}>{p.name}</Pill>
-                          ))}
-                        </div>
-                      </div>
-                      <Segmented id="split-mode" value={split.mode} onChange={setMode} options={[{ value: 'equal', label: t('Equally') }, { value: 'exact', label: t('Exact') }, { value: 'percent', label: '%' }]} />
-                      <div className="space-y-1.5">
-                        {trip.people.map((p) => {
-                          const v = split.shares[p.id] ?? 0
-                          const shareHome = shareSum > 0 && v > 0 ? (v / shareSum) * homeAmount : 0
-                          return (
-                            <div key={p.id} className="flex items-center gap-2">
-                              {split.mode === 'equal' ? (
-                                <button
-                                  onClick={() => setSplit({ ...split, shares: { ...split.shares, [p.id]: v > 0 ? 0 : 1 } })}
-                                  className={`grid size-6 place-items-center rounded-md border ${v > 0 ? 'border-transparent bg-aurora text-on-accent' : 'border-line-strong'}`}
-                                  aria-label={p.name}
-                                >
-                                  {v > 0 && <Check className="size-3.5" />}
-                                </button>
-                              ) : (
-                                <input
-                                  type="number" inputMode="decimal" min={0} className="field num w-24 py-1.5" value={v || ''} placeholder="0" {...focusProps}
-                                  onChange={(e) => setSplit({ ...split, shares: { ...split.shares, [p.id]: Math.max(0, parseFloat(e.target.value) || 0) } })}
-                                />
-                              )}
-                              <span className="size-2 rounded-full" style={{ background: p.color }} />
-                              <span className="flex-1 text-sm font-medium">{p.name}</span>
-                              <span className="num text-xs text-muted">{formatMoney(shareHome, home, { decimals: shareHome < 100 ? 2 : 0 })}</span>
-                            </div>
-                          )
-                        })}
-                      </div>
-                      <div className="flex gap-2">
-                        <input
-                          className="field flex-1 py-2" placeholder={t('Add person')} value={personName} dir="auto" maxLength={40} {...focusProps}
-                          onChange={(e) => setPersonName(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void addPerson() } }}
-                        />
-                        <button onClick={() => void addPerson()} disabled={!personName.trim()} className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-aurora px-3 text-sm font-bold text-on-accent disabled:opacity-40" aria-label={t('Add person')}>
-                          <UserPlus className="size-4" />{t('Add')}
-                        </button>
-                      </div>
-                      {splitError && <div className="num text-xs font-semibold text-amber">{splitError}</div>}
-                    </div>
-                  )}
-                </div>
-        )}
       </div>
 
       <div className="safe-bottom border-t border-line bg-surface px-4 pt-3">

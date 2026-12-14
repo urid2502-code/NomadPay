@@ -23,13 +23,20 @@ export function Sheet({
   const drag = useDragControls()
   const y = useMotionValue(0)
   const closeRef = useRef(onClose)
+  const dialogRef = useRef<HTMLDivElement>(null)
   closeRef.current = onClose
   // Rendered into <body> so parents with overflow, filters or masks (e.g. the header) can't trap or clip the sheet.
   const [portalTarget, setPortalTarget] = useState<HTMLElement | null>(null)
   useEffect(() => setPortalTarget(document.body), [])
   useEffect(() => {
     if (!open) return
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      // With sheets stacked (e.g. Split over the expense sheet), only the top one closes.
+      const dialogs = document.querySelectorAll('[role="dialog"]')
+      if (dialogs.length && dialogs[dialogs.length - 1] !== dialogRef.current) return
+      onClose()
+    }
     window.addEventListener('keydown', onKey)
     const prev = document.body.style.overflow
     document.body.style.overflow = 'hidden'
@@ -110,7 +117,7 @@ export function Sheet({
   return createPortal(
     <AnimatePresence>
       {open && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center" role="dialog" aria-modal>
+        <div ref={dialogRef} className="fixed inset-0 z-50 flex items-end justify-center sm:items-center" role="dialog" aria-modal>
           <motion.div
             className="absolute inset-0 bg-black/60"
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
