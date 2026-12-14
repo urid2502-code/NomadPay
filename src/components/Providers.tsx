@@ -5,6 +5,7 @@ import { useEffect, type ReactNode } from 'react'
 import { applyTheme, useApp } from '@/lib/client/store'
 import { asset } from '@/lib/config'
 import { BottomNav } from './BottomNav'
+import { Footer } from './Footer'
 import { ExpenseSheet } from './ExpenseSheet'
 import { JoinSheet } from './JoinSheet'
 import { ToastHost } from './Toast'
@@ -78,7 +79,10 @@ export function Providers({ children }: { children: ReactNode }) {
 
   return (
     <>
-      <main className="mx-auto min-h-dvh max-w-lg pb-32">{children}</main>
+      <main className="mx-auto flex min-h-dvh max-w-lg flex-col pb-32">
+        <div>{children}</div>
+        <Footer />
+      </main>
       <BottomNav />
       <ExpenseSheet />
       <JoinSheet />
