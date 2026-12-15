@@ -112,7 +112,8 @@ interface AppState {
   setRateOverride: (currency: string, unitsPerUsd: number | null) => Promise<void>
   syncNow: () => Promise<void>
   signIn: () => Promise<void>
-  signOut: () => Promise<void>
+  /** Resolves false (and changes nothing) when unsent changes could not be backed up first. */
+  signOut: () => Promise<boolean>
   loadGroups: () => Promise<void>
   createInviteLink: () => Promise<string | null>
   joinGroup: (personId?: string) => Promise<boolean>
@@ -355,6 +356,8 @@ export const useApp = create<AppState>((set, get) => {
   }
 
   async function initialize() {
+    // Ask the browser not to evict our IndexedDB under storage pressure (best effort; Safari decides itself).
+    navigator.storage?.persist?.().catch(() => undefined)
     const theme = (localStorage.getItem('np-theme') as Theme | null) ?? 'dark'
     const accent = accentById(localStorage.getItem('np-accent')).id
     // English-only app: older installs may still have Hebrew saved, which is ignored.
@@ -593,8 +596,12 @@ export const useApp = create<AppState>((set, get) => {
       if (error) get().showToast(error.message, 'error')
     },
     async signOut() {
-      // Push unsent changes first so nothing is lost, then remove this account's data from the device.
-      if (get().sync.pending) await get().syncNow()
+      // Push unsent changes first. If any are still not in the cloud afterwards (offline, server error),
+      // stop: clearing the device now would lose them for good.
+      if ((await getOutbox()).length) {
+        await get().syncNow()
+        if ((await getOutbox()).length) return false
+      }
       await supabase.auth.signOut({ scope: 'local' }).catch(() => undefined)
       adoptedUser = null
       records.clear()
@@ -603,6 +610,7 @@ export const useApp = create<AppState>((set, get) => {
       set((s) => ({ ...derive(), groups: [], sync: { ...s.sync, user: null, hookToken: null, cursor: 0, pending: 0, lastSyncAt: null, status: 'disabled', error: undefined } }))
       await setMeta('groups', null)
       await commit(freshTrip())
+      return true
     },
     async loadGroups() {
       if (!get().sync.user || !navigator.onLine) return

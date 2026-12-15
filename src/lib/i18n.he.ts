@@ -513,4 +513,5 @@ export const HE: Record<string, string> = {
   'Name, e.g. Noa': 'שם, למשל נועה',
   'How': 'איך',
   'Amounts in {currency}': 'סכומים ב-{currency}',
+  'Some changes are not backed up yet. Connect to the internet and try again.': 'יש שינויים שעוד לא גובו. התחבר לאינטרנט ונסה שוב.',
 }

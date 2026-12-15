@@ -62,7 +62,10 @@ export default function SettingsPage() {
 
   const signOutDevice = async () => {
     if (!confirm(t('Sign out? Your trip stays saved in the NomadPay cloud and is removed from this device.'))) return
-    await signOut()
+    if (!(await signOut())) {
+      showToast(t('Some changes are not backed up yet. Connect to the internet and try again.'), 'error')
+      return
+    }
     showToast(t('Signed out'), 'success')
   }
 
