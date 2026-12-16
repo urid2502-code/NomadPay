@@ -9,6 +9,7 @@
     "dev:lan": "node --use-system-ca node_modules/next/dist/bin/next dev -H 0.0.0.0",
     "prebuild": "node scripts/copy-flags.mjs",
     "build": "node --use-system-ca node_modules/next/dist/bin/next build",
+    "postbuild": "node scripts/sw-precache.mjs",
     "preview": "npx --yes serve out",
     "deploy:function": "node --use-system-ca scripts/deploy-function.mjs",
     "typecheck": "tsc --noEmit",
