@@ -43,8 +43,14 @@ export function SplitSheet({
   const input = useRef<HTMLInputElement>(null)
   const alone = people.length < 2
 
+  // Alone on the trip: show the name field right away, but don't pop the keyboard until it's tapped.
   useEffect(() => { if (open && alone) setAdding(true) }, [open, alone])
-  useEffect(() => { if (adding) input.current?.focus() }, [adding])
+  // The keyboard opens only when "+ Add" was tapped.
+  const focusOnOpen = useRef(false)
+  useEffect(() => {
+    if (adding && focusOnOpen.current) input.current?.focus()
+    focusOnOpen.current = false
+  }, [adding])
 
   // Membership = having an entry in shares (an Exact/% field may be 0 while it's being typed).
   const isIn = (s: ExpenseSplit, id: string) => id in s.shares
@@ -123,7 +129,7 @@ export function SplitSheet({
               )
             })}
             {!adding && (
-              <button onClick={() => setAdding(true)} className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-line-strong px-3.5 py-2 text-sm font-semibold text-aurora">
+              <button onClick={() => { focusOnOpen.current = true; setAdding(true) }} className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-line-strong px-3.5 py-2 text-sm font-semibold text-aurora">
                 <Plus className="size-4" />{t('Add')}
               </button>
             )}
