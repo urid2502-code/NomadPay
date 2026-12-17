@@ -302,6 +302,11 @@ html:not(.dark) .seg-active {
   padding-bottom: max(env(safe-area-inset-bottom), 0.75rem);
 }
 
+/* Keyboard up: no home-indicator gap under a sheet's buttons. */
+[data-keyboard] .safe-bottom {
+  padding-bottom: 0.75rem;
+}
+
 @utility field {
   width: 100%;
   border-radius: 0.875rem;

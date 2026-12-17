@@ -10,13 +10,13 @@ const CLOSE_VELOCITY = 0.45 // px per ms
 
 /** The part of the screen above the on-screen keyboard while it is open (iOS doesn't resize the page for it). */
 function useKeyboardFrame() {
-  const [frame, setFrame] = useState<{ top: number; height: number } | null>(null)
+  const [frame, setFrame] = useState<{ top: number; height: number; below: number } | null>(null)
   useEffect(() => {
     const vv = window.visualViewport
     if (!vv) return
     const update = () => {
       const open = window.innerHeight - vv.height > 120
-      setFrame(open ? { top: vv.offsetTop, height: vv.height } : null)
+      setFrame(open ? { top: vv.offsetTop, height: vv.height, below: Math.max(0, window.innerHeight - vv.offsetTop - vv.height) } : null)
     }
     update()
     vv.addEventListener('resize', update)
@@ -154,9 +154,12 @@ export function Sheet({
           ref={dialogRef} className="fixed inset-0 z-50 flex items-end justify-center sm:items-center" role="dialog" aria-modal
           // Keyboard open: sit right above it, so the sheet's buttons (Save, Done) stay reachable.
           style={keyboard ? { top: keyboard.top, height: keyboard.height, bottom: 'auto' } : undefined}
+          data-keyboard={keyboard ? '' : undefined}
         >
           <motion.div
             className="absolute inset-0 bg-black/60"
+            // The iOS keyboard is see-through: keep the page behind it dimmed too.
+            style={keyboard ? { bottom: -keyboard.below - 80 } : undefined}
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
             onClick={onClose}
@@ -164,7 +167,7 @@ export function Sheet({
           <motion.div
             ref={setSheetEl}
             className={`relative flex w-full max-w-lg flex-col rounded-t-[28px] border border-line bg-surface shadow-2xl will-change-transform sm:rounded-[28px] ${tall ? 'h-[94dvh] sm:h-[88dvh]' : 'max-h-[92dvh]'}`}
-            style={{ y, ...(keyboard ? (tall ? { height: keyboard.height - 8 } : { maxHeight: keyboard.height - 8 }) : null) }}
+            style={{ y, ...(keyboard ? (tall ? { height: `calc(${keyboard.height}px - env(safe-area-inset-top) - 8px)` } : { maxHeight: `calc(${keyboard.height}px - env(safe-area-inset-top) - 8px)` }) : null) }}
             initial={{ y: '100%' }} animate={{ y: 0 }}
             exit={{ y: '100%', transition: { duration: 0.24, ease: [0.32, 0.72, 0, 1] } }}
             transition={{ type: 'spring', stiffness: 420, damping: 40, mass: 0.8 }}
@@ -188,6 +191,8 @@ export function Sheet({
               <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-4">{children}</div>
             )}
             {footer && <div className="safe-bottom border-t border-line px-5 pt-3">{footer}</div>}
+            {/* Behind the see-through keyboard: more sheet, not the page. */}
+            {keyboard && <div aria-hidden className="pointer-events-none absolute inset-x-0 top-full bg-surface" style={{ height: keyboard.below + 80 }} />}
           </motion.div>
         </div>
       )}
