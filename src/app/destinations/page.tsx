@@ -1,7 +1,7 @@
 'use client'
 
-import { motion } from 'framer-motion'
-import { CalendarDays, Infinity, MapPin, Pencil, Plus } from 'lucide-react'
+import { motion, Reorder, useDragControls } from 'framer-motion'
+import { CalendarDays, GripVertical, Infinity, MapPin, Pencil, Plus } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { AppHeader } from '@/components/AppHeader'
 import { flagBackground } from '@/components/DestinationCarousel'
@@ -16,22 +16,32 @@ import { destinationBudget, STATUS_COLOR, summarize } from '@/lib/budget'
 import { useAppState, useT } from '@/lib/client/store'
 import { currencyInfo, formatMoney } from '@/lib/currencies'
 import { addDays, formatDay, spanDays, todayISO } from '@/lib/dates'
+import { orderedLegs } from '@/lib/legOrder'
 import type { Destination, HomeCurrency } from '@/lib/types'
 
 export default function DestinationsPage() {
-  const { ready, trip, destinations, expenses, deleteDestination, showToast } = useAppState('ready', 'trip', 'destinations', 'expenses', 'deleteDestination', 'showToast')
+  const { ready, trip, destinations, expenses, deleteDestination, reorderDestinations, showToast } = useAppState('ready', 'trip', 'destinations', 'expenses', 'deleteDestination', 'reorderDestinations', 'showToast')
   const t = useT()
   const paceLabel = usePaceLabel()
   const [editing, setEditing] = useState<Destination | 'new' | null>(null)
   const [tripOpen, setTripOpen] = useState(false)
+  // Order while a card is being dragged; saved (and cleared) when it is dropped.
+  const [draft, setDraft] = useState<string[] | null>(null)
 
   if (!ready) return <PageSkeleton />
   const home = trip.homeCurrency
   const s = summarize(trip, destinations, expenses, 'trip', todayISO())
   const pace = paceLabel(s)
   const days = spanDays(trip.startDate, trip.endDate)
-  // Newest leg first, like the country menu.
-  const legs = [...destinations].sort((a, b) => b.startDate.localeCompare(a.startDate))
+  // The user's own order once they have dragged the list; newest leg first until then, like the country menu.
+  const legs = orderedLegs(destinations)
+  const byId = new Map(legs.map((d) => [d.id, d]))
+  const ids = draft ? [...draft.filter((id) => byId.has(id)), ...legs.filter((d) => !draft.includes(d.id)).map((d) => d.id)] : legs.map((d) => d.id)
+  const drop = async () => {
+    if (!draft) return
+    await reorderDestinations(ids)
+    setDraft(null)
+  }
 
   return (
     <>
@@ -77,7 +87,12 @@ export default function DestinationsPage() {
 
         <SectionTitle>{t('Destinations')}{legs.length > 0 && <span className="text-faint"> · {legs.length}</span>}</SectionTitle>
         <div className="space-y-3">
-          {legs.map((d, i) => <LegCard key={d.id} d={d} index={i} onEdit={() => setEditing(d)} />)}
+          <Reorder.Group as="div" axis="y" values={ids} onReorder={setDraft} className="space-y-3">
+            {ids.map((id, i) => {
+              const d = byId.get(id)!
+              return <LegItem key={id} d={d} index={i} draggable={ids.length > 1} onEdit={() => setEditing(d)} onDrop={drop} />
+            })}
+          </Reorder.Group>
           {legs.length === 0 && (
             <div className="card flex flex-col items-center px-6 py-8 text-center">
               <span className="grid size-14 place-items-center rounded-2xl bg-aurora/10 text-aurora"><MapPin className="size-7" /></span>
@@ -102,7 +117,30 @@ export default function DestinationsPage() {
   )
 }
 
-function LegCard({ d, index, onEdit }: { d: Destination; index: number; onEdit: () => void }) {
+/** One draggable card. Dragging starts only from the grip, so scrolling the list still works on a phone. */
+function LegItem({ d, index, draggable, onEdit, onDrop }: { d: Destination; index: number; draggable: boolean; onEdit: () => void; onDrop: () => void }) {
+  const controls = useDragControls()
+  const t = useT()
+  return (
+    <Reorder.Item
+      as="div" value={d.id} dragListener={false} dragControls={controls} onDragEnd={onDrop}
+      className="relative rounded-[22px]"
+      whileDrag={{ scale: 1.03, zIndex: 10, boxShadow: '0 18px 40px rgba(0,0,0,0.35)' }}
+    >
+      <LegCard d={d} index={index} onEdit={onEdit} grip={draggable ? (
+        <span
+          onPointerDown={(e) => { e.preventDefault(); controls.start(e) }}
+          role="button" aria-label={t('Drag to reorder')}
+          className="grid w-10 shrink-0 cursor-grab touch-none place-items-center self-stretch text-white/70 active:cursor-grabbing active:text-white"
+        >
+          <GripVertical className="size-5" />
+        </span>
+      ) : null} />
+    </Reorder.Item>
+  )
+}
+
+function LegCard({ d, index, onEdit, grip }: { d: Destination; index: number; onEdit: () => void; grip?: React.ReactNode }) {
   const { trip, destinations, expenses } = useAppState('trip', 'destinations', 'expenses')
   const t = useT()
   const paceLabel = usePaceLabel()
@@ -115,7 +153,9 @@ function LegCard({ d, index, onEdit }: { d: Destination; index: number; onEdit: 
 
   return (
     <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(index, 6) * 0.04, duration: 0.24, ease: 'easeOut' }} className="card overflow-hidden">
-      <button onClick={onEdit} className="flex w-full items-center gap-3 p-3.5 text-start text-white" style={{ background: flagBackground(d) }}>
+      <div className="flex items-stretch" style={{ background: flagBackground(d) }}>
+      {grip}
+      <button onClick={onEdit} className={`flex min-w-0 flex-1 items-center gap-3 p-3.5 text-start text-white ${grip ? 'ps-0' : ''}`}>
         <Flag d={d} size="md" />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
@@ -126,6 +166,7 @@ function LegCard({ d, index, onEdit }: { d: Destination; index: number; onEdit: 
         </div>
         <span className="grid size-8 shrink-0 place-items-center rounded-full bg-white/15"><Pencil className="size-3.5" /></span>
       </button>
+      </div>
 
       <div className="p-3.5">
         <div className="num flex items-baseline justify-between gap-2">

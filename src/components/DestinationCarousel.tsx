@@ -7,6 +7,7 @@ import { destinationBudget, STATUS_COLOR, summarize } from '@/lib/budget'
 import { useAppState, useT } from '@/lib/client/store'
 import { currencyInfo, formatMoney } from '@/lib/currencies'
 import { formatDay, todayISO } from '@/lib/dates'
+import { orderedLegs } from '@/lib/legOrder'
 import type { Destination } from '@/lib/types'
 import { Flag } from './Flag'
 
@@ -26,13 +27,14 @@ export function flagBackground(d: Destination, angle = 145) {
 /** Swipeable, snap-to-card carousel of the trip's countries (Total trip view). */
 export function DestinationCarousel() {
   const { trip, destinations, expenses, setScope } = useAppState('trip', 'destinations', 'expenses', 'setScope')
+  const legs = orderedLegs(destinations, 'oldest')
   const t = useT()
   const home = trip.homeCurrency
   const today = todayISO()
   const track = useRef<HTMLDivElement>(null)
   const [index, setIndex] = useState(0)
 
-  const startIndex = Math.max(0, destinations.findIndex((d) => summarize(trip, destinations, expenses, d.id, today).phase === 'active'))
+  const startIndex = Math.max(0, legs.findIndex((d) => summarize(trip, destinations, expenses, d.id, today).phase === 'active'))
 
   // Open on the country you're in now.
   useEffect(() => {
@@ -40,7 +42,7 @@ export function DestinationCarousel() {
     if (el && track.current) track.current.scrollLeft = el.offsetLeft - (track.current.clientWidth - el.clientWidth) / 2
     setIndex(startIndex)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [destinations.length])
+  }, [legs.map((d) => d.id).join()])
 
   const onScroll = () => {
     const el = track.current
@@ -70,7 +72,7 @@ export function DestinationCarousel() {
         className="no-scrollbar relative -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-smooth px-[9%] pb-3 pt-1"
         style={{ maskImage: 'linear-gradient(90deg, transparent 0, #000 12%, #000 88%, transparent 100%)', WebkitMaskImage: 'linear-gradient(90deg, transparent 0, #000 12%, #000 88%, transparent 100%)' }}
       >
-        {destinations.map((d, i) => {
+        {legs.map((d, i) => {
           const s = summarize(trip, destinations, expenses, d.id, today)
           const budget = destinationBudget(d)
           const local = d.budgetInput && d.budgetInput.currency !== home ? d.budgetInput : null
@@ -124,7 +126,7 @@ export function DestinationCarousel() {
       </div>
       {destinations.length > 1 && (
         <div className="mt-1.5 flex justify-center gap-1.5" dir="ltr">
-          {destinations.map((d, i) => (
+          {legs.map((d, i) => (
             <button
               key={d.id} onClick={() => goTo(i)} aria-label={d.name}
               className="h-1.5 rounded-full transition-all"

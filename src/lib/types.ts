@@ -70,6 +70,8 @@ export interface Destination {
   budgetAmount: number
   /** What the user typed (e.g. ฿50,000); converted to home currency into `budgetAmount` on save. */
   budgetInput?: { amount: number; currency: string }
+  /** Position in the user's own order of the destinations list (drag to reorder). Unset = by date. */
+  order?: number
   updatedAt: number
   deleted?: boolean
 }

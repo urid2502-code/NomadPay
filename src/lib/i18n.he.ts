@@ -529,4 +529,5 @@ export const HE: Record<string, string> = {
   'Open the map once online to use it offline.': 'פתחו את המפה פעם אחת עם אינטרנט כדי להשתמש בה גם בלי חיבור.',
   'Add expenses to a destination to see where your money went.': 'הוסיפו הוצאות ליעד כדי לראות לאן הלך הכסף.',
   '/night': '/לילה',
+  'Drag to reorder': 'גרירה לשינוי הסדר',
 }

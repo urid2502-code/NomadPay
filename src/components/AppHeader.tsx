@@ -9,6 +9,7 @@ import { DestinationEditor } from './DestinationEditor'
 import { Flag } from './Flag'
 import { Wordmark } from './Logo'
 import { TripSheet } from './TripSheet'
+import { orderedLegs } from '@/lib/legOrder'
 
 /** Top-right account button: Google photo + first name (opens Settings). A dot shows sync problems. */
 export function ProfileButton() {
@@ -53,7 +54,7 @@ export function ScopeSwitcher() {
   const t = useT()
   const [adding, setAdding] = useState(false)
   // Newest leg first (latest start date), after "Total trip".
-  const newestFirst = [...destinations].sort((a, b) => b.startDate.localeCompare(a.startDate) || b.endDate.localeCompare(a.endDate))
+  const newestFirst = orderedLegs(destinations)
   const items = [{ id: 'trip', label: t('Total trip'), d: null }, ...newestFirst.map((d) => ({ id: d.id, label: d.name, d }))]
   return (
     <div className="fade-end no-scrollbar -mx-4 -mb-2 mt-0.5 flex items-center gap-1.5 overflow-x-auto px-4 pb-2 pt-2">

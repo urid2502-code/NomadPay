@@ -99,6 +99,7 @@ interface AppState {
   importExpenses: (list: Expense[]) => Promise<void>
   deleteExpense: (id: string) => Promise<void>
   saveDestination: (d: Destination) => Promise<void>
+  reorderDestinations: (ids: string[]) => Promise<void>
   deleteDestination: (id: string) => Promise<void>
   saveTrip: (patch: Partial<Trip>) => Promise<void>
   addSettlement: (s: Settlement) => Promise<void>
@@ -474,6 +475,15 @@ export const useApp = create<AppState>((set, get) => {
     },
     async saveDestination(d) {
       await commit([toRecord('destination', { ...d, updatedAt: Date.now() })])
+    },
+    async reorderDestinations(ids) {
+      const now = Date.now()
+      const byId = new Map(get().destinations.map((d) => [d.id, d]))
+      const changed = ids.flatMap((id, order) => {
+        const d = byId.get(id)
+        return d && d.order !== order ? [toRecord('destination', { ...d, order, updatedAt: now })] : []
+      })
+      if (changed.length) await commit(changed)
     },
     async deleteDestination(id) {
       const r = records.get(id)
