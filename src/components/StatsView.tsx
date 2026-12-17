@@ -124,7 +124,7 @@ export function StatsView() {
           <h3 className="font-bold">{t('Spending by category')}</h3>
         </div>
         <div className="mt-2">
-          <CategoryDonut data={breakdown} home={home} />
+          <CategoryDonut data={breakdown} home={home} expenses={scoped} meId={me} />
         </div>
       </div>
 

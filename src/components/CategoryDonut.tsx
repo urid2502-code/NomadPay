@@ -1,13 +1,16 @@
 'use client'
 
 import { AnimatePresence, motion } from 'framer-motion'
-import { ChevronDown } from 'lucide-react'
-import { useState } from 'react'
+import { ChevronDown, ChevronRight } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { costOf, live } from '@/lib/budget'
 import { useCategories } from '@/lib/client/hooks'
-import { useT } from '@/lib/client/store'
+import { useApp, useT } from '@/lib/client/store'
 import { formatMoney } from '@/lib/currencies'
-import type { CategoryId } from '@/lib/types'
+import { formatDay } from '@/lib/dates'
+import type { CategoryId, Expense } from '@/lib/types'
 import { CategoryTile } from './CategoryIcon'
+import { Flag } from './Flag'
 
 const W = 340
 const H = 290
@@ -31,10 +34,28 @@ function slicePath(a0: number, a1: number) {
 }
 
 /** Big donut with an icon + percentage badge per slice, then every category with its amount. */
-export function CategoryDonut({ data, home }: { data: { category: CategoryId; value: number }[]; home: string }) {
+export function CategoryDonut({ data, home, expenses, meId }: { data: { category: CategoryId; value: number }[]; home: string; expenses: Expense[]; meId?: string }) {
   const cats = useCategories()
   const t = useT()
   const [expanded, setExpanded] = useState(false)
+  // Tapping a category (in the list or on the ring) opens what was in it.
+  const [openCat, setOpenCat] = useState<CategoryId | null>(null)
+  const byCat = useMemo(() => {
+    const m = new Map<CategoryId, { e: Expense; cost: number }[]>()
+    for (const e of live(expenses)) {
+      const cost = costOf(e, meId)
+      if (!cost) continue
+      if (!m.has(e.category)) m.set(e.category, [])
+      m.get(e.category)!.push({ e, cost })
+    }
+    for (const list of m.values()) list.sort((a, b) => b.cost - a.cost)
+    return m
+  }, [expenses, meId])
+  const toggle = (c: CategoryId) => {
+    setOpenCat((o) => (o === c ? null : c))
+    if (slicesRank(c) >= 3) setExpanded(true)
+  }
+  const slicesRank = (c: CategoryId) => data.findIndex((d) => d.category === c)
   const total = data.reduce((s, c) => s + c.value, 0)
   if (!total) return <p className="py-10 text-center text-sm text-muted">{t('No expenses yet')}</p>
 
@@ -78,7 +99,8 @@ export function CategoryDonut({ data, home }: { data: { category: CategoryId; va
             slices.map((s, i) => (
               <motion.path
                 key={s.category} d={slicePath(s.a0 + gap / 2, Math.max(s.a0 + gap / 2 + 0.01, s.a1 - gap / 2))} fill={s.color}
-                initial={{ opacity: 0, scale: 0.92 }} animate={{ opacity: 1, scale: 1 }}
+                onClick={() => toggle(s.category)} className="cursor-pointer"
+                initial={{ opacity: 0, scale: 0.92 }} animate={{ opacity: openCat && openCat !== s.category ? 0.45 : 1, scale: 1 }}
                 transition={{ delay: i * 0.05, type: 'spring', stiffness: 160, damping: 20 }}
                 style={{ transformOrigin: `${CX}px ${CY}px` }}
               />
@@ -117,11 +139,11 @@ export function CategoryDonut({ data, home }: { data: { category: CategoryId; va
       </div>
 
       <div className="mt-1 divide-y divide-line">
-        {slices.slice(0, 3).map((s) => <ListRow key={s.category} s={s} home={home} />)}
+        {slices.slice(0, 3).map((s) => <ListRow key={s.category} s={s} home={home} items={byCat.get(s.category) ?? []} open={openCat === s.category} onToggle={() => toggle(s.category)} />)}
         <AnimatePresence initial={false}>
           {expanded && slices.slice(3).map((s) => (
             <motion.div key={s.category} initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden">
-              <ListRow s={s} home={home} />
+              <ListRow s={s} home={home} items={byCat.get(s.category) ?? []} open={openCat === s.category} onToggle={() => toggle(s.category)} />
             </motion.div>
           ))}
         </AnimatePresence>
@@ -139,19 +161,70 @@ export function CategoryDonut({ data, home }: { data: { category: CategoryId; va
   )
 }
 
-function ListRow({ s, home }: { s: { category: CategoryId; value: number; pct: number; color: string }; home: string }) {
+const FIRST = 8
+
+function ListRow({ s, home, items, open, onToggle }: {
+  s: { category: CategoryId; value: number; pct: number; color: string }; home: string
+  items: { e: Expense; cost: number }[]; open: boolean; onToggle: () => void
+}) {
   const cats = useCategories()
+  const t = useT()
+  const [all, setAll] = useState(false)
   const [whole, cents] = formatMoney(s.value, home, { decimals: 2 }).split(/\.(?=\d+$)/)
+  const shown = all ? items : items.slice(0, FIRST)
   return (
-    <div className="flex items-center gap-3.5 py-2.5">
-      <CategoryTile color={s.color} glyph={cats.meta(s.category).glyph} className="size-11 rounded-full" glyphClass="size-5" />
-      <div className="min-w-0 flex-1">
-        <div className="truncate text-[15px] font-semibold">{cats.meta(s.category).label}</div>
-        <div className="num text-xs text-muted">{Math.round(s.pct * 100)}%</div>
-      </div>
-      <div className="num shrink-0 text-[15px] font-semibold">
-        {whole}{cents && <span className="text-xs text-muted">.{cents}</span>}
-      </div>
+    <div>
+      <button onClick={onToggle} aria-expanded={open} className="flex w-full items-center gap-3.5 py-2.5 text-start active:opacity-70">
+        <CategoryTile color={s.color} glyph={cats.meta(s.category).glyph} className="size-11 rounded-full" glyphClass="size-5" />
+        <div className="min-w-0 flex-1">
+          <div className="truncate text-[15px] font-semibold">{cats.meta(s.category).label}</div>
+          <div className="num text-xs text-muted">{Math.round(s.pct * 100)}% · {t('{n} expenses', { n: items.length })}</div>
+        </div>
+        <div className="num shrink-0 text-[15px] font-semibold">
+          {whole}{cents && <span className="text-xs text-muted">.{cents}</span>}
+        </div>
+        <ChevronDown className={`size-4 shrink-0 text-faint transition-transform ${open ? 'rotate-180' : ''}`} />
+      </button>
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }}
+            transition={{ type: 'spring', stiffness: 420, damping: 40 }}
+            className="overflow-hidden"
+          >
+            <div className="mb-2.5 overflow-hidden rounded-2xl bg-surface-2" style={{ boxShadow: `inset 3px 0 0 ${s.color}` }}>
+              {shown.map(({ e, cost }) => <DetailRow key={e.id} e={e} cost={cost} home={home} label={cats.meta(s.category).label} />)}
+              {items.length > FIRST && (
+                <button onClick={() => setAll((v) => !v)} className="w-full py-2.5 text-center text-xs font-bold text-aurora active:bg-surface-3">
+                  {all ? t('Show less') : t('Show all ({n})', { n: items.length })}
+                </button>
+              )}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
+  )
+}
+
+/** One expense inside an opened category: what, when, where, and your cost. Tap to open it. */
+function DetailRow({ e, cost, home, label }: { e: Expense; cost: number; home: string; label: string }) {
+  const dest = useApp((st) => (e.destinationId ? st.destinations.find((d) => d.id === e.destinationId) : undefined))
+  const openSheet = useApp((st) => st.openSheet)
+  const date = e.spreadUntil ? `${formatDay(e.date)} – ${formatDay(e.spreadUntil)}` : formatDay(e.date)
+  return (
+    <button onClick={() => openSheet({ expenseId: e.id })} className="flex w-full items-center gap-2.5 border-b border-line px-3.5 py-2.5 text-start last:border-b-0 active:bg-surface-3">
+      <div className="min-w-0 flex-1">
+        <div className="truncate text-sm font-semibold" dir="auto">{e.title || label}</div>
+        <div className="num flex items-center gap-1.5 truncate text-[11px] text-muted">
+          {dest && <Flag d={dest} size="xs" />}<span className="truncate">{date}</span>
+        </div>
+      </div>
+      <div className="num shrink-0 text-end">
+        <div className="text-sm font-semibold">{formatMoney(cost, home, { decimals: 2 })}</div>
+        {e.currency !== home && <div className="text-[11px] text-muted">{formatMoney(e.amount, e.currency)}</div>}
+      </div>
+      <ChevronRight className="size-3.5 shrink-0 text-faint rtl:rotate-180" />
+    </button>
   )
 }
