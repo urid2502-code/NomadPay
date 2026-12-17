@@ -13,6 +13,7 @@ import { diffDays, formatDay, relativeDayLabel, todayISO } from '@/lib/dates'
 import { uid } from '@/lib/ids'
 import type { CategoryId, Expense, ExpenseSplit, PaymentMethod } from '@/lib/types'
 import { CategoryTile } from './CategoryIcon'
+import { CurrencySheet } from './CurrencySheet'
 import { ApplePayBadge } from './ExpenseRow'
 import { Flag } from './Flag'
 import { applyKey, Keypad } from './Keypad'
@@ -116,7 +117,8 @@ function ExpenseForm({ onTint }: { onTint: (tint: string) => void }) {
     : { paidBy: trip.meId, mode: 'equal', shares: Object.fromEntries(trip.people.map((p) => [p.id, 1])) })
   const setSplit = (fn: (s: ExpenseSplit) => ExpenseSplit) => setSplitState(fn)
   const [splitOpen, setSplitOpen] = useState(false)
-  const [picker, setPicker] = useState<'category' | 'method' | 'currency' | null>(null)
+  const [picker, setPicker] = useState<'category' | 'method' | null>(null)
+  const [currencyOpen, setCurrencyOpen] = useState(false)
   const [textFocus, setTextFocus] = useState(false)
   const [keypadOpen, setKeypadOpen] = useState(true)
   const [dateOpen, setDateOpen] = useState(false)
@@ -226,6 +228,10 @@ function ExpenseForm({ onTint }: { onTint: (tint: string) => void }) {
 
   return (
     <>
+      <CurrencySheet
+        open={currencyOpen} onClose={() => setCurrencyOpen(false)} value={currency} first={quickCurrencies}
+        onPick={(code) => { setCurrency(code); setCurrencyTouched(true); setManualRate('') }}
+      />
       <SplitSheet
         open={splitOpen}
         onClose={() => {
@@ -281,12 +287,12 @@ function ExpenseForm({ onTint }: { onTint: (tint: string) => void }) {
             </button>
             <div className="flex min-w-0 flex-1 items-baseline justify-end gap-2">
               <button
-                onClick={() => { setPicker((p) => (p === 'currency' ? null : 'currency')); setDateOpen(false); setKeypadOpen(false); haptic(5) }}
+                onClick={() => { setCurrencyOpen(true); setPicker(null); setDateOpen(false); setKeypadOpen(false); haptic(5) }}
                 aria-label={`${t('Currency')}: ${currency}`}
-                className={`num inline-flex shrink-0 items-center gap-1 rounded-xl px-2.5 py-1 text-base font-bold transition-colors ${picker === 'currency' ? 'bg-aurora/15 text-aurora' : 'bg-surface/70 text-muted hover:text-ink'}`}
+                className="num inline-flex shrink-0 items-center gap-1 rounded-xl bg-surface/70 px-2.5 py-1 text-base font-bold text-muted transition-colors hover:text-ink"
               >
                 {info.symbol} <span className="text-xs">{currency}</span>
-                <ChevronDown className={`size-3.5 transition-transform ${picker === 'currency' ? 'rotate-180' : ''}`} />
+                <ChevronDown className="size-3.5" />
               </button>
               <button data-amount onClick={() => { setKeypadOpen((v) => !v); haptic(5) }} aria-label={t('Amount')} className={`min-w-0 rounded-2xl px-1.5 ${keypadOpen ? '' : 'bg-surface/50'}`}>
                 <motion.span key={display.length} initial={{ scale: 0.97 }} animate={{ scale: 1 }} className={`num font-display block ${fontSize} font-extrabold tracking-tight ${keypadOpen ? '' : 'text-muted'}`}>
@@ -331,24 +337,6 @@ function ExpenseForm({ onTint }: { onTint: (tint: string) => void }) {
                 </button>
               )
             })}
-          </div>
-        </Reveal>
-
-        {/* Currency picker (opened from the chip next to the amount) */}
-        <Reveal show={picker === 'currency'}>
-          <div className="mt-3 max-h-64 divide-y divide-line overflow-y-auto overscroll-contain rounded-2xl bg-surface-2" dir="ltr">
-            {[...quickCurrencies, ...CURRENCIES.map((c) => c.code).filter((c) => !quickCurrencies.includes(c))].map((code) => (
-              <button
-                key={code}
-                onClick={() => { setCurrency(code); setCurrencyTouched(true); setPicker(null); setManualRate(''); haptic(5) }}
-                className="flex w-full items-center gap-3 px-3.5 py-3 text-start text-sm active:bg-surface-3"
-              >
-                <span className="w-8 text-center font-extrabold text-muted">{currencyInfo(code).symbol}</span>
-                <span className="font-bold">{code}</span>
-                <span className="flex-1 truncate text-muted">{currencyInfo(code).name}</span>
-                {code === currency && <Check className="size-4 text-aurora" />}
-              </button>
-            ))}
           </div>
         </Reveal>
 

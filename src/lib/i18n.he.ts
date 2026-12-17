@@ -520,4 +520,8 @@ export const HE: Record<string, string> = {
   'Split with {names}': 'מתחלק עם {names}',
   'Split with friends': 'חלוקה עם חברים',
   'Hide keypad': 'הסתרת המקלדת',
+  'Currencies': 'מטבעות',
+  'Search currencies': 'חיפוש מטבע',
+  'No currency matches “{q}”': 'אין מטבע שמתאים ל-„{q}”',
+  'Rates are updated daily and saved for offline use.': 'השערים מתעדכנים מדי יום ונשמרים לשימוש בלי אינטרנט.',
 }
