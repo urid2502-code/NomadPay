@@ -8,6 +8,33 @@ import { createPortal } from 'react-dom'
 const CLOSE_DISTANCE = 80
 const CLOSE_VELOCITY = 0.45 // px per ms
 
+/** The part of the screen above the on-screen keyboard while it is open (iOS doesn't resize the page for it). */
+function useKeyboardFrame() {
+  const [frame, setFrame] = useState<{ top: number; height: number } | null>(null)
+  useEffect(() => {
+    const vv = window.visualViewport
+    if (!vv) return
+    const update = () => {
+      const open = window.innerHeight - vv.height > 120
+      setFrame(open ? { top: vv.offsetTop, height: vv.height } : null)
+    }
+    update()
+    vv.addEventListener('resize', update)
+    vv.addEventListener('scroll', update)
+    return () => {
+      vv.removeEventListener('resize', update)
+      vv.removeEventListener('scroll', update)
+    }
+  }, [])
+  return frame
+}
+
+/** A text field inside `root` has focus, i.e. the keyboard is (about to be) up. */
+function typingIn(root: HTMLElement) {
+  const el = document.activeElement as HTMLElement | null
+  return !!el && root.contains(el) && (el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && !['range', 'checkbox', 'radio', 'file', 'button'].includes((el as HTMLInputElement).type)))
+}
+
 /** Nearest vertically scrollable ancestor of `el` inside `root` (null if the content doesn't scroll). */
 function scrollerOf(el: HTMLElement | null, root: HTMLElement) {
   for (let n = el; n && n !== root; n = n.parentElement) {
@@ -25,6 +52,7 @@ export function Sheet({
   const closeRef = useRef(onClose)
   const dialogRef = useRef<HTMLDivElement>(null)
   closeRef.current = onClose
+  const keyboard = useKeyboardFrame()
   // Rendered into <body> so parents with overflow, filters or masks (e.g. the header) can't trap or clip the sheet.
   const [portalTarget, setPortalTarget] = useState<HTMLElement | null>(null)
   useEffect(() => setPortalTarget(document.body), [])
@@ -56,6 +84,7 @@ export function Sheet({
     let state: 'idle' | 'dragging' | 'ignore' = 'idle'
     let last = { y: 0, t: 0 }
     let velocity = 0
+    let typing = false
     const onStart = (e: TouchEvent) => {
       const target = e.target as HTMLElement
       if (e.touches.length !== 1 || target.closest('input[type="range"], textarea, .leaflet-container, [data-no-sheet-drag]')) {
@@ -64,6 +93,7 @@ export function Sheet({
       }
       const t = e.touches[0]
       start = { x: t.clientX, y: t.clientY, scroller: scrollerOf(target, root) }
+      typing = typingIn(root)
       state = 'idle'
       last = { y: t.clientY, t: e.timeStamp }
       velocity = 0
@@ -87,7 +117,10 @@ export function Sheet({
     }
     const onEnd = () => {
       if (state === 'dragging') {
-        if (y.get() > CLOSE_DISTANCE || velocity > CLOSE_VELOCITY) closeRef.current()
+        const swipedAway = y.get() > CLOSE_DISTANCE || velocity > CLOSE_VELOCITY
+        // While typing, a swipe down only puts the keyboard away, so nothing typed is lost.
+        if (swipedAway && typing) (document.activeElement as HTMLElement | null)?.blur()
+        if (swipedAway && !typing) closeRef.current()
         else animate(y, 0, { type: 'spring', stiffness: 500, damping: 40 })
       }
       start = null
@@ -117,7 +150,11 @@ export function Sheet({
   return createPortal(
     <AnimatePresence>
       {open && (
-        <div ref={dialogRef} className="fixed inset-0 z-50 flex items-end justify-center sm:items-center" role="dialog" aria-modal>
+        <div
+          ref={dialogRef} className="fixed inset-0 z-50 flex items-end justify-center sm:items-center" role="dialog" aria-modal
+          // Keyboard open: sit right above it, so the sheet's buttons (Save, Done) stay reachable.
+          style={keyboard ? { top: keyboard.top, height: keyboard.height, bottom: 'auto' } : undefined}
+        >
           <motion.div
             className="absolute inset-0 bg-black/60"
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
@@ -127,7 +164,7 @@ export function Sheet({
           <motion.div
             ref={setSheetEl}
             className={`relative flex w-full max-w-lg flex-col rounded-t-[28px] border border-line bg-surface shadow-2xl will-change-transform sm:rounded-[28px] ${tall ? 'h-[94dvh] sm:h-[88dvh]' : 'max-h-[92dvh]'}`}
-            style={{ y }}
+            style={{ y, ...(keyboard ? (tall ? { height: keyboard.height - 8 } : { maxHeight: keyboard.height - 8 }) : null) }}
             initial={{ y: '100%' }} animate={{ y: 0 }}
             exit={{ y: '100%', transition: { duration: 0.24, ease: [0.32, 0.72, 0, 1] } }}
             transition={{ type: 'spring', stiffness: 420, damping: 40, mass: 0.8 }}

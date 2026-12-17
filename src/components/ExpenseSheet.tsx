@@ -183,7 +183,15 @@ function ExpenseForm() {
   const display = expr || '0'
   const fontSize = display.length > 14 ? 'text-3xl' : display.length > 9 ? 'text-4xl' : 'text-[52px]'
   const quickCurrencies = [...new Set([dest?.currency, home, 'USD', currency].filter(Boolean) as string[])]
-  const focusProps = { onFocus: () => setTextFocus(true), onBlur: () => setTextFocus(false) }
+  const focusProps = {
+    onFocus: (e: React.FocusEvent<HTMLElement>) => {
+      setTextFocus(true)
+      // Once the keyboard has slid up and the sheet has moved above it, keep the field in view.
+      const el = e.currentTarget
+      setTimeout(() => el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 350)
+    },
+    onBlur: () => setTextFocus(false),
+  }
 
   return (
     <>
@@ -358,6 +366,7 @@ function ExpenseForm() {
           <PenLine className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-faint" />
           <input
             className="field ps-9" placeholder={t('What was it? ({category})', { category: cats.meta(category).label })} value={title} dir="auto" {...focusProps}
+            enterKeyHint="done" onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }}
             onChange={(e) => {
               setTitle(e.target.value)
               if (!categoryTouched) {
