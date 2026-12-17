@@ -26,14 +26,15 @@ export function ApplePayBadge({ small }: { small?: boolean }) {
 
 const THRESHOLD = 88
 
-export const ExpenseRow = memo(ExpenseRowImpl, (a, b) => a.e === b.e && a.home === b.home && a.showDate === b.showDate && a.swipe === b.swipe)
+export const ExpenseRow = memo(ExpenseRowImpl, (a, b) => a.e === b.e && a.home === b.home && a.showDate === b.showDate && a.swipe === b.swipe && a.part?.index === b.part?.index && a.part?.count === b.part?.count)
 
 /**
  * Expense list row. Tap to edit; with `swipe`, drag left to delete (with undo) or right to edit.
  * Gestures are physical (left = delete) in both LTR and RTL.
  * Memoised on the expense object: rows only re-render when that expense actually changes.
  */
-function ExpenseRowImpl({ e, home, onClick, showDate, swipe }: { e: Expense; home: HomeCurrency; onClick?: () => void; showDate?: boolean; swipe?: boolean }) {
+/** `part`: this row is one day of an expense spread across days (amounts shown are that day's share). */
+function ExpenseRowImpl({ e, home, onClick, showDate, swipe, part }: { e: Expense; home: HomeCurrency; onClick?: () => void; showDate?: boolean; swipe?: boolean; part?: { index: number; count: number } }) {
   const t = useT()
   const cats = useCategories()
   const x = useMotionValue(0)
@@ -70,26 +71,26 @@ function ExpenseRowImpl({ e, home, onClick, showDate, swipe }: { e: Expense; hom
           <span className="truncate text-[15px] font-semibold" dir="auto">{e.title}</span>
           {e.source === 'apple_pay' && <ApplePayBadge small />}
         </div>
-        <div className="mt-0.5 flex items-center gap-1.5 text-xs text-muted">
+        <div className="mt-0.5 flex items-center gap-1.5 overflow-hidden text-xs text-muted">
           <span className="size-1.5 shrink-0 rounded-full" style={{ background: cats.meta(e.category).color }} />
           {showDate ? <span className="num shrink-0">{formatDay(e.date)}</span> : <span className="max-w-[55%] shrink-0 truncate">{cats.meta(e.category).label}</span>}
           {dest && (
-            <span className="inline-flex min-w-0 shrink items-center gap-1">
+            <span className="inline-flex min-w-[30px] shrink items-center gap-1 overflow-hidden">
               <span className="text-faint">·</span>
               <Flag d={dest} size="xs" className="shrink-0" />
               <span className="truncate" dir="auto">{dest.name}</span>
             </span>
           )}
           {e.receipt && <Paperclip className="size-3 shrink-0" aria-label={t('Receipt attached')} />}
-          {e.spreadUntil && <span className="inline-flex shrink-0 items-center gap-0.5"><CalendarRange className="size-3" />{t('Spread')}</span>}
+          {e.spreadUntil && <span className="num inline-flex shrink-0 items-center gap-0.5"><CalendarRange className="size-3" />{part ? <span aria-label={t('Day {n} of {total}', { n: part.index, total: part.count })}>{part.index}/{part.count}</span> : t('Spread')}</span>}
           {e.excludeFromBudget && <span className="inline-flex shrink-0 items-center gap-0.5"><EyeOff className="size-3" />{t('Excluded')}</span>}
-          {isShared(e) && <span className="inline-flex shrink-0 items-center gap-0.5"><Users className="size-3" />{t('Split')}</span>}
+          {isShared(e) && <span className="inline-flex shrink-0 items-center gap-0.5" aria-label={t('Split')}><Users className="size-3" />{!part && t('Split')}</span>}
           {e.tags.slice(0, 1).map((tag) => <span key={tag} dir="ltr" className="truncate text-cyan">{tag}</span>)}
         </div>
       </div>
       <div className="text-end">
-        <div className={`num text-[15px] font-semibold ${e.excludeFromBudget ? 'text-muted' : ''}`}>{formatMoney(-e.homeAmount, home)}</div>
-        {foreign && <div className="num text-xs text-muted">{formatMoney(e.amount, e.currency)}</div>}
+        <div className={`num text-[15px] font-semibold ${e.excludeFromBudget ? 'text-muted' : ''}`}>{formatMoney(-e.homeAmount / (part?.count ?? 1), home)}</div>
+        {foreign && <div className="num text-xs text-muted">{formatMoney(e.amount / (part?.count ?? 1), e.currency)}</div>}
       </div>
     </>
   )

@@ -15,13 +15,15 @@ import { useCategories } from '@/lib/client/hooks'
 import { useAppState, useT } from '@/lib/client/store'
 import { asset } from '@/lib/config'
 import { formatMoney } from '@/lib/currencies'
-import { relativeDayLabel } from '@/lib/dates'
+import { eachDay, relativeDayLabel } from '@/lib/dates'
 import { isShared } from '@/lib/split'
 import type { CategoryId, Expense, PaymentMethod } from '@/lib/types'
 
 type Special = 'excluded' | 'shared' | 'spread'
 const SPECIALS: [Special, string][] = [['shared', 'Shared'], ['spread', 'Spread'], ['excluded', 'Excluded']]
 const DAYS_PER_PAGE = 10
+
+type FeedItem = { e: Expense; part?: { index: number; count: number } }
 
 export default function FeedPage() {
   const { ready, trip, destinations, expenses, openSheet } = useAppState('ready', 'trip', 'destinations', 'expenses', 'openSheet')
@@ -62,7 +64,7 @@ export default function FeedPage() {
       if (cat && e.category !== cat) return false
       if (tag && !e.tags.includes(tag)) return false
       if (method && e.paymentMethod !== method) return false
-      if (from && e.date < from) return false
+      if (from && (e.spreadUntil ?? e.date) < from) return false
       if (to && e.date > to) return false
       if (special === 'excluded' && !e.excludeFromBudget) return false
       if (special === 'shared' && !isShared(e)) return false
@@ -72,15 +74,21 @@ export default function FeedPage() {
     })
   }, [expenses, query, dest, cat, tag, method, from, to, special, cats])
 
+  // One group per day. An expense spread across days shows on each of its days, with that day's share.
   const groups = useMemo(() => {
-    const map = new Map<string, Expense[]>()
+    const map = new Map<string, FeedItem[]>()
     for (const e of filtered) {
-      const list = map.get(e.date)
-      if (list) list.push(e)
-      else map.set(e.date, [e])
+      const days = e.spreadUntil && e.spreadUntil > e.date ? eachDay(e.date, e.spreadUntil) : [e.date]
+      days.forEach((day, i) => {
+        if ((from && day < from) || (to && day > to)) return
+        const item: FeedItem = { e, part: days.length > 1 ? { index: i + 1, count: days.length } : undefined }
+        const list = map.get(day)
+        if (list) list.push(item)
+        else map.set(day, [item])
+      })
     }
-    return [...map.entries()]
-  }, [filtered])
+    return [...map.entries()].sort((a, b) => (a[0] < b[0] ? 1 : a[0] > b[0] ? -1 : 0))
+  }, [filtered, from, to])
 
   // Render day groups in pages as the user scrolls, so long trips open instantly.
   const [pages, setPages] = useState(1)
@@ -148,7 +156,7 @@ export default function FeedPage() {
       <div className="px-4 pt-2">
         <p className="num mt-2 text-center text-[11px] text-faint">{t('{n} expenses · {amount}', { n: filtered.length, amount: formatMoney(total, home) })} · {t('Swipe left to delete · right to edit')}</p>
         {visible.map(([date, items]) => {
-          const dayTotal = items.filter((e) => !e.excludeFromBudget).reduce((s, e) => s + costOf(e, trip.meId), 0)
+          const dayTotal = items.filter(({ e }) => !e.excludeFromBudget).reduce((s, { e, part }) => s + costOf(e, trip.meId) / (part?.count ?? 1), 0)
           return (
             <section key={date} className="cv-auto mt-3">
               <div className="flex items-baseline justify-between px-2 pb-1">
@@ -157,7 +165,7 @@ export default function FeedPage() {
               </div>
               <div className="card p-1.5">
                 <AnimatePresence initial={false}>
-                  {items.map((e) => <ExpenseRow key={e.id} e={e} home={home} swipe onClick={() => openSheet({ expenseId: e.id })} />)}
+                  {items.map(({ e, part }) => <ExpenseRow key={e.id} e={e} part={part} home={home} swipe onClick={() => openSheet({ expenseId: e.id })} />)}
                 </AnimatePresence>
               </div>
             </section>
