@@ -304,10 +304,11 @@ function ExpenseForm({ onTint }: { onTint: (tint: string) => void }) {
               <button
                 onClick={() => { setCurrencyOpen(true); setPicker(null); setDateOpen(false); setKeypadOpen(false); haptic(5) }}
                 aria-label={`${t('Currency')}: ${currency}`}
-                className="num grid h-12 min-w-12 shrink-0 place-items-center rounded-2xl px-2 text-[15px] font-bold text-white shadow-md transition-transform active:scale-95"
+                className="num flex h-12 min-w-12 shrink-0 flex-col items-center justify-center rounded-2xl px-2 font-bold leading-none text-white shadow-md transition-transform active:scale-95"
                 style={{ background: catColor, boxShadow: `0 4px 14px ${catColor}44` }}
               >
-                {currency}
+                {info.symbol && info.symbol !== currency && info.symbol.length <= 3 && <span className="mb-0.5 text-[11px] opacity-80">{info.symbol}</span>}
+                <span className="text-[15px]">{currency}</span>
               </button>
             </div>
           </div>
