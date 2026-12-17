@@ -53,8 +53,8 @@ export function TutorialSheet() {
       <p className="mb-3 text-sm text-muted">{t('A short tour: installing the app, signing in, budgets, expenses, receipts and splitting with friends. You can watch it again any time from your profile.')}</p>
       <video
         ref={video}
-        src={`${BASE_PATH}/tutorial/nomadpay-tour.mp4`}
-        poster={`${BASE_PATH}/tutorial/poster.jpg`}
+        src={`${BASE_PATH}/tutorial/nomadpay-tour.mp4?v=2`}
+        poster={`${BASE_PATH}/tutorial/poster.jpg?v=2`}
         controls
         playsInline
         preload="metadata"
