@@ -1,15 +1,17 @@
 'use client'
 
-import { motion } from 'framer-motion'
-import { Globe2, Pencil, Plus, UserRound } from 'lucide-react'
+import { motion, Reorder, useDragControls } from 'framer-motion'
+import { Check, Globe2, Pencil, Plus, UserRound } from 'lucide-react'
 import Link from 'next/link'
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type MutableRefObject, type ReactNode } from 'react'
 import { useAppState, useT } from '@/lib/client/store'
 import { DestinationEditor } from './DestinationEditor'
 import { Flag } from './Flag'
 import { Wordmark } from './Logo'
 import { TripSheet } from './TripSheet'
 import { orderedLegs } from '@/lib/legOrder'
+import type { Destination } from '@/lib/types'
+import { haptic } from './ui'
 
 /** Top-right account button: Google photo + first name (opens Settings). A dot shows sync problems. */
 export function ProfileButton() {
@@ -50,29 +52,70 @@ export function AppHeader({ page, children }: { page: string; children?: ReactNo
 
 /** Total trip ↔ destination switcher shared by Home and Stats. Tapping the active pill edits that trip / country. */
 export function ScopeSwitcher() {
-  const { scope, setScope, destinations, showToast, scopeEdit, setScopeEdit, deleteDestination } = useAppState('scope', 'setScope', 'destinations', 'showToast', 'scopeEdit', 'setScopeEdit', 'deleteDestination')
+  const { scope, setScope, destinations, showToast, scopeEdit, setScopeEdit, deleteDestination, reorderDestinations } = useAppState('scope', 'setScope', 'destinations', 'showToast', 'scopeEdit', 'setScopeEdit', 'deleteDestination', 'reorderDestinations')
   const t = useT()
   const [adding, setAdding] = useState(false)
-  // Newest leg first (latest start date), after "Total trip".
-  const newestFirst = orderedLegs(destinations)
-  const items = [{ id: 'trip', label: t('Total trip'), d: null }, ...newestFirst.map((d) => ({ id: d.id, label: d.name, d }))]
+  // Long-press a country to arrange them, like apps on the home screen. The order is saved when a pill is dropped.
+  const [arranging, setArranging] = useState(false)
+  const [draft, setDraft] = useState<string[] | null>(null)
+  const strip = useRef<HTMLDivElement>(null)
+  const holding = useRef(false)
+  // The user's own order once they have arranged it; newest leg first until then. "Total trip" always leads.
+  const legs = orderedLegs(destinations)
+  const byId = new Map(legs.map((d) => [d.id, d]))
+  const ids = draft ? [...draft.filter((id) => byId.has(id)), ...legs.filter((d) => !draft.includes(d.id)).map((d) => d.id)] : legs.map((d) => d.id)
+
+  // While a pill is held, the finger moves the pill, not the page (iOS ignores touch-action set mid-gesture).
+  useEffect(() => {
+    const el = strip.current
+    if (!el) return
+    const stop = (e: TouchEvent) => { if (holding.current) e.preventDefault() }
+    el.addEventListener('touchmove', stop, { passive: false })
+    return () => el.removeEventListener('touchmove', stop)
+  }, [])
+  // A tap anywhere else ends arranging.
+  useEffect(() => {
+    if (!arranging) return
+    const off = (e: PointerEvent) => { if (!strip.current?.contains(e.target as Node)) setArranging(false) }
+    document.addEventListener('pointerdown', off)
+    return () => document.removeEventListener('pointerdown', off)
+  }, [arranging])
+
+  const drop = async () => {
+    holding.current = false
+    if (!draft) return
+    await reorderDestinations(ids)
+    setDraft(null)
+  }
+
   return (
-    <div className="fade-end no-scrollbar -mx-4 -mb-2 mt-0.5 flex items-center gap-1.5 overflow-x-auto px-4 pb-2 pt-2">
-      {items.map((i) => {
-        const active = scope === i.id
-        return (
-          <button key={i.id} onClick={() => (active ? setScopeEdit(i.id) : setScope(i.id))} className={`relative shrink-0 rounded-full px-3 py-1.5 text-[13px] font-semibold transition-colors ${active ? (i.d ? 'text-white' : 'text-aurora dark:text-on-accent') : 'text-muted hover:text-ink'}`}>
-            {/* Destination glow: the flag gradient itself, blurred, on its own element. A box-shadow on the shared-layout
-                pill kept the theme glow it animated from (Total trip), so a Thai pill glowed in the accent colour. */}
-            {active && i.d && <motion.span key={i.id} aria-hidden initial={{ opacity: 0 }} animate={{ opacity: 0.7 }} transition={{ duration: 0.35, delay: 0.12 }} className="pointer-events-none absolute inset-x-1.5 bottom-[-3px] top-1.5 rounded-full blur-[9px]" style={{ background: `linear-gradient(90deg, ${i.d.gradient[0]}, ${i.d.gradient[1]})` }} />}
-            {active && <motion.span layoutId="scope-pill" className="scope-active absolute inset-0 rounded-full" style={i.d ? { background: `linear-gradient(90deg, ${i.d.gradient[0]}, ${i.d.gradient[1]})`, boxShadow: 'none' } : undefined} transition={{ type: 'spring', stiffness: 500, damping: 38 }} />}
-            <span className="relative inline-flex items-center gap-1.5">
-              {i.d ? <Flag d={i.d} size="xs" /> : <Globe2 className="size-3.5" />}{i.label}
-              {active && <Pencil className="size-3" aria-label={t('Edit')} />}
-            </span>
-          </button>
-        )
-      })}
+    <div ref={strip} className="fade-end no-scrollbar -mx-4 -mb-2 mt-0.5 flex items-center gap-1.5 overflow-x-auto px-4 pb-2 pt-2">
+      <PillFace
+        active={scope === 'trip'} label={t('Total trip')} editLabel={t('Edit')}
+        onClick={() => (arranging ? setArranging(false) : scope === 'trip' ? setScopeEdit('trip') : setScope('trip'))}
+      />
+      <Reorder.Group as="div" axis="x" values={ids} onReorder={setDraft} className="flex shrink-0 items-center gap-1.5">
+        {ids.map((id) => {
+          const d = byId.get(id)!
+          return (
+            <ScopePill
+              key={id} d={d} active={scope === id} arranging={arranging} holding={holding} editLabel={t('Edit')}
+              onTap={() => (scope === id ? setScopeEdit(id) : setScope(id))}
+              onHold={() => setArranging(true)}
+              onDrop={drop}
+            />
+          )
+        })}
+      </Reorder.Group>
+      {arranging ? (
+        <motion.button
+          initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} whileTap={{ scale: 0.9 }}
+          onClick={() => setArranging(false)}
+          className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full bg-aurora px-3 text-[13px] font-bold text-on-accent"
+        >
+          <Check className="size-3.5" />{t('Done')}
+        </motion.button>
+      ) : (
       <motion.button
         whileTap={{ scale: 0.9 }}
         onClick={() => setAdding(true)}
@@ -81,6 +124,7 @@ export function ScopeSwitcher() {
       >
         <Plus className="size-4" />
       </motion.button>
+      )}
       <DestinationEditor
         key={adding ? 'new-open' : 'new-closed'}
         value={adding ? 'new' : null}
@@ -96,5 +140,67 @@ export function ScopeSwitcher() {
         onDelete={async (id) => { await deleteDestination(id); setScopeEdit(null); setScope('trip'); showToast(t('Destination removed'), 'info') }}
       />
     </div>
+  )
+}
+
+/** One country pill. Hold it to start arranging (and keep dragging without lifting the finger); while arranging they wiggle. */
+function ScopePill({ d, active, arranging, holding, editLabel, onTap, onHold, onDrop }: {
+  d: Destination; active: boolean; arranging: boolean; holding: MutableRefObject<boolean>; editLabel: string
+  onTap: () => void; onHold: () => void; onDrop: () => void
+}) {
+  const controls = useDragControls()
+  const timer = useRef<number | undefined>(undefined)
+  const origin = useRef<{ x: number; y: number } | null>(null)
+  const held = useRef(false)
+  const [lifted, setLifted] = useState(false)
+  const cancel = () => { window.clearTimeout(timer.current); origin.current = null }
+  const release = () => { cancel(); holding.current = false; setLifted(false) }
+  useEffect(() => () => window.clearTimeout(timer.current), [])
+
+  return (
+    <Reorder.Item
+      as="div" value={d.id} dragListener={false} dragControls={controls} onDragEnd={() => { setLifted(false); onDrop() }}
+      className={`relative shrink-0 select-none rounded-full [-webkit-touch-callout:none] ${arranging ? 'touch-none' : ''} ${lifted ? 'bg-surface-2 shadow-[0_8px_24px_rgba(0,0,0,0.45)]' : ''}`}
+      style={{ zIndex: lifted ? 20 : 0 }}
+      animate={{ rotate: arranging && !lifted ? [-1.8, 1.8] : 0, scale: lifted ? 1.12 : 1 }}
+      transition={{
+        rotate: arranging && !lifted ? { repeat: Infinity, repeatType: 'mirror', duration: 0.13, ease: 'easeInOut' } : { duration: 0.12 },
+        scale: { type: 'spring', stiffness: 600, damping: 30 },
+      }}
+      onPointerDown={(e) => {
+        held.current = false
+        if (arranging) { holding.current = true; setLifted(true); controls.start(e); return }
+        origin.current = { x: e.clientX, y: e.clientY }
+        const ev = e.nativeEvent
+        timer.current = window.setTimeout(() => {
+          held.current = true; holding.current = true
+          setLifted(true); onHold(); haptic(12)
+          controls.start(ev)
+        }, 450)
+      }}
+      onPointerMove={(e) => { if (origin.current && Math.hypot(e.clientX - origin.current.x, e.clientY - origin.current.y) > 8) cancel() }}
+      onPointerUp={release} onPointerCancel={release}
+      onContextMenu={(e) => e.preventDefault()}
+    >
+      <PillFace
+        d={d} active={active} label={d.name} editLabel={editLabel}
+        onClick={() => { if (held.current || arranging) { held.current = false; return } onTap() }}
+      />
+    </Reorder.Item>
+  )
+}
+
+function PillFace({ d, active, label, editLabel, onClick }: { d?: Destination; active: boolean; label: string; editLabel: string; onClick: () => void }) {
+  return (
+    <button onClick={onClick} className={`relative shrink-0 rounded-full px-3 py-1.5 text-[13px] font-semibold transition-colors ${active ? (d ? 'text-white' : 'text-aurora dark:text-on-accent') : 'text-muted hover:text-ink'}`}>
+      {/* Destination glow: the flag gradient itself, blurred, on its own element. A box-shadow on the shared-layout
+          pill kept the theme glow it animated from (Total trip), so a Thai pill glowed in the accent colour. */}
+      {active && d && <motion.span key={d.id} aria-hidden initial={{ opacity: 0 }} animate={{ opacity: 0.7 }} transition={{ duration: 0.35, delay: 0.12 }} className="pointer-events-none absolute inset-x-1.5 bottom-[-3px] top-1.5 rounded-full blur-[9px]" style={{ background: `linear-gradient(90deg, ${d.gradient[0]}, ${d.gradient[1]})` }} />}
+      {active && <motion.span layoutId="scope-pill" className="scope-active absolute inset-0 rounded-full" style={d ? { background: `linear-gradient(90deg, ${d.gradient[0]}, ${d.gradient[1]})`, boxShadow: 'none' } : undefined} transition={{ type: 'spring', stiffness: 500, damping: 38 }} />}
+      <span className="relative inline-flex items-center gap-1.5 whitespace-nowrap">
+        {d ? <Flag d={d} size="xs" /> : <Globe2 className="size-3.5" />}{label}
+        {active && <Pencil className="size-3" aria-label={editLabel} />}
+      </span>
+    </button>
   )
 }
