@@ -114,7 +114,8 @@ function ExpenseForm({ onTint }: { onTint: (tint: string) => void }) {
   // Shares hold only the people in the split (members with a 0 entry are dropped on save).
   const [split, setSplitState] = useState<ExpenseSplit>(base?.split
     ? { ...base.split, shares: Object.fromEntries(Object.entries(base.split.shares).filter(([, v]) => v > 0)) }
-    : { paidBy: trip.meId, mode: 'equal', shares: Object.fromEntries(trip.people.map((p) => [p.id, 1])) })
+    // A new split starts with only you selected; tap the others in.
+    : { paidBy: trip.meId, mode: 'equal', shares: { [trip.meId]: 1 } })
   const setSplit = (fn: (s: ExpenseSplit) => ExpenseSplit) => setSplitState(fn)
   const [splitOpen, setSplitOpen] = useState(false)
   const [picker, setPicker] = useState<'category' | 'method' | null>(null)
