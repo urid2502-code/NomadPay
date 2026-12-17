@@ -17,6 +17,7 @@ import { CurrencySheet } from './CurrencySheet'
 import { ApplePayBadge } from './ExpenseRow'
 import { Flag } from './Flag'
 import { applyKey, Keypad } from './Keypad'
+import { CategoryGrid } from './CategoryGrid'
 import { RangeCalendar } from './RangeCalendar'
 import { ReceiptField } from './ReceiptField'
 import { SplitSheet } from './SplitSheet'
@@ -73,7 +74,7 @@ export function ExpenseSheet() {
 const nowTime = () => new Date().toTimeString().slice(0, 5)
 
 function ExpenseForm({ onTint }: { onTint: (tint: string) => void }) {
-  const { sheet, trip, destinations, expenses, convert, saveExpense, deleteExpense, closeSheet, showToast } = useAppState('sheet', 'trip', 'destinations', 'expenses', 'convert', 'saveExpense', 'deleteExpense', 'closeSheet', 'showToast')
+  const { sheet, trip, destinations, expenses, convert, saveExpense, deleteExpense, closeSheet, showToast, saveTrip } = useAppState('sheet', 'trip', 'destinations', 'expenses', 'convert', 'saveExpense', 'deleteExpense', 'closeSheet', 'showToast', 'saveTrip')
   const t = useT()
   const cats = useCategories()
   const existing = sheet.expenseId ? expenses.find((e) => e.id === sheet.expenseId) : undefined
@@ -337,22 +338,11 @@ function ExpenseForm({ onTint }: { onTint: (tint: string) => void }) {
       >
         {/* Category picker (opened from the icon next to the amount) */}
     <Reveal show={picker === 'category'}>
-          <div className="grid grid-cols-4 gap-1.5 pt-3">
-            {cats.list.map((c) => {
-              const on = category === c.id
-              return (
-                <button
-                  key={c.id}
-                  onClick={() => { setCategory(c.id); setCategoryTouched(true); setPicker(null); haptic(5) }}
-                  className={`flex flex-col items-center gap-1 rounded-2xl px-1 py-2.5 ${on ? 'ring-2' : 'bg-surface-2 active:bg-surface-3'}`}
-                  style={on ? { background: `${c.color}22`, ['--tw-ring-color' as string]: c.color } : undefined}
-                >
-                  <CategoryTile color={c.color} glyph={c.glyph} className="size-9 rounded-xl" glyphClass="size-[18px]" />
-                  <span className="line-clamp-2 w-full hyphens-auto break-words text-center text-[10.5px] font-semibold leading-tight tracking-tight">{c.label}</span>
-                </button>
-              )
-            })}
-          </div>
+          <CategoryGrid
+            list={cats.list} selected={category} open={picker === 'category'}
+            onPick={(id) => { setCategory(id); setCategoryTouched(true); setPicker(null); haptic(5) }}
+            onReorder={(ids) => saveTrip({ categoryOrder: ids })}
+          />
         </Reveal>
 
         {/* What it was, with an optional note */}

@@ -53,6 +53,8 @@ export interface Trip {
   /** Manual exchange-rate overrides: units of currency per 1 USD. */
   rateOverrides: Record<string, number>
   customCategories?: CustomCategory[]
+  /** The user's own order of the category grid (long-press to arrange). Missing ids follow in the default order. */
+  categoryOrder?: string[]
   updatedAt: number
 }
 
