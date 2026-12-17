@@ -45,8 +45,8 @@ function scrollerOf(el: HTMLElement | null, root: HTMLElement) {
 }
 
 export function Sheet({
-  open, onClose, title, children, footer, tall, bare,
-}: { open: boolean; onClose: () => void; title?: ReactNode; children: ReactNode; footer?: ReactNode; tall?: boolean; bare?: boolean }) {
+  open, onClose, title, children, footer, tall, bare, tint,
+}: { open: boolean; onClose: () => void; title?: ReactNode; children: ReactNode; footer?: ReactNode; tall?: boolean; bare?: boolean; tint?: string }) {
   const drag = useDragControls()
   const y = useMotionValue(0)
   const closeRef = useRef(onClose)
@@ -174,7 +174,7 @@ export function Sheet({
             drag="y" dragControls={drag} dragListener={false} dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0, bottom: 1 }}
             onDragEnd={onDragEnd}
           >
-            <div className="flex cursor-grab touch-none justify-center pb-2 pt-3" onPointerDown={startMouseDrag}>
+            <div className="flex cursor-grab touch-none justify-center rounded-t-[27px] pb-2 pt-3 transition-colors duration-300" style={tint ? { background: tint } : undefined} onPointerDown={startMouseDrag}>
               <div className="h-1.5 w-10 rounded-full bg-line-strong" />
             </div>
             {title && (

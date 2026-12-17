@@ -10,7 +10,9 @@ import { useAppState, useT } from '@/lib/client/store'
  * Receipt photo for an expense: snap one with the camera or pick one from the library. Stored on the expense as a
  * compressed JPEG data URL (about 100 KB), so it works offline and syncs with the rest of the trip.
  */
-export function ReceiptField({ value, onChange }: { value?: string; onChange: (v: string | undefined) => void }) {
+/** `row`: drawn as one row of a grouped list (no card of its own). */
+export function ReceiptField({ value, onChange, row }: { value?: string; onChange: (v: string | undefined) => void; row?: boolean }) {
+  const card = row ? 'px-3.5 py-2' : 'mt-3 rounded-2xl bg-surface-2 p-1.5'
   const { showToast } = useAppState('showToast')
   const t = useT()
   const [busy, setBusy] = useState(false)
@@ -38,7 +40,7 @@ export function ReceiptField({ value, onChange }: { value?: string; onChange: (v
 
   if (busy) {
     return (
-      <div className="mt-3 flex h-14 items-center justify-center gap-2 rounded-2xl bg-surface-2 text-sm font-semibold text-muted">
+      <div className={`flex items-center justify-center gap-2 text-sm font-semibold text-muted ${row ? 'h-14' : 'mt-3 h-14 rounded-2xl bg-surface-2'}`}>
         <Loader2 className="size-4 animate-spin" />{t('Adding receipt…')}
       </div>
     )
@@ -46,12 +48,14 @@ export function ReceiptField({ value, onChange }: { value?: string; onChange: (v
 
   if (!value) {
     return (
-      <div className="mt-3 flex items-center gap-2 rounded-2xl bg-surface-2 p-1.5">
-        <span className="flex items-center gap-1.5 ps-2 text-xs font-semibold text-muted"><Receipt className="size-4" />{t('Receipt')}</span>
-        <label className="ms-auto inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-surface px-3 py-2 text-[13px] font-semibold active:bg-surface-3">
+      <div className={`flex items-center gap-2 ${card}`}>
+        {row
+          ? <span className="flex min-w-0 items-center gap-3 truncate text-[15px] font-semibold"><span className="grid size-8 place-items-center"><Receipt className="size-5 text-aurora" /></span>{t('Receipt')}</span>
+          : <span className="flex items-center gap-1.5 ps-2 text-xs font-semibold text-muted"><Receipt className="size-4" />{t('Receipt')}</span>}
+        <label className={`ms-auto inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl py-2 text-[13px] font-semibold active:bg-surface-3 ${row ? 'bg-surface-3/60 px-2.5' : 'bg-surface px-3'}`}>
           <Camera className="size-4 text-aurora" />{t('Take photo')}{input(true)}
         </label>
-        <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-surface px-3 py-2 text-[13px] font-semibold active:bg-surface-3">
+        <label className={`inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl py-2 text-[13px] font-semibold active:bg-surface-3 ${row ? 'bg-surface-3/60 px-2.5' : 'bg-surface px-3'}`}>
           <ImagePlus className="size-4 text-aurora" />{t('Choose')}{input(false)}
         </label>
       </div>
@@ -60,7 +64,7 @@ export function ReceiptField({ value, onChange }: { value?: string; onChange: (v
 
   return (
     <>
-      <div className="mt-3 flex items-center gap-3 rounded-2xl bg-surface-2 p-1.5">
+      <div className={`flex items-center gap-3 ${card}`}>
         <button onClick={() => setViewing(true)} className="shrink-0 overflow-hidden rounded-xl" aria-label={t('View receipt')}>
           {/* eslint-disable-next-line @next/next/no-img-element -- data URL */}
           <img src={value} alt="" className="size-14 object-cover" />

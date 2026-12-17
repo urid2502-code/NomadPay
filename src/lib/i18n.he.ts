@@ -514,4 +514,10 @@ export const HE: Record<string, string> = {
   'How': 'איך',
   'Amounts in {currency}': 'סכומים ב-{currency}',
   'Some changes are not backed up yet. Connect to the internet and try again.': 'יש שינויים שעוד לא גובו. התחבר לאינטרנט ונסה שוב.',
+  'Note': 'הערה',
+  'Add a note': 'הוספת הערה',
+  'Spread across days': 'פיזור על כמה ימים',
+  'Split with {names}': 'מתחלק עם {names}',
+  'Split with friends': 'חלוקה עם חברים',
+  'Hide keypad': 'הסתרת המקלדת',
 }

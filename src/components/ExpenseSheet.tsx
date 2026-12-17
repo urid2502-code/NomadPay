@@ -1,8 +1,8 @@
 'use client'
 
 import { AnimatePresence, motion } from 'framer-motion'
-import { Banknote, CalendarDays, CalendarRange, Check, ChevronDown, CreditCard, Globe2, Landmark, PenLine, Smartphone, Trash2, Users, X } from 'lucide-react'
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { Banknote, CalendarDays, CalendarRange, Check, ChevronDown, ChevronRight, CreditCard, Globe2, Landmark, PenLine, Plus, Smartphone, Trash2, Users, X } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { currentDestination, destinationForDate } from '@/lib/budget'
 import { evaluateExpression, hasOperator } from '@/lib/calc'
 import { guessCategory, PAYMENT_METHODS } from '@/lib/categories'
@@ -30,33 +30,48 @@ const METHOD_ICON: Record<PaymentMethod, ReactNode> = {
   transfer: <Landmark className="size-4" />,
 }
 
-/** Compact "label + current value" button that opens an inline picker below it. */
-function SelectButton({ label, value, icon, active, onClick }: { label: string; value: string; icon: ReactNode; active: boolean; onClick: () => void }) {
+/** One row of the grouped list: icon, current value, a small label and a chevron. */
+function Row({ icon, value, label, onClick, open, tone, trailing }: {
+  icon: ReactNode; value: ReactNode; label?: string; onClick: () => void; open?: boolean; tone?: string; trailing?: ReactNode
+}) {
   return (
-    <button onClick={onClick} className={`flex w-full min-w-0 items-center gap-2.5 rounded-2xl border px-2.5 py-2 text-start ${active ? 'border-aurora/60 bg-aurora/10' : 'border-line bg-surface-2'}`}>
-      {icon}
-      <span className="min-w-0 flex-1">
-        <span className="block text-[10px] font-semibold uppercase tracking-wide text-muted">{label}</span>
-        <span className="block truncate text-sm font-bold">{value}</span>
-      </span>
-      <ChevronDown className={`size-4 shrink-0 text-muted transition-transform ${active ? 'rotate-180' : ''}`} />
+    <button onClick={onClick} className={`flex w-full items-center gap-3 px-3.5 py-2.5 text-start transition-colors active:bg-surface-3 ${open ? 'bg-aurora/5' : ''}`}>
+      <span className="grid size-8 shrink-0 place-items-center">{icon}</span>
+      <span className={`min-w-0 flex-1 truncate text-[15px] font-semibold ${tone ?? ''}`}>{value}</span>
+      {label && <span className="shrink-0 text-xs text-faint">{label}</span>}
+      {trailing ?? <ChevronDown className={`size-4 shrink-0 text-faint transition-transform ${open ? 'rotate-180' : ''}`} />}
     </button>
+  )
+}
+
+/** Expands under a row with a picker. */
+function Reveal({ show, children }: { show: boolean; children: ReactNode }) {
+  return (
+    <AnimatePresence initial={false}>
+      {show && (
+        <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.2 }} className="overflow-hidden">
+          {children}
+        </motion.div>
+      )}
+    </AnimatePresence>
   )
 }
 
 export function ExpenseSheet() {
   const sheet = useApp((s) => s.sheet)
   const close = useApp((s) => s.closeSheet)
+  // The form colours the top of the sheet (handle included) with the category's colour.
+  const [tint, setTint] = useState<string>()
   return (
-    <Sheet open={sheet.open} onClose={close} tall bare>
-      {sheet.open && <ExpenseForm key={sheet.expenseId ?? JSON.stringify(sheet.prefill ?? {})} />}
+    <Sheet open={sheet.open} onClose={close} tall bare tint={tint}>
+      {sheet.open && <ExpenseForm key={sheet.expenseId ?? JSON.stringify(sheet.prefill ?? {})} onTint={setTint} />}
     </Sheet>
   )
 }
 
 const nowTime = () => new Date().toTimeString().slice(0, 5)
 
-function ExpenseForm() {
+function ExpenseForm({ onTint }: { onTint: (tint: string) => void }) {
   const { sheet, trip, destinations, expenses, convert, saveExpense, deleteExpense, closeSheet, showToast } = useAppState('sheet', 'trip', 'destinations', 'expenses', 'convert', 'saveExpense', 'deleteExpense', 'closeSheet', 'showToast')
   const t = useT()
   const cats = useCategories()
@@ -86,7 +101,9 @@ function ExpenseForm() {
   const [method, setMethod] = useState<PaymentMethod>(() => base?.paymentMethod ?? (localStorage.getItem('np-last-method') as PaymentMethod | null) ?? 'cash')
   // Extras are no longer editable here, but values on existing expenses are kept when saving.
   const tags = base?.tags ?? []
-  const notes = base?.notes ?? ''
+  const [notes, setNotes] = useState(base?.notes ?? '')
+  const [noteOpen, setNoteOpen] = useState(!!base?.notes)
+  const noteRef = useRef<HTMLTextAreaElement>(null)
   const [receipt, setReceipt] = useState<string | undefined>(base?.receipt)
   const exclude = base?.excludeFromBudget ?? false
   const [spreadUntil, setSpreadUntil] = useState(base?.spreadUntil ?? '')
@@ -135,6 +152,12 @@ function ExpenseForm() {
           : null
 
   const canSave = amount > 0 && !splitError
+  // "Noa", "Noa, Dan", "Noa, Dan +2": the others in the split (or everyone, if you're not in it).
+  const splitNames = (() => {
+    const ids = sharedPeople.map(([id]) => id).filter((id) => id !== trip.meId)
+    const names = (ids.length ? ids : sharedPeople.map(([id]) => id)).map((id) => trip.people.find((p) => p.id === id)?.name ?? '?')
+    return names.length > 2 ? `${names.slice(0, 2).join(', ')} +${names.length - 2}` : names.join(', ')
+  })()
 
   const save = async () => {
     if (!canSave) return
@@ -180,6 +203,14 @@ function ExpenseForm() {
   }
 
   const dest = destinations.find((d) => d.id === destId)
+  const catColor = cats.meta(category).color
+  const tint = `color-mix(in srgb, ${catColor} 16%, var(--surface))`
+  useEffect(() => onTint(tint), [tint, onTint])
+  const fullDay = (iso: string) => formatDay(iso, { weekday: 'short', month: 'short', day: 'numeric' })
+  // "Today · Dec 17", "Yesterday · Dec 16", otherwise "Mon, Dec 14".
+  const dateLabel = spreadDays > 1
+    ? `${formatDay(date)} – ${formatDay(spreadUntil)}`
+    : relativeDayLabel(date, today) === fullDay(date) ? fullDay(date) : `${relativeDayLabel(date, today)} · ${formatDay(date)}`
   const display = expr || '0'
   const fontSize = display.length > 14 ? 'text-3xl' : display.length > 9 ? 'text-4xl' : 'text-[52px]'
   const quickCurrencies = [...new Set([dest?.currency, home, 'USD', currency].filter(Boolean) as string[])]
@@ -206,8 +237,9 @@ function ExpenseForm() {
         split={split} setSplit={setSplit} people={trip.people} meId={trip.meId}
         amount={amount} homeAmount={homeAmount} home={home} currency={currency} decimals={info.decimals} error={splitError}
       />
-      <div className="flex items-center gap-2 px-5 pb-2" onPointerDownCapture={() => setKeypadOpen(false)}>
-        <label className="relative inline-flex min-w-0 items-center gap-1.5 rounded-full bg-surface-2 px-3 py-1.5 text-[13px] font-semibold">
+      <div className="shrink-0 transition-colors duration-300" style={{ background: tint }}>
+      <div className="flex items-center gap-2 px-5 pb-1" onPointerDownCapture={() => setKeypadOpen(false)}>
+        <label className="relative inline-flex min-w-0 items-center gap-1.5 rounded-full bg-surface/70 px-3 py-1.5 text-[13px] font-semibold">
           <Flag d={dest ?? { flag: '🌍' }} size="xs" />
           <span className="truncate">{dest?.name ?? t('No destination')}</span>
           <ChevronDown className="size-3.5 text-muted" />
@@ -224,28 +256,52 @@ function ExpenseForm() {
             <option value="">{t('No destination')}</option>
           </select>
         </label>
-        <button onClick={() => { setDateOpen((v) => !v); setPicker(null) }} className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-semibold ${dateOpen ? 'bg-aurora/15 text-aurora' : 'bg-surface-2'}`}>
-          {spreadDays > 1 ? <CalendarRange className="size-3.5" /> : <CalendarDays className="size-3.5 text-muted" />}
-          <span className="num">{spreadDays > 1 ? `${formatDay(date)} – ${formatDay(spreadUntil)}` : relativeDayLabel(date, today)}</span>
-        </button>
-        <button
-          onClick={() => { setSplitOn(true); setSplitOpen(true); setDateOpen(false); setPicker(null); haptic(6) }}
-          className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-semibold ${splitOn ? (splitError ? 'bg-amber/15 text-amber' : 'bg-aurora/15 text-aurora') : 'bg-surface-2'}`}
-          aria-label={t('Split')}
-        >
-          <Users className={`size-3.5 ${splitOn ? '' : 'text-muted'}`} />
-          <span className="num">{splitOn ? `${t('Split')} · ${sharedPeople.length}` : t('Split')}</span>
-        </button>
         <div className="ms-auto flex items-center gap-1.5">
           {existing && (
             <button onClick={remove} className="grid size-9 place-items-center rounded-full bg-coral/10 text-coral" aria-label={t('Delete')}>
               <Trash2 className="size-4" />
             </button>
           )}
-          <button onClick={closeSheet} className="grid size-9 place-items-center rounded-full bg-surface-2 text-muted" aria-label={t('Close')}>
+          <button onClick={closeSheet} className="grid size-9 place-items-center rounded-full bg-surface/70 text-muted" aria-label={t('Close')}>
             <X className="size-4" />
           </button>
         </div>
+      </div>
+
+          <div className="flex flex-col items-center px-5 pb-4 pt-1">
+    <div className="flex w-full items-center gap-3" dir="ltr">
+      <button
+        onClick={() => { setPicker((p) => (p === 'category' ? null : 'category')); setDateOpen(false); setKeypadOpen(false); haptic(5) }}
+        aria-label={`${t('Category')}: ${cats.meta(category).label}`}
+        className="flex shrink-0 flex-col items-center gap-1"
+      >
+        <CategoryTile color={catColor} glyph={cats.meta(category).glyph} className={`size-14 rounded-full ring-offset-2 transition ${picker === 'category' ? 'ring-2' : ''}`} glyphClass="size-6" />
+        <span className="max-w-[76px] truncate text-[11px] font-semibold text-muted">{cats.meta(category).label}</span>
+      </button>
+      <div className="flex min-w-0 flex-1 items-baseline justify-end gap-2">
+      <button onClick={() => setPicker((p) => (p === 'currency' ? null : 'currency'))}             className="num shrink-0 rounded-xl bg-surface/70 px-2.5 py-1 text-base font-bold text-muted transition-colors hover:text-ink">
+        {info.symbol} <span className="text-xs">{currency}</span>
+      </button>
+      <button data-amount onClick={() => { setKeypadOpen((v) => !v); haptic(5) }} aria-label={t('Amount')} className={`min-w-0 rounded-2xl px-1.5 ${keypadOpen ? '' : 'bg-surface/50'}`}>
+        <motion.span key={display.length} initial={{ scale: 0.97 }} animate={{ scale: 1 }} className={`num font-display block ${fontSize} font-extrabold tracking-tight ${keypadOpen ? '' : 'text-muted'}`}>
+          {display}
+        </motion.span>
+      </button>
+      </div>
+    </div>
+    <div className="num mt-1 flex min-h-5 w-full flex-wrap items-center justify-end gap-1.5 text-sm text-muted">
+      {hasOperator(expr) && amount > 0 && <span className="font-semibold text-ink">= {formatMoney(amount, currency, { decimals: info.decimals ? 2 : 0 })}</span>}
+      {currency !== home ? (
+        <>
+          <span className="font-semibold text-aurora">≈ {formatMoney(homeAmount, home, { decimals: homeAmount < 1000 ? 2 : 0 })}</span>
+          <span className="text-faint" dir="ltr">· 1 {currency} = {conversion.rate < 0.01 ? conversion.rate.toFixed(6) : conversion.rate.toFixed(4)} {home}</span>
+          <span className={`rounded px-1 text-[10px] font-bold uppercase ${conversion.source === 'live' ? 'bg-aurora/15 text-aurora' : conversion.source === 'manual' ? 'bg-indigo/15 text-indigo' : 'bg-amber/15 text-amber'}`}>{t(conversion.source)}</span>
+        </>
+      ) : !hasOperator(expr) && <span className="text-faint">{t('Home currency')}</span>}
+    </div>
+    {sheet.prefill?.source === 'apple_pay' && <div className="mt-1.5"><ApplePayBadge /></div>}
+  </div>
+
       </div>
 
       <div
@@ -253,65 +309,109 @@ function ExpenseForm() {
         // Tapping anything except the amount puts the keypad away; tapping the amount toggles it.
         onPointerDownCapture={(e) => { if (!(e.target as HTMLElement).closest('[data-amount]')) setKeypadOpen(false) }}
       >
-        <AnimatePresence initial={false}>
-          {dateOpen && (
-            <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.2 }} className="overflow-hidden">
-              <div className="pb-2 pt-1">
-                <RangeCalendar start={date} end={spreadUntil} onChange={(start, end) => { setDate(start); setSpreadUntil(end) }} />
-                <button onClick={() => setDateOpen(false)} className="mt-2 w-full rounded-xl bg-surface-2 py-2 text-sm font-bold text-aurora">{t('Done')}</button>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        <div className="flex flex-col items-center pb-1 pt-2">
-          <div className="flex items-baseline gap-2" dir="ltr">
-            <button onClick={() => setPicker((p) => (p === 'currency' ? null : 'currency'))}             className="num rounded-xl bg-surface-2 px-2.5 py-1 text-base font-bold text-muted transition-colors hover:text-ink">
-              {info.symbol} <span className="text-xs">{currency}</span>
-            </button>
-            <button data-amount onClick={() => { setKeypadOpen((v) => !v); haptic(5) }} aria-label={t('Amount')} className={`rounded-2xl px-1.5 ${keypadOpen ? '' : 'bg-surface-2/60'}`}>
-              <motion.span key={display.length} initial={{ scale: 0.97 }} animate={{ scale: 1 }} className={`num font-display block ${fontSize} font-extrabold tracking-tight ${keypadOpen ? '' : 'text-muted'}`}>
-                {display}
-              </motion.span>
-            </button>
+        {/* Category picker (opened from the icon next to the amount) */}
+    <Reveal show={picker === 'category'}>
+          <div className="grid grid-cols-4 gap-1.5 pt-3">
+            {cats.list.map((c) => {
+              const on = category === c.id
+              return (
+                <button
+                  key={c.id}
+                  onClick={() => { setCategory(c.id); setCategoryTouched(true); setPicker(null); haptic(5) }}
+                  className={`flex flex-col items-center gap-1 rounded-2xl px-1 py-2.5 ${on ? 'ring-2' : 'bg-surface-2 active:bg-surface-3'}`}
+                  style={on ? { background: `${c.color}22`, ['--tw-ring-color' as string]: c.color } : undefined}
+                >
+                  <CategoryTile color={c.color} glyph={c.glyph} className="size-9 rounded-xl" glyphClass="size-[18px]" />
+                  <span className="line-clamp-2 w-full hyphens-auto break-words text-center text-[10.5px] font-semibold leading-tight tracking-tight">{c.label}</span>
+                </button>
+              )
+            })}
           </div>
-          <div className="num mt-1 flex min-h-5 flex-wrap items-center justify-center gap-1.5 text-sm text-muted">
-            {hasOperator(expr) && amount > 0 && <span className="font-semibold text-ink">= {formatMoney(amount, currency, { decimals: info.decimals ? 2 : 0 })}</span>}
-            {currency !== home ? (
-              <>
-                <span className="font-semibold text-aurora">≈ {formatMoney(homeAmount, home, { decimals: homeAmount < 1000 ? 2 : 0 })}</span>
-                <span className="text-faint" dir="ltr">· 1 {currency} = {conversion.rate < 0.01 ? conversion.rate.toFixed(6) : conversion.rate.toFixed(4)} {home}</span>
-                <span className={`rounded px-1 text-[10px] font-bold uppercase ${conversion.source === 'live' ? 'bg-aurora/15 text-aurora' : conversion.source === 'manual' ? 'bg-indigo/15 text-indigo' : 'bg-amber/15 text-amber'}`}>{t(conversion.source)}</span>
-              </>
-            ) : !hasOperator(expr) && <span className="text-faint">{t('Home currency')}</span>}
-          </div>
-          {sheet.prefill?.source === 'apple_pay' && <div className="mt-1.5"><ApplePayBadge /></div>}
-        </div>
+        </Reveal>
 
-        <div className="mt-3 grid grid-cols-2 gap-2">
-          <div className="col-span-2">
-            <SelectButton
-              active={picker === 'category'} onClick={() => setPicker((p) => (p === 'category' ? null : 'category'))}
-              label={t('Category')} value={cats.meta(category).label}
-              icon={<CategoryTile color={cats.meta(category).color} glyph={cats.meta(category).glyph} className="size-8 rounded-lg" glyphClass="size-4" />}
+        {/* What it was, with an optional note */}
+        <div className="mt-3 rounded-2xl bg-surface-2 ring-aurora/40 transition-shadow focus-within:ring-2">
+          <div className="flex items-center gap-3 ps-3.5 pe-2">
+            <PenLine className="size-5 shrink-0 text-aurora" />
+          <input
+              className="h-14 min-w-0 flex-1 bg-transparent text-[15px] font-semibold outline-none placeholder:font-normal placeholder:text-faint" placeholder={t('What was it? ({category})', { category: cats.meta(category).label })} value={title} dir="auto" {...focusProps}
+              enterKeyHint="done" onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }}
+              onChange={(e) => {
+                setTitle(e.target.value)
+                if (!categoryTouched) {
+                  const g = guessCategory(e.target.value)
+                  if (g !== 'other') setCategory(g)
+                }
+              }}
             />
+            {!noteOpen && (
+              <button onClick={() => { setNoteOpen(true); setTimeout(() => noteRef.current?.focus(), 30) }} className="inline-flex shrink-0 items-center gap-1 rounded-full bg-surface-3/60 px-3 py-1.5 text-[13px] font-semibold text-muted">
+                <Plus className="size-3.5" />{t('Note')}
+              </button>
+            )}
           </div>
-          <SelectButton
-            active={picker === 'method'} onClick={() => setPicker((p) => (p === 'method' ? null : 'method'))}
-            label={t('Paid with')} value={t(PAYMENT_METHODS.find((p) => p.id === method)?.label ?? '')}
-            icon={<span className="grid size-8 place-items-center rounded-lg bg-surface text-muted">{METHOD_ICON[method]}</span>}
-          />
-          <SelectButton
-            active={picker === 'currency'} onClick={() => setPicker((p) => (p === 'currency' ? null : 'currency'))}
-            label={t('Currency')} value={currency}
-            icon={<span className="num grid size-8 place-items-center rounded-lg bg-surface text-sm font-extrabold text-muted">{info.symbol}</span>}
-          />
+          {noteOpen && (
+            <div className="border-t border-line px-3.5 py-2">
+              <textarea
+                ref={noteRef} rows={2} value={notes} dir="auto" {...focusProps}
+                onChange={(e) => setNotes(e.target.value)}
+                placeholder={t('Add a note')}
+                className="block w-full resize-none bg-transparent text-sm outline-none placeholder:text-faint"
+              />
+            </div>
+          )}
         </div>
 
-        <AnimatePresence initial={false}>
-          {picker === 'currency' && (
-            <motion.div key="cur" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.2 }} className="overflow-hidden">
-              <div className="mt-2 max-h-64 divide-y divide-line overflow-y-auto overscroll-contain rounded-2xl bg-surface-2" dir="ltr">
+        {/* When */}
+        <div className="mt-3 overflow-hidden rounded-2xl bg-surface-2">
+          <div className="flex items-center gap-3 ps-3.5 pe-2">
+            <button onClick={() => { setDateOpen((v) => !v); setPicker(null) }} className="flex h-14 min-w-0 flex-1 items-center gap-3 text-start">
+              {spreadDays > 1 ? <CalendarRange className="size-5 shrink-0 text-aurora" /> : <CalendarDays className="size-5 shrink-0 text-aurora" />}
+              <span className="num truncate text-[15px] font-semibold">{dateLabel}</span>
+            </button>
+            <button
+              onClick={() => { setDateOpen(true); setPicker(null) }}
+              className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-3 py-1.5 text-[13px] font-semibold ${spreadDays > 1 ? 'bg-aurora/15 text-aurora' : 'bg-surface-3/60 text-muted'}`}
+            >
+              {spreadDays > 1 ? t('{n} days', { n: spreadDays }) : t('Spread across days')}
+            </button>
+          </div>
+          <Reveal show={dateOpen}>
+            <div className="px-2 pb-2">
+              <RangeCalendar start={date} end={spreadUntil} onChange={(start, end) => { setDate(start); setSpreadUntil(end) }} />
+              <button onClick={() => setDateOpen(false)} className="mt-2 w-full rounded-xl bg-surface py-2 text-sm font-bold text-aurora">{t('Done')}</button>
+            </div>
+          </Reveal>
+        </div>
+
+        {/* Details */}
+        <div className="mt-3 divide-y divide-line overflow-hidden rounded-2xl bg-surface-2">
+          <div>
+            <Row
+              open={picker === 'method'} onClick={() => { setPicker((p) => (p === 'method' ? null : 'method')); setDateOpen(false) }}
+              icon={<span className="text-aurora [&>svg]:size-5">{METHOD_ICON[method]}</span>}
+              value={t(PAYMENT_METHODS.find((p) => p.id === method)?.label ?? '')} label={t('Paid with')}
+            />
+            <Reveal show={picker === 'method'}>
+              <div className="mx-2 mb-2 divide-y divide-line overflow-hidden rounded-xl bg-surface">
+                {PAYMENT_METHODS.map((p) => (
+                  <button key={p.id} onClick={() => { setMethod(p.id); setPicker(null); haptic(5) }} className="flex w-full items-center gap-3 px-3.5 py-3 text-start text-sm font-semibold active:bg-surface-3">
+                    <span className="text-muted">{METHOD_ICON[p.id]}</span>
+                    <span className="flex-1">{t(p.label)}</span>
+                    {method === p.id && <Check className="size-4 text-aurora" />}
+                  </button>
+                ))}
+              </div>
+            </Reveal>
+          </div>
+          <div>
+            <Row
+              open={picker === 'currency'} onClick={() => { setPicker((p) => (p === 'currency' ? null : 'currency')); setDateOpen(false) }}
+              icon={<span className="num text-base font-extrabold text-aurora">{info.symbol}</span>}
+              value={<>{currency} <span className="font-normal text-muted">· {info.name}</span></>} label={t('Currency')}
+            />
+            <Reveal show={picker === 'currency'}>
+              <div className="mx-2 mb-2 max-h-64 divide-y divide-line overflow-y-auto overscroll-contain rounded-xl bg-surface" dir="ltr">
                 {[...quickCurrencies, ...CURRENCIES.map((c) => c.code).filter((c) => !quickCurrencies.includes(c))].map((code) => (
                   <button
                     key={code}
@@ -325,59 +425,18 @@ function ExpenseForm() {
                   </button>
                 ))}
               </div>
-            </motion.div>
-          )}
-          {picker === 'category' && (
-            <motion.div key="cat" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.2 }} className="overflow-hidden">
-              <div className="grid grid-cols-4 gap-1.5 px-0.5 pb-1 pt-2">
-                {cats.list.map((c) => {
-                  const on = category === c.id
-                  return (
-                    <button
-                      key={c.id}
-                      onClick={() => { setCategory(c.id); setCategoryTouched(true); setPicker(null); haptic(5) }}
-                      className={`flex flex-col items-center gap-1 rounded-2xl px-1 py-2.5 ${on ? 'ring-2' : 'bg-surface-2 active:bg-surface-3'}`}
-                      style={on ? { background: `${c.color}22`, ['--tw-ring-color' as string]: c.color } : undefined}
-                    >
-                      <CategoryTile color={c.color} glyph={c.glyph} className="size-9 rounded-xl" glyphClass="size-[18px]" />
-                      <span className="line-clamp-2 w-full hyphens-auto break-words text-center text-[10.5px] font-semibold leading-tight tracking-tight">{c.label}</span>
-                    </button>
-                  )
-                })}
-              </div>
-            </motion.div>
-          )}
-          {picker === 'method' && (
-            <motion.div key="method" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.2 }} className="overflow-hidden">
-              <div className="mt-2 divide-y divide-line overflow-hidden rounded-2xl bg-surface-2">
-                {PAYMENT_METHODS.map((p) => (
-                  <button key={p.id} onClick={() => { setMethod(p.id); setPicker(null); haptic(5) }} className="flex w-full items-center gap-3 px-3.5 py-3 text-start text-sm font-semibold active:bg-surface-3">
-                    <span className="text-muted">{METHOD_ICON[p.id]}</span>
-                    <span className="flex-1">{t(p.label)}</span>
-                    {method === p.id && <Check className="size-4 text-aurora" />}
-                  </button>
-                ))}
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        <div className="relative mt-3">
-          <PenLine className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-faint" />
-          <input
-            className="field ps-9" placeholder={t('What was it? ({category})', { category: cats.meta(category).label })} value={title} dir="auto" {...focusProps}
-            enterKeyHint="done" onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }}
-            onChange={(e) => {
-              setTitle(e.target.value)
-              if (!categoryTouched) {
-                const g = guessCategory(e.target.value)
-                if (g !== 'other') setCategory(g)
-              }
-            }}
+            </Reveal>
+          </div>
+          <Row
+            onClick={() => { setSplitOn(true); setSplitOpen(true); setDateOpen(false); setPicker(null); haptic(6) }}
+            icon={<Users className={`size-5 ${splitOn && splitError ? 'text-amber' : 'text-aurora'}`} />}
+            value={splitOn ? (splitError ?? t('Split with {names}', { names: splitNames })) : t('Split with friends')}
+            tone={splitOn ? (splitError ? 'text-amber' : 'text-aurora') : undefined}
+            label={splitOn && !splitError ? t('Split') : undefined}
+            trailing={<ChevronRight className="size-4 shrink-0 text-faint rtl:rotate-180" />}
           />
+          <ReceiptField row value={receipt} onChange={setReceipt} />
         </div>
-
-        <ReceiptField value={receipt} onChange={setReceipt} />
 
       </div>
 
@@ -385,6 +444,11 @@ function ExpenseForm() {
         <AnimatePresence initial={false}>
           {keypadOpen && !textFocus && (
             <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden" dir="ltr">
+              <div className="flex justify-end pb-1">
+                <button onClick={() => setKeypadOpen(false)} className="grid h-7 w-10 place-items-center rounded-full text-muted active:bg-surface-2" aria-label={t('Hide keypad')}>
+                  <ChevronDown className="size-5" />
+                </button>
+              </div>
               <div className="pb-2.5"><Keypad onKey={(k) => setExpr((x) => applyKey(x, k))} /></div>
             </motion.div>
           )}

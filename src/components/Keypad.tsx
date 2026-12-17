@@ -5,7 +5,7 @@ import { Delete } from 'lucide-react'
 import { useRef } from 'react'
 import { haptic } from './ui'
 
-const KEYS = ['7', '8', '9', '÷', '4', '5', '6', '×', '1', '2', '3', '−', '.', '0', '⌫', '+'] as const
+const KEYS = ['1', '2', '3', '÷', '4', '5', '6', '×', '7', '8', '9', '−', '.', '0', '⌫', '+'] as const
 const OPS = new Set(['÷', '×', '−', '+'])
 
 export function applyKey(expr: string, key: string): string {
@@ -49,8 +49,8 @@ export function Keypad({ onKey }: { onKey: (key: string) => void }) {
             onPointerUp={() => clearTimeout(holdTimer.current)}
             onPointerLeave={() => clearTimeout(holdTimer.current)}
             aria-label={k === '⌫' ? 'Backspace (hold to clear)' : k}
-            className={`num grid h-[52px] place-items-center rounded-2xl text-[22px] font-semibold transition-colors ${
-              op ? 'bg-aurora/10 text-aurora' : 'bg-surface-2 active:bg-surface-3'
+            className={`num grid h-12 place-items-center rounded-full text-[22px] font-medium transition-colors active:bg-surface-3 ${
+              op ? 'bg-surface-2 text-aurora' : 'bg-surface-2'
             }`}
           >
             {k === '⌫' ? <Delete className="size-5" /> : k}
