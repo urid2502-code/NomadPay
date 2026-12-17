@@ -29,10 +29,23 @@ export function flagPalette(code: string | null | undefined): [string, string] |
   return code ? PALETTE[code.toUpperCase()] ?? null : null
 }
 
-const EURO = ['AT', 'BE', 'CY', 'DE', 'EE', 'ES', 'FI', 'FR', 'GR', 'HR', 'IE', 'IT', 'LT', 'LU', 'LV', 'MT', 'NL', 'PT', 'SI', 'SK']
+const EURO = ['AT', 'BE', 'CY', 'DE', 'EE', 'ES', 'FI', 'FR', 'GR', 'HR', 'IE', 'IT', 'LT', 'LU', 'LV', 'MT', 'NL', 'PT', 'SI', 'SK',
+  'BG', 'ME', 'XK', 'AD', 'MC', 'SM', 'VA']
+/** Countries that pay in US dollars. */
+const DOLLAR = ['EC', 'SV', 'PA', 'PR', 'TL']
 
 /** Local currency suggestion for a country (only currencies the app knows about). */
 export const COUNTRY_CURRENCY: Record<string, string> = {
   IL: 'ILS', US: 'USD', TH: 'THB', VN: 'VND', NP: 'NPR', IN: 'INR', LA: 'LAK', KH: 'USD', ID: 'IDR', MY: 'MYR',
   LK: 'LKR', PH: 'PHP', JP: 'JPY', GB: 'GBP', ...Object.fromEntries(EURO.map((c) => [c, 'EUR'])),
+  ...Object.fromEntries(DOLLAR.map((c) => [c, 'USD'])),
+  AU: 'AUD', NZ: 'NZD', CA: 'CAD', MX: 'MXN', BR: 'BRL', AR: 'ARS', CL: 'CLP', CO: 'COP', PE: 'PEN', BO: 'BOB', PY:
+  'PYG', UY: 'UYU', CR: 'CRC', GT: 'GTQ', DO: 'DOP', CH: 'CHF', LI: 'CHF', SE: 'SEK', NO: 'NOK', DK: 'DKK', GL: 'DKK',
+  FO: 'DKK', IS: 'ISK', PL: 'PLN', CZ: 'CZK', HU: 'HUF', RO: 'RON', RS: 'RSD', AL: 'ALL', MK: 'MKD', BA: 'BAM', GE:
+  'GEL', AM: 'AMD', AZ: 'AZN', TR: 'TRY', UA: 'UAH', AE: 'AED', SA: 'SAR', QA: 'QAR', OM: 'OMR', JO: 'JOD', EG: 'EGP',
+  MA: 'MAD', TN: 'TND', ZA: 'ZAR', KE: 'KES', TZ: 'TZS', UG: 'UGX', RW: 'RWF', ET: 'ETB', NA: 'NAD', BW: 'BWP', MU:
+  'MUR', MG: 'MGA', SN: 'XOF', CI: 'XOF', ML: 'XOF', BF: 'XOF', NE: 'XOF', TG: 'XOF', BJ: 'XOF', GW: 'XOF', CM: 'XAF',
+  GA: 'XAF', CG: 'XAF', TD: 'XAF', CF: 'XAF', GQ: 'XAF', CN: 'CNY', HK: 'HKD', TW: 'TWD', KR: 'KRW', SG: 'SGD', MM:
+  'MMK', MV: 'MVR', PK: 'PKR', BD: 'BDT', BT: 'BTN', UZ: 'UZS', KZ: 'KZT', KG: 'KGS', MN: 'MNT', FJ: 'FJD', PF: 'XPF',
+  NC: 'XPF',
 }

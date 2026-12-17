@@ -89,8 +89,8 @@ function ExpenseForm({ onTint }: { onTint: (tint: string) => void }) {
   const destCurrency = (id: string | null) => destinations.find((d) => d.id === id)?.currency
 
   const [expr, setExpr] = useState(base?.amount ? String(base.amount) : '')
-  // New expenses default to the currency of the last one saved (then the destination's, then home).
-  const [currency, setCurrency] = useState(() => base?.currency ?? localStorage.getItem('np-last-currency') ?? destCurrency(initialDest) ?? home)
+  // New expenses default to the local currency of the country you're in (without one, the last currency used, then home).
+  const [currency, setCurrency] = useState(() => base?.currency ?? destCurrency(initialDest) ?? localStorage.getItem('np-last-currency') ?? home)
   const [currencyTouched, setCurrencyTouched] = useState(!!base?.currency)
   const [category, setCategory] = useState<CategoryId>(base?.category ?? 'food')
   const [categoryTouched, setCategoryTouched] = useState(!!base?.category)
