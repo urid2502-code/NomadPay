@@ -247,7 +247,7 @@ function ExpenseForm({ onTint }: { onTint: (tint: string) => void }) {
       />
       <div className="shrink-0 transition-colors duration-300" style={{ background: tint }}>
         <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 pb-1" dir="ltr" onPointerDownCapture={() => setKeypadOpen(false)}>
-          <button onClick={closeSheet} className="grid size-11 shrink-0 place-items-center justify-self-start rounded-full bg-surface/70 text-muted" aria-label={t('Close')}>
+          <button onClick={closeSheet} className="grid size-12 shrink-0 place-items-center justify-self-start rounded-full bg-surface/70 text-muted" aria-label={t('Close')}>
             <X className="size-5" />
           </button>
           <label className="relative inline-flex min-w-0 max-w-[52vw] items-center gap-1.5 rounded-full bg-surface/70 px-3 py-1.5 text-[13px] font-semibold">
@@ -269,14 +269,14 @@ function ExpenseForm({ onTint }: { onTint: (tint: string) => void }) {
           </label>
           <div className="flex items-center gap-2 justify-self-end">
             {existing && (
-              <button onClick={remove} className="grid size-11 place-items-center rounded-full bg-coral/10 text-coral" aria-label={t('Delete')}>
+              <button onClick={remove} className="grid size-12 place-items-center rounded-full bg-coral/10 text-coral" aria-label={t('Delete')}>
                 <Trash2 className="size-[18px]" />
               </button>
             )}
             <motion.button
               whileTap={{ scale: 0.92 }} disabled={!canSave} onClick={save}
               aria-label={existing ? t('Update') : t('Save')}
-              className="grid size-11 place-items-center rounded-full text-white shadow-lg transition-opacity disabled:opacity-35"
+              className="grid size-12 place-items-center rounded-full text-white shadow-lg transition-opacity disabled:opacity-35"
               style={{ background: catColor, boxShadow: `0 6px 18px ${catColor}55` }}
             >
               <Check className="size-[22px]" strokeWidth={2.8} />
@@ -285,7 +285,7 @@ function ExpenseForm({ onTint }: { onTint: (tint: string) => void }) {
         </div>
 
         {/* Category (left) and amount (right), on one line */}
-        <div className="flex flex-col px-5 pb-4 pt-3">
+        <div className="flex flex-col px-4 pb-4 pt-3">
           <div className="flex w-full items-center gap-3" dir="ltr">
             <button
               onClick={() => { setPicker((p) => (p === 'category' ? null : 'category')); setDateOpen(false); setKeypadOpen(false); haptic(5) }}
