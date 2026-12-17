@@ -10,6 +10,7 @@ import { formatDay } from '@/lib/dates'
 import { isShared } from '@/lib/split'
 import type { Expense, HomeCurrency } from '@/lib/types'
 import { CategoryIcon } from './CategoryIcon'
+import { Flag } from './Flag'
 import { haptic } from './ui'
 
 export function ApplePayBadge({ small }: { small?: boolean }) {
@@ -41,6 +42,8 @@ function ExpenseRowImpl({ e, home, onClick, showDate, swipe }: { e: Expense; hom
   const editOpacity = useTransform(x, [0, THRESHOLD], [0, 1])
   const deleteOpacity = useTransform(x, [-THRESHOLD, 0], [1, 0])
   const foreign = e.currency !== home
+  // The country the expense belongs to (shown next to the category).
+  const dest = useApp((s) => (e.destinationId ? s.destinations.find((d) => d.id === e.destinationId && !d.deleted) : undefined))
 
   const onDragEnd = async (_: unknown, info: PanInfo) => {
     setTimeout(() => { dragged.current = false }, 50)
@@ -69,11 +72,18 @@ function ExpenseRowImpl({ e, home, onClick, showDate, swipe }: { e: Expense; hom
         </div>
         <div className="mt-0.5 flex items-center gap-1.5 text-xs text-muted">
           <span className="size-1.5 shrink-0 rounded-full" style={{ background: cats.meta(e.category).color }} />
-          {showDate ? <span className="num">{formatDay(e.date)}</span> : <span className="truncate">{cats.meta(e.category).label}</span>}
+          {showDate ? <span className="num shrink-0">{formatDay(e.date)}</span> : <span className="max-w-[55%] shrink-0 truncate">{cats.meta(e.category).label}</span>}
+          {dest && (
+            <span className="inline-flex min-w-0 shrink items-center gap-1">
+              <span className="text-faint">·</span>
+              <Flag d={dest} size="xs" className="shrink-0" />
+              <span className="truncate" dir="auto">{dest.name}</span>
+            </span>
+          )}
           {e.receipt && <Paperclip className="size-3 shrink-0" aria-label={t('Receipt attached')} />}
-          {e.spreadUntil && <span className="inline-flex items-center gap-0.5"><CalendarRange className="size-3" />{t('Spread')}</span>}
-          {e.excludeFromBudget && <span className="inline-flex items-center gap-0.5"><EyeOff className="size-3" />{t('Excluded')}</span>}
-          {isShared(e) && <span className="inline-flex items-center gap-0.5"><Users className="size-3" />{t('Split')}</span>}
+          {e.spreadUntil && <span className="inline-flex shrink-0 items-center gap-0.5"><CalendarRange className="size-3" />{t('Spread')}</span>}
+          {e.excludeFromBudget && <span className="inline-flex shrink-0 items-center gap-0.5"><EyeOff className="size-3" />{t('Excluded')}</span>}
+          {isShared(e) && <span className="inline-flex shrink-0 items-center gap-0.5"><Users className="size-3" />{t('Split')}</span>}
           {e.tags.slice(0, 1).map((tag) => <span key={tag} dir="ltr" className="truncate text-cyan">{tag}</span>)}
         </div>
       </div>
