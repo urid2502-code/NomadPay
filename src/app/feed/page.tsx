@@ -161,7 +161,10 @@ export default function FeedPage() {
             <section key={date} className="cv-auto mt-3">
               <div className="flex items-baseline justify-between px-2 pb-1">
                 <h3 className="text-[13px] font-bold">{relativeDayLabel(date)}</h3>
-                <span className="num text-xs font-semibold text-muted">{t('your share {amount}', { amount: formatMoney(dayTotal, home) })}</span>
+                <span className="num text-xs font-semibold text-muted">
+                  {/* "your share" only when that day has a split expense; otherwise it's simply the day's total */}
+                  {items.some(({ e }) => isShared(e)) ? t('your share {amount}', { amount: formatMoney(dayTotal, home) }) : formatMoney(dayTotal, home)}
+                </span>
               </div>
               <div className="card p-1.5">
                 <AnimatePresence initial={false}>
