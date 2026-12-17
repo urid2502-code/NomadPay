@@ -294,19 +294,20 @@ function ExpenseForm({ onTint }: { onTint: (tint: string) => void }) {
             >
               <CategoryTile color={catColor} glyph={cats.meta(category).glyph} className={`size-12 rounded-full ring-offset-2 transition ${picker === 'category' ? 'ring-2' : ''}`} glyphClass="size-6" />
             </button>
-            <div className="flex min-w-0 flex-1 items-baseline justify-end gap-2">
-              <button
-                onClick={() => { setCurrencyOpen(true); setPicker(null); setDateOpen(false); setKeypadOpen(false); haptic(5) }}
-                aria-label={`${t('Currency')}: ${currency}`}
-                className="num inline-flex shrink-0 items-center gap-1 rounded-xl bg-surface/70 px-2.5 py-1 text-base font-bold text-muted transition-colors hover:text-ink"
-              >
-                {info.symbol} <span className="text-xs">{currency}</span>
-                <ChevronDown className="size-3.5" />
-              </button>
+            <div className="flex min-w-0 flex-1 items-center justify-end gap-2">
               <button data-amount onClick={() => { setKeypadOpen((v) => !v); haptic(5) }} aria-label={t('Amount')} className={`min-w-0 rounded-2xl px-1.5 ${keypadOpen ? '' : 'bg-surface/50'}`}>
                 <motion.span key={display.length} initial={{ scale: 0.97 }} animate={{ scale: 1 }} className={`num font-display block ${fontSize} font-extrabold tracking-tight ${keypadOpen ? '' : 'text-muted'}`}>
                   {display}
                 </motion.span>
+              </button>
+              {/* Currency: a square chip in the category colour, right of the amount */}
+              <button
+                onClick={() => { setCurrencyOpen(true); setPicker(null); setDateOpen(false); setKeypadOpen(false); haptic(5) }}
+                aria-label={`${t('Currency')}: ${currency}`}
+                className="num grid h-12 min-w-12 shrink-0 place-items-center rounded-2xl px-2 text-[15px] font-bold text-white shadow-md transition-transform active:scale-95"
+                style={{ background: catColor, boxShadow: `0 4px 14px ${catColor}44` }}
+              >
+                {currency}
               </button>
             </div>
           </div>
