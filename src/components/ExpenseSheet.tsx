@@ -20,7 +20,7 @@ import { applyKey, Keypad } from './Keypad'
 import { RangeCalendar } from './RangeCalendar'
 import { ReceiptField } from './ReceiptField'
 import { SplitSheet } from './SplitSheet'
-import { Sheet } from './Sheet'
+import { Sheet, useKeyboardFrame } from './Sheet'
 import { haptic } from './ui'
 
 const METHOD_ICON: Record<PaymentMethod, ReactNode> = {
@@ -64,7 +64,7 @@ export function ExpenseSheet() {
   // The form colours the top of the sheet (handle included) with the category's colour.
   const [tint, setTint] = useState<string>()
   return (
-    <Sheet open={sheet.open} onClose={close} tall bare tint={tint}>
+    <Sheet open={sheet.open} onClose={close} tall bare tint={tint} keyboardOver>
       {sheet.open && <ExpenseForm key={sheet.expenseId ?? JSON.stringify(sheet.prefill ?? {})} onTint={setTint} />}
     </Sheet>
   )
@@ -206,6 +206,7 @@ function ExpenseForm({ onTint }: { onTint: (tint: string) => void }) {
 
   const dest = destinations.find((d) => d.id === destId)
   const catColor = cats.meta(category).color
+  const keyboard = useKeyboardFrame()
   const tint = `color-mix(in srgb, ${catColor} 16%, var(--surface))`
   useEffect(() => onTint(tint), [tint, onTint])
   const fullDay = (iso: string) => formatDay(iso, { weekday: 'short', month: 'short', day: 'numeric' })
@@ -244,7 +245,10 @@ function ExpenseForm({ onTint }: { onTint: (tint: string) => void }) {
         amount={amount} homeAmount={homeAmount} home={home} currency={currency} decimals={info.decimals} error={splitError}
       />
       <div className="shrink-0 transition-colors duration-300" style={{ background: tint }}>
-        <div className="flex items-center gap-2 px-5 pb-1" onPointerDownCapture={() => setKeypadOpen(false)}>
+        <div className="flex items-center gap-2 px-4 pb-1" onPointerDownCapture={() => setKeypadOpen(false)}>
+          <button onClick={closeSheet} className="grid size-11 shrink-0 place-items-center rounded-full bg-surface/70 text-muted" aria-label={t('Close')}>
+            <X className="size-5" />
+          </button>
           <label className="relative inline-flex min-w-0 items-center gap-1.5 rounded-full bg-surface/70 px-3 py-1.5 text-[13px] font-semibold">
             <Flag d={dest ?? { flag: '🌍' }} size="xs" />
             <span className="truncate">{dest?.name ?? t('No destination')}</span>
@@ -262,15 +266,20 @@ function ExpenseForm({ onTint }: { onTint: (tint: string) => void }) {
               <option value="">{t('No destination')}</option>
             </select>
           </label>
-          <div className="ms-auto flex items-center gap-1.5">
+          <div className="ms-auto flex items-center gap-2">
             {existing && (
-              <button onClick={remove} className="grid size-9 place-items-center rounded-full bg-coral/10 text-coral" aria-label={t('Delete')}>
-                <Trash2 className="size-4" />
+              <button onClick={remove} className="grid size-11 place-items-center rounded-full bg-coral/10 text-coral" aria-label={t('Delete')}>
+                <Trash2 className="size-[18px]" />
               </button>
             )}
-            <button onClick={closeSheet} className="grid size-9 place-items-center rounded-full bg-surface/70 text-muted" aria-label={t('Close')}>
-              <X className="size-4" />
-            </button>
+            <motion.button
+              whileTap={{ scale: 0.92 }} disabled={!canSave} onClick={save}
+              aria-label={existing ? t('Update') : t('Save')}
+              className="grid size-11 place-items-center rounded-full text-white shadow-lg transition-opacity disabled:opacity-35"
+              style={{ background: catColor, boxShadow: `0 6px 18px ${catColor}55` }}
+            >
+              <Check className="size-[22px]" strokeWidth={2.8} />
+            </motion.button>
           </div>
         </div>
 
@@ -317,6 +326,8 @@ function ExpenseForm({ onTint }: { onTint: (tint: string) => void }) {
 
       <div
         className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-3"
+        // The keyboard slides over the sheet: leave room under the last row so it can still be scrolled into view.
+        style={keyboard ? { paddingBottom: keyboard.below + 12 } : undefined}
         // Tapping anything except the amount puts the keypad away; tapping the amount toggles it.
         onPointerDownCapture={(e) => { if (!(e.target as HTMLElement).closest('[data-amount]')) setKeypadOpen(false) }}
       >
@@ -428,10 +439,14 @@ function ExpenseForm({ onTint }: { onTint: (tint: string) => void }) {
 
       </div>
 
-      <div className="safe-bottom border-t border-line bg-surface px-4 pt-3">
+      <div className="safe-bottom bg-surface px-4">
         <AnimatePresence initial={false}>
           {keypadOpen && !textFocus && (
-            <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden" dir="ltr">
+            <motion.div
+              initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }}
+              transition={{ type: 'spring', stiffness: 520, damping: 44 }}
+              className="-mx-4 overflow-hidden border-t border-line px-4 pt-2" dir="ltr"
+            >
               <div className="flex justify-end pb-1">
                 <button onClick={() => setKeypadOpen(false)} className="grid h-7 w-10 place-items-center rounded-full text-muted active:bg-surface-2" aria-label={t('Hide keypad')}>
                   <ChevronDown className="size-5" />
@@ -441,15 +456,6 @@ function ExpenseForm({ onTint }: { onTint: (tint: string) => void }) {
             </motion.div>
           )}
         </AnimatePresence>
-        <motion.button
-          whileTap={{ scale: 0.97 }}
-          disabled={!canSave}
-          onClick={save}
-          className="neon-glow flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-neon to-aurora text-base font-extrabold text-on-accent transition-opacity disabled:opacity-40"
-        >
-          <Check className="size-5" strokeWidth={2.6} />
-          {existing ? t('Update') : t('Save')} {amount > 0 && <span className="num">· {formatMoney(amount, currency, { decimals: amount % 1 ? 2 : 0 })}</span>}
-        </motion.button>
       </div>
     </>
   )

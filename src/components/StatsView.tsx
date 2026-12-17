@@ -57,7 +57,6 @@ export function StatsView() {
   const { trip, destinations, expenses, scope } = useAppState('trip', 'destinations', 'expenses', 'scope')
   const t = useT()
   const cats = useCategories()
-  const [mode, setMode] = useState<'all' | 'daily'>('daily')
   const [countryView, setCountryView] = useState<'total' | 'avg'>('total')
   const home = trip.homeCurrency
   const me = trip.meId
@@ -65,7 +64,7 @@ export function StatsView() {
 
   const scoped = useMemo(() => expensesInScope(expenses, scope), [expenses, scope])
   const summary = useMemo(() => summarize(trip, destinations, expenses, scope, today), [trip, destinations, expenses, scope, today])
-  const breakdown = useMemo(() => categoryBreakdown(scoped, mode === 'all', me), [scoped, mode, me])
+  const breakdown = useMemo(() => categoryBreakdown(scoped, true, me), [scoped, me])
   const catTotal = breakdown.reduce((s, c) => s + c.value, 0)
   const daily = useMemo(() => {
     const dest = destinations.find((d) => d.id === scope)
@@ -110,7 +109,6 @@ export function StatsView() {
       <div className="card p-4">
         <div className="flex items-center justify-between gap-2">
           <h3 className="font-bold">{t('Spending by category')}</h3>
-          <div className="w-40"><Segmented id="cat-mode" value={mode} onChange={setMode} options={[{ value: 'daily', label: t('Daily') }, { value: 'all', label: t('All') }]} /></div>
         </div>
         <div className="mt-2 flex items-center gap-3">
           <div className="relative size-40 shrink-0" dir="ltr">

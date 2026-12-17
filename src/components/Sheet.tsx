@@ -9,7 +9,7 @@ const CLOSE_DISTANCE = 80
 const CLOSE_VELOCITY = 0.45 // px per ms
 
 /** The part of the screen above the on-screen keyboard while it is open (iOS doesn't resize the page for it). */
-function useKeyboardFrame() {
+export function useKeyboardFrame() {
   const [frame, setFrame] = useState<{ top: number; height: number; below: number } | null>(null)
   useEffect(() => {
     const vv = window.visualViewport
@@ -45,14 +45,19 @@ function scrollerOf(el: HTMLElement | null, root: HTMLElement) {
 }
 
 export function Sheet({
-  open, onClose, title, children, footer, tall, bare, tint,
-}: { open: boolean; onClose: () => void; title?: ReactNode; children: ReactNode; footer?: ReactNode; tall?: boolean; bare?: boolean; tint?: string }) {
+  open, onClose, title, children, footer, tall, bare, tint, keyboardOver,
+}: {
+  open: boolean; onClose: () => void; title?: ReactNode; children: ReactNode; footer?: ReactNode; tall?: boolean; bare?: boolean; tint?: string
+  /** The keyboard slides over the sheet (nothing moves); for sheets whose buttons are at the top. */
+  keyboardOver?: boolean
+}) {
   const drag = useDragControls()
   const y = useMotionValue(0)
   const closeRef = useRef(onClose)
   const dialogRef = useRef<HTMLDivElement>(null)
   closeRef.current = onClose
-  const keyboard = useKeyboardFrame()
+  const keyboardFrame = useKeyboardFrame()
+  const keyboard = keyboardOver ? null : keyboardFrame
   // Rendered into <body> so parents with overflow, filters or masks (e.g. the header) can't trap or clip the sheet.
   const [portalTarget, setPortalTarget] = useState<HTMLElement | null>(null)
   useEffect(() => setPortalTarget(document.body), [])
