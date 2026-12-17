@@ -532,4 +532,5 @@ export const HE: Record<string, string> = {
   'Drag to reorder': 'גרירה לשינוי הסדר',
   'Tap the last day': 'הקש על היום האחרון',
   'One day': 'יום אחד',
+  'Re-center map': 'מרכוז המפה',
 }

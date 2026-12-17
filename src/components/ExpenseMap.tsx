@@ -3,7 +3,8 @@
 import 'leaflet/dist/leaflet.css'
 import type { Feature, FeatureCollection, Geometry } from 'geojson'
 import L from 'leaflet'
-import { useEffect, useMemo, useState } from 'react'
+import { LocateFixed } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { GeoJSON, MapContainer, useMap } from 'react-leaflet'
 import { useT } from '@/lib/client/store'
 import { BASE_PATH } from '@/lib/config'
@@ -31,13 +32,16 @@ const loadShapes = () => (shapesPromise ??= fetch(`${BASE_PATH}/geo/countries.js
   return r.json()
 }).catch((e) => { shapesPromise = null; throw e }))
 
+/** Frame the countries you spent in (the whole world when there are none). */
+function fit(map: L.Map, shapes: Shape[], animate = false) {
+  if (!shapes.length) { map.setView([20, 10], 1, { animate }); return }
+  const bounds = L.geoJSON(shapes as unknown as GeoJSON.FeatureCollection).getBounds()
+  if (bounds.isValid()) map.fitBounds(bounds, { padding: [28, 28], maxZoom: 6, animate })
+}
+
 function FitTo({ shapes }: { shapes: Shape[] }) {
   const map = useMap()
-  useEffect(() => {
-    if (!shapes.length) { map.setView([20, 10], 1); return }
-    const bounds = L.geoJSON(shapes as unknown as GeoJSON.FeatureCollection).getBounds()
-    if (bounds.isValid()) map.fitBounds(bounds, { padding: [28, 28], maxZoom: 6 })
-  }, [map, shapes])
+  useEffect(() => fit(map, shapes), [map, shapes])
   return null
 }
 
@@ -46,6 +50,7 @@ export default function ExpenseMap({ spend, home }: { spend: CountrySpend[]; hom
   const t = useT()
   const [shapes, setShapes] = useState<Shape[] | null>(null)
   const [failed, setFailed] = useState(false)
+  const mapRef = useRef<L.Map | null>(null)
   useEffect(() => {
     let alive = true
     loadShapes().then((fc) => alive && setShapes(fc.features)).catch(() => alive && setFailed(true))
@@ -62,6 +67,7 @@ export default function ExpenseMap({ spend, home }: { spend: CountrySpend[]; hom
   return (
     <div className="relative">
       <MapContainer
+        ref={mapRef}
         center={[20, 10]} zoom={1} minZoom={1} maxZoom={7} scrollWheelZoom={false} zoomControl={false}
         attributionControl={false} worldCopyJump className="np-heatmap h-72 w-full"
       >
@@ -87,6 +93,16 @@ export default function ExpenseMap({ spend, home }: { spend: CountrySpend[]; hom
           </>
         )}
       </MapContainer>
+
+      {shapes && (
+        <button
+          onClick={() => mapRef.current && fit(mapRef.current, visited, true)}
+          className="absolute end-2.5 top-2.5 z-[2] grid size-9 place-items-center rounded-full bg-surface/85 text-ink shadow-md backdrop-blur active:scale-90"
+          aria-label={t('Re-center map')} title={t('Re-center map')}
+        >
+          <LocateFixed className="size-[18px]" />
+        </button>
+      )}
 
       {(failed || (shapes && !spend.length)) && (
         <div className="pointer-events-none absolute inset-0 grid place-items-center p-6 text-center text-sm text-muted">
