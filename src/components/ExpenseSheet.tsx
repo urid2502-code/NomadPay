@@ -108,6 +108,8 @@ function ExpenseForm({ onTint }: { onTint: (tint: string) => void }) {
   const [receipt, setReceipt] = useState<string | undefined>(base?.receipt)
   const exclude = base?.excludeFromBudget ?? false
   const [spreadUntil, setSpreadUntil] = useState(base?.spreadUntil ?? '')
+  // "Spread across days" is a toggle: on, the calendar takes a first and a last day.
+  const [spreadOn, setSpreadOn] = useState(!!base?.spreadUntil)
   const location = base?.location
   const [manualRate, setManualRate] = useState(existing?.rateSource === 'manual' ? String(existing.rate) : '')
   const [splitOn, setSplitOn] = useState(!!base?.split)
@@ -394,10 +396,16 @@ function ExpenseForm({ onTint }: { onTint: (tint: string) => void }) {
               <span className="num truncate text-[15px] font-semibold">{dateLabel}</span>
             </button>
             <button
-              onClick={() => { setDateOpen(true); setPicker(null) }}
-              className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-3 py-1.5 text-[13px] font-semibold ${spreadDays > 1 ? 'bg-aurora/15 text-aurora' : 'bg-surface-3/60 text-muted'}`}
+              onClick={() => {
+                haptic(6); setPicker(null)
+                if (spreadOn) { setSpreadOn(false); setSpreadUntil('') }
+                else { setSpreadOn(true); setDateOpen(true) }
+              }}
+              aria-pressed={spreadOn}
+              className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-[13px] font-semibold transition-colors active:scale-95 ${spreadOn ? 'bg-aurora text-on-accent' : 'bg-surface-3 text-ink'}`}
             >
               {spreadDays > 1 ? t('{n} days', { n: spreadDays }) : t('Spread across days')}
+              {spreadOn && <X className="size-3.5 opacity-80" aria-label={t('Remove')} />}
             </button>
           </div>
           {/* Average per day (per night for accommodation) */}
@@ -410,7 +418,7 @@ function ExpenseForm({ onTint }: { onTint: (tint: string) => void }) {
           )}
           <Reveal show={dateOpen}>
             <div className="px-2 pb-2">
-              <RangeCalendar start={date} end={spreadUntil} onChange={(start, end) => { setDate(start); setSpreadUntil(end) }} />
+              <RangeCalendar spread={spreadOn} start={date} end={spreadUntil} onChange={(start, end) => { setDate(start); setSpreadUntil(end) }} />
               <button onClick={() => setDateOpen(false)} className="mt-2 w-full rounded-xl bg-surface py-2 text-sm font-bold text-aurora">{t('Done')}</button>
             </div>
           </Reveal>

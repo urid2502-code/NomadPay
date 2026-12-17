@@ -9,7 +9,11 @@ import { addDays, parseISODate, spanDays, toISODate, todayISO } from '@/lib/date
  * Month calendar for a single day or a range. The first tap picks a day; tapping a later day next turns it into a
  * range (the expense is spread over it). Tapping again starts over.
  */
-export function RangeCalendar({ start, end, onChange }: { start: string; end: string; onChange: (start: string, end: string) => void }) {
+export function RangeCalendar({ start, end, onChange, spread }: {
+  start: string; end: string; onChange: (start: string, end: string) => void
+  /** Set by a "Spread across days" toggle: true = first day + last day, false = a single day. Unset = tap two days. */
+  spread?: boolean
+}) {
   const lang = useApp((s) => s.lang)
   const t = useT()
   const today = todayISO()
@@ -40,6 +44,12 @@ export function RangeCalendar({ start, end, onChange }: { start: string; end: st
   }
 
   const pick = (day: string) => {
+    if (spread !== undefined) {
+      // Spread: a later day sets (or moves) the last day; an earlier one starts the range over.
+      if (spread && day > start) onChange(start, day)
+      else onChange(day, '')
+      return
+    }
     if (anchor && !end && day > start) {
       onChange(start, day)
       setAnchor(false)
@@ -80,7 +90,10 @@ export function RangeCalendar({ start, end, onChange }: { start: string; end: st
         })}
       </div>
       <p className="num mt-2 text-center text-xs text-muted">
-        {end ? t('Spread over {n} days', { n: spanDays(start, end) }) : anchor ? t('Tap a later day to spread it over several days') : t('One day · tap two days to spread')}
+        {end ? t('Spread over {n} days', { n: spanDays(start, end) })
+          : spread ? t('Tap the last day')
+          : spread === false ? t('One day')
+          : anchor ? t('Tap a later day to spread it over several days') : t('One day · tap two days to spread')}
       </p>
     </div>
   )

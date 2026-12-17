@@ -530,4 +530,6 @@ export const HE: Record<string, string> = {
   'Add expenses to a destination to see where your money went.': 'הוסיפו הוצאות ליעד כדי לראות לאן הלך הכסף.',
   '/night': '/לילה',
   'Drag to reorder': 'גרירה לשינוי הסדר',
+  'Tap the last day': 'הקש על היום האחרון',
+  'One day': 'יום אחד',
 }
