@@ -387,6 +387,18 @@ html:not(.dark) .seg-active {
   color: var(--muted) !important;
 }
 
+/* Spending heat map */
+.np-heatmap.leaflet-container {
+  background: color-mix(in srgb, var(--accent) 6%, var(--surface-2));
+}
+.np-geo-base {
+  fill: var(--surface-3);
+  stroke: var(--surface-2);
+}
+.np-geo-hit {
+  cursor: pointer;
+}
+
 .recharts-wrapper *:focus {
   outline: none;
 }

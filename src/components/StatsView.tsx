@@ -8,6 +8,7 @@ import {
   Bar, BarChart, CartesianGrid, Cell, ComposedChart, Legend, Line, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts'
 import { CategoryDonut } from '@/components/CategoryDonut'
+import type { CountrySpend } from '@/components/ExpenseMap'
 import { Skeleton } from '@/components/ExpenseRow'
 import { Segmented, SectionTitle } from '@/components/ui'
 import {
@@ -64,6 +65,20 @@ export function StatsView() {
   const scoped = useMemo(() => expensesInScope(expenses, scope), [expenses, scope])
   const summary = useMemo(() => summarize(trip, destinations, expenses, scope, today), [trip, destinations, expenses, scope, today])
   const breakdown = useMemo(() => categoryBreakdown(scoped, true, me), [scoped, me])
+  // Heat map: how much went to each country (destinations in the same country add up).
+  const countrySpend = useMemo(() => {
+    const byId = new Map(destinations.map((d) => [d.id, d]))
+    const out = new Map<string, CountrySpend>()
+    for (const e of scoped) {
+      const d = e.destinationId ? byId.get(e.destinationId) : undefined
+      if (!d?.countryCode) continue
+      const code = d.countryCode.toUpperCase()
+      const row = out.get(code) ?? { code, name: d.name, flag: d.flag, value: 0 }
+      row.value += costOf(e, me)
+      out.set(code, row)
+    }
+    return [...out.values()].filter((r) => r.value > 0)
+  }, [scoped, destinations, me])
   const daily = useMemo(() => {
     const dest = destinations.find((d) => d.id === scope)
     return dailySeries(scoped, summary.startDate, summary.endDate, dest ? destinationDailyTarget(dest) : summary.dailyTarget, today, me)
@@ -215,7 +230,7 @@ export function StatsView() {
 
       <SectionTitle><span className="inline-flex items-center gap-1.5"><MapIcon className="size-3.5" />{t('Expense map')}</span></SectionTitle>
       <div className="card overflow-hidden p-1.5">
-        <ExpenseMap expenses={scoped} home={home} />
+        <ExpenseMap spend={countrySpend} home={home} />
       </div>
     </div>
   )

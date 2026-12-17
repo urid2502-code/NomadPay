@@ -526,4 +526,6 @@ export const HE: Record<string, string> = {
   'Rates are updated daily and saved for offline use.': 'השערים מתעדכנים מדי יום ונשמרים לשימוש בלי אינטרנט.',
   'Read more ({n})': 'הצג עוד ({n})',
   'Show less': 'הצג פחות',
+  'Open the map once online to use it offline.': 'פתחו את המפה פעם אחת עם אינטרנט כדי להשתמש בה גם בלי חיבור.',
+  'Add expenses to a destination to see where your money went.': 'הוסיפו הוצאות ליעד כדי לראות לאן הלך הכסף.',
 }
