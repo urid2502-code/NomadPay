@@ -35,11 +35,17 @@ export function RadialGauge({
   const m = marker !== undefined ? Math.max(0, Math.min(1, marker)) : undefined
   return (
     <div className="relative grid shrink-0 place-items-center" style={{ width: size, height: size }}>
-      <svg width={size} height={size} className="-rotate-90">
+      <svg width={size} height={size} className="-rotate-90 overflow-visible">
         <circle cx={size / 2} cy={size / 2} r={r} stroke={track} strokeWidth={stroke} fill="none" />
+        {/* Glow: a wider, faint copy of the arc. (A CSS drop-shadow filter here made iOS Safari paint a visible square
+            around the gauge on glass cards.) */}
+        <motion.circle
+          cx={size / 2} cy={size / 2} r={r} stroke={color} strokeWidth={stroke + 8} strokeOpacity={0.16} fill="none" strokeLinecap="round"
+          strokeDasharray={c} style={{ strokeDashoffset: offset }}
+        />
         <motion.circle
           cx={size / 2} cy={size / 2} r={r} stroke={color} strokeWidth={stroke} fill="none" strokeLinecap="round"
-          strokeDasharray={c} style={{ strokeDashoffset: offset, filter: `drop-shadow(0 0 6px ${color}88)` }}
+          strokeDasharray={c} style={{ strokeDashoffset: offset }}
         />
         {m !== undefined && (
           <circle
