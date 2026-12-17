@@ -29,7 +29,8 @@ export function BottomNav() {
   const router = useRouter()
   const openSheet = useApp((s) => s.openSheet)
   const t = useT()
-  const routeIndex = Math.max(0, TABS.findIndex((tab) => (tab.href === '/' ? pathname === '/' : pathname.startsWith(tab.href))))
+  // -1 on pages that aren't a tab (Settings/profile, Destinations, Privacy): nothing is selected there.
+  const routeIndex = TABS.findIndex((tab) => (tab.href === '/' ? pathname === '/' : pathname.startsWith(tab.href)))
   // Optimistic selection: follows the finger immediately, then the route catches up.
   const [selected, setSelected] = useState(routeIndex)
 
@@ -65,11 +66,14 @@ export function BottomNav() {
     if (!gesture.current) setSelected(routeIndex)
   }, [routeIndex])
 
-  // Keep the lens on the selected tab (also after re-measuring).
+  // Keep the lens on the selected tab (also after re-measuring). Coming from "no tab", it appears in place.
+  const shown = useRef(selected >= 0)
   useEffect(() => {
     const g = geom[selected]
-    if (g && !gesture.current?.moved) animate(x, g.left, SNAP)
-  }, [selected, geom, x])
+    if (!g) { shown.current = false; return }
+    if (!shown.current) { x.jump(g.left); sx.jump(g.left); shown.current = true; return }
+    if (!gesture.current?.moved) animate(x, g.left, SNAP)
+  }, [selected, geom, x, sx])
 
   const indexAt = (clientX: number) => {
     const bar = barRef.current
@@ -127,7 +131,7 @@ export function BottomNav() {
     if (barRef.current?.hasPointerCapture(g.pointerId)) barRef.current.releasePointerCapture(g.pointerId)
     if (cancelled) {
       setSelected(routeIndex)
-      animate(x, geom[routeIndex]?.left ?? 0, SNAP)
+      if (routeIndex >= 0) animate(x, geom[routeIndex]?.left ?? 0, SNAP)
       return
     }
     const target = g.moved ? indexAt(e.clientX) : g.index
@@ -155,6 +159,9 @@ export function BottomNav() {
               aria-hidden
               className="liquid-pill pointer-events-none absolute bottom-1.5 left-0 top-1.5 rounded-full"
               style={{ x: sx, width: geom[0].width, scaleX: lensScaleX, scaleY: lensScaleY }}
+              initial={false}
+              animate={{ opacity: selected < 0 ? 0 : 1 }}
+              transition={{ duration: 0.15 }}
             />
           )}
           {TABS.map((tab, i) => {
