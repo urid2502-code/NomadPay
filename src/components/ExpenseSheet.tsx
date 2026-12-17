@@ -238,70 +238,75 @@ function ExpenseForm({ onTint }: { onTint: (tint: string) => void }) {
         amount={amount} homeAmount={homeAmount} home={home} currency={currency} decimals={info.decimals} error={splitError}
       />
       <div className="shrink-0 transition-colors duration-300" style={{ background: tint }}>
-      <div className="flex items-center gap-2 px-5 pb-1" onPointerDownCapture={() => setKeypadOpen(false)}>
-        <label className="relative inline-flex min-w-0 items-center gap-1.5 rounded-full bg-surface/70 px-3 py-1.5 text-[13px] font-semibold">
-          <Flag d={dest ?? { flag: '🌍' }} size="xs" />
-          <span className="truncate">{dest?.name ?? t('No destination')}</span>
-          <ChevronDown className="size-3.5 text-muted" />
-          <select
-            className="absolute inset-0 opacity-0" value={destId ?? ''} aria-label={t('Destination')}
-            onChange={(e) => {
-              const id = e.target.value || null
-              setDestId(id)
-              setDestTouched(true)
-              if (!currencyTouched && !existing) setCurrency(destCurrency(id) ?? home)
-            }}
-          >
-            {destinations.map((d) => <option key={d.id} value={d.id}>{d.flag} {d.name}</option>)}
-            <option value="">{t('No destination')}</option>
-          </select>
-        </label>
-        <div className="ms-auto flex items-center gap-1.5">
-          {existing && (
-            <button onClick={remove} className="grid size-9 place-items-center rounded-full bg-coral/10 text-coral" aria-label={t('Delete')}>
-              <Trash2 className="size-4" />
+        <div className="flex items-center gap-2 px-5 pb-1" onPointerDownCapture={() => setKeypadOpen(false)}>
+          <label className="relative inline-flex min-w-0 items-center gap-1.5 rounded-full bg-surface/70 px-3 py-1.5 text-[13px] font-semibold">
+            <Flag d={dest ?? { flag: '🌍' }} size="xs" />
+            <span className="truncate">{dest?.name ?? t('No destination')}</span>
+            <ChevronDown className="size-3.5 text-muted" />
+            <select
+              className="absolute inset-0 opacity-0" value={destId ?? ''} aria-label={t('Destination')}
+              onChange={(e) => {
+                const id = e.target.value || null
+                setDestId(id)
+                setDestTouched(true)
+                if (!currencyTouched && !existing) setCurrency(destCurrency(id) ?? home)
+              }}
+            >
+              {destinations.map((d) => <option key={d.id} value={d.id}>{d.flag} {d.name}</option>)}
+              <option value="">{t('No destination')}</option>
+            </select>
+          </label>
+          <div className="ms-auto flex items-center gap-1.5">
+            {existing && (
+              <button onClick={remove} className="grid size-9 place-items-center rounded-full bg-coral/10 text-coral" aria-label={t('Delete')}>
+                <Trash2 className="size-4" />
+              </button>
+            )}
+            <button onClick={closeSheet} className="grid size-9 place-items-center rounded-full bg-surface/70 text-muted" aria-label={t('Close')}>
+              <X className="size-4" />
             </button>
-          )}
-          <button onClick={closeSheet} className="grid size-9 place-items-center rounded-full bg-surface/70 text-muted" aria-label={t('Close')}>
-            <X className="size-4" />
-          </button>
+          </div>
         </div>
-      </div>
 
-          <div className="flex flex-col items-center px-5 pb-4 pt-1">
-    <div className="flex w-full items-center gap-3" dir="ltr">
-      <button
-        onClick={() => { setPicker((p) => (p === 'category' ? null : 'category')); setDateOpen(false); setKeypadOpen(false); haptic(5) }}
-        aria-label={`${t('Category')}: ${cats.meta(category).label}`}
-        className="flex shrink-0 flex-col items-center gap-1"
-      >
-        <CategoryTile color={catColor} glyph={cats.meta(category).glyph} className={`size-14 rounded-full ring-offset-2 transition ${picker === 'category' ? 'ring-2' : ''}`} glyphClass="size-6" />
-        <span className="max-w-[76px] truncate text-[11px] font-semibold text-muted">{cats.meta(category).label}</span>
-      </button>
-      <div className="flex min-w-0 flex-1 items-baseline justify-end gap-2">
-      <button onClick={() => setPicker((p) => (p === 'currency' ? null : 'currency'))}             className="num shrink-0 rounded-xl bg-surface/70 px-2.5 py-1 text-base font-bold text-muted transition-colors hover:text-ink">
-        {info.symbol} <span className="text-xs">{currency}</span>
-      </button>
-      <button data-amount onClick={() => { setKeypadOpen((v) => !v); haptic(5) }} aria-label={t('Amount')} className={`min-w-0 rounded-2xl px-1.5 ${keypadOpen ? '' : 'bg-surface/50'}`}>
-        <motion.span key={display.length} initial={{ scale: 0.97 }} animate={{ scale: 1 }} className={`num font-display block ${fontSize} font-extrabold tracking-tight ${keypadOpen ? '' : 'text-muted'}`}>
-          {display}
-        </motion.span>
-      </button>
-      </div>
-    </div>
-    <div className="num mt-1 flex min-h-5 w-full flex-wrap items-center justify-end gap-1.5 text-sm text-muted">
-      {hasOperator(expr) && amount > 0 && <span className="font-semibold text-ink">= {formatMoney(amount, currency, { decimals: info.decimals ? 2 : 0 })}</span>}
-      {currency !== home ? (
-        <>
-          <span className="font-semibold text-aurora">≈ {formatMoney(homeAmount, home, { decimals: homeAmount < 1000 ? 2 : 0 })}</span>
-          <span className="text-faint" dir="ltr">· 1 {currency} = {conversion.rate < 0.01 ? conversion.rate.toFixed(6) : conversion.rate.toFixed(4)} {home}</span>
-          <span className={`rounded px-1 text-[10px] font-bold uppercase ${conversion.source === 'live' ? 'bg-aurora/15 text-aurora' : conversion.source === 'manual' ? 'bg-indigo/15 text-indigo' : 'bg-amber/15 text-amber'}`}>{t(conversion.source)}</span>
-        </>
-      ) : !hasOperator(expr) && <span className="text-faint">{t('Home currency')}</span>}
-    </div>
-    {sheet.prefill?.source === 'apple_pay' && <div className="mt-1.5"><ApplePayBadge /></div>}
-  </div>
-
+        {/* Category (left) and amount (right) */}
+        <div className="flex flex-col px-5 pb-4 pt-1">
+          <div className="flex w-full items-center gap-3" dir="ltr">
+            <button
+              onClick={() => { setPicker((p) => (p === 'category' ? null : 'category')); setDateOpen(false); setKeypadOpen(false); haptic(5) }}
+              aria-label={`${t('Category')}: ${cats.meta(category).label}`}
+              className="flex shrink-0 flex-col items-center gap-1"
+            >
+              <CategoryTile color={catColor} glyph={cats.meta(category).glyph} className={`size-14 rounded-full ring-offset-2 transition ${picker === 'category' ? 'ring-2' : ''}`} glyphClass="size-6" />
+              <span className="max-w-[76px] truncate text-[11px] font-semibold text-muted">{cats.meta(category).label}</span>
+            </button>
+            <div className="flex min-w-0 flex-1 items-baseline justify-end gap-2">
+              <button
+                onClick={() => { setPicker((p) => (p === 'currency' ? null : 'currency')); setDateOpen(false); setKeypadOpen(false); haptic(5) }}
+                aria-label={`${t('Currency')}: ${currency}`}
+                className={`num inline-flex shrink-0 items-center gap-1 rounded-xl px-2.5 py-1 text-base font-bold transition-colors ${picker === 'currency' ? 'bg-aurora/15 text-aurora' : 'bg-surface/70 text-muted hover:text-ink'}`}
+              >
+                {info.symbol} <span className="text-xs">{currency}</span>
+                <ChevronDown className={`size-3.5 transition-transform ${picker === 'currency' ? 'rotate-180' : ''}`} />
+              </button>
+              <button data-amount onClick={() => { setKeypadOpen((v) => !v); haptic(5) }} aria-label={t('Amount')} className={`min-w-0 rounded-2xl px-1.5 ${keypadOpen ? '' : 'bg-surface/50'}`}>
+                <motion.span key={display.length} initial={{ scale: 0.97 }} animate={{ scale: 1 }} className={`num font-display block ${fontSize} font-extrabold tracking-tight ${keypadOpen ? '' : 'text-muted'}`}>
+                  {display}
+                </motion.span>
+              </button>
+            </div>
+          </div>
+          <div className="num mt-1 flex min-h-5 w-full flex-wrap items-center justify-end gap-1.5 text-sm text-muted">
+            {hasOperator(expr) && amount > 0 && <span className="font-semibold text-ink">= {formatMoney(amount, currency, { decimals: info.decimals ? 2 : 0 })}</span>}
+            {currency !== home ? (
+              <>
+                <span className="font-semibold text-aurora">≈ {formatMoney(homeAmount, home, { decimals: homeAmount < 1000 ? 2 : 0 })}</span>
+                <span className="text-faint" dir="ltr">· 1 {currency} = {conversion.rate < 0.01 ? conversion.rate.toFixed(6) : conversion.rate.toFixed(4)} {home}</span>
+                <span className={`rounded px-1 text-[10px] font-bold uppercase ${conversion.source === 'live' ? 'bg-aurora/15 text-aurora' : conversion.source === 'manual' ? 'bg-indigo/15 text-indigo' : 'bg-amber/15 text-amber'}`}>{t(conversion.source)}</span>
+              </>
+            ) : !hasOperator(expr) && <span className="text-faint">{t('Home currency')}</span>}
+          </div>
+          {sheet.prefill?.source === 'apple_pay' && <div className="mt-1.5 self-end"><ApplePayBadge /></div>}
+        </div>
       </div>
 
       <div
@@ -326,6 +331,24 @@ function ExpenseForm({ onTint }: { onTint: (tint: string) => void }) {
                 </button>
               )
             })}
+          </div>
+        </Reveal>
+
+        {/* Currency picker (opened from the chip next to the amount) */}
+        <Reveal show={picker === 'currency'}>
+          <div className="mt-3 max-h-64 divide-y divide-line overflow-y-auto overscroll-contain rounded-2xl bg-surface-2" dir="ltr">
+            {[...quickCurrencies, ...CURRENCIES.map((c) => c.code).filter((c) => !quickCurrencies.includes(c))].map((code) => (
+              <button
+                key={code}
+                onClick={() => { setCurrency(code); setCurrencyTouched(true); setPicker(null); setManualRate(''); haptic(5) }}
+                className="flex w-full items-center gap-3 px-3.5 py-3 text-start text-sm active:bg-surface-3"
+              >
+                <span className="w-8 text-center font-extrabold text-muted">{currencyInfo(code).symbol}</span>
+                <span className="font-bold">{code}</span>
+                <span className="flex-1 truncate text-muted">{currencyInfo(code).name}</span>
+                {code === currency && <Check className="size-4 text-aurora" />}
+              </button>
+            ))}
           </div>
         </Reveal>
 
@@ -399,29 +422,6 @@ function ExpenseForm({ onTint }: { onTint: (tint: string) => void }) {
                     <span className="text-muted">{METHOD_ICON[p.id]}</span>
                     <span className="flex-1">{t(p.label)}</span>
                     {method === p.id && <Check className="size-4 text-aurora" />}
-                  </button>
-                ))}
-              </div>
-            </Reveal>
-          </div>
-          <div>
-            <Row
-              open={picker === 'currency'} onClick={() => { setPicker((p) => (p === 'currency' ? null : 'currency')); setDateOpen(false) }}
-              icon={<span className="num text-base font-extrabold text-aurora">{info.symbol}</span>}
-              value={<>{currency} <span className="font-normal text-muted">· {info.name}</span></>} label={t('Currency')}
-            />
-            <Reveal show={picker === 'currency'}>
-              <div className="mx-2 mb-2 max-h-64 divide-y divide-line overflow-y-auto overscroll-contain rounded-xl bg-surface" dir="ltr">
-                {[...quickCurrencies, ...CURRENCIES.map((c) => c.code).filter((c) => !quickCurrencies.includes(c))].map((code) => (
-                  <button
-                    key={code}
-                    onClick={() => { setCurrency(code); setCurrencyTouched(true); setPicker(null); setManualRate(''); haptic(5) }}
-                    className="flex w-full items-center gap-3 px-3.5 py-3 text-start text-sm active:bg-surface-3"
-                  >
-                    <span className="w-8 text-center font-extrabold text-muted">{currencyInfo(code).symbol}</span>
-                    <span className="font-bold">{code}</span>
-                    <span className="flex-1 truncate text-muted">{currencyInfo(code).name}</span>
-                    {code === currency && <Check className="size-4 text-aurora" />}
                   </button>
                 ))}
               </div>
