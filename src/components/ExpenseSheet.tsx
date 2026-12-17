@@ -47,15 +47,22 @@ function Row({ icon, value, label, onClick, open, tone, trailing }: {
 }
 
 /** Expands under a row with a picker. */
+/** Opens/closes a section by animating its height. Clipping is on only while it moves, so selection
+ *  rings, wiggling or lifted tiles at the edges are never cut off once it is open. */
 function Reveal({ show, children }: { show: boolean; children: ReactNode }) {
+  return <AnimatePresence initial={false}>{show && <RevealBody key="body">{children}</RevealBody>}</AnimatePresence>
+}
+
+function RevealBody({ children }: { children: ReactNode }) {
+  const [moving, setMoving] = useState(true)
   return (
-    <AnimatePresence initial={false}>
-      {show && (
-        <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.2 }} className="overflow-hidden">
-          {children}
-        </motion.div>
-      )}
-    </AnimatePresence>
+    <motion.div
+      initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.2 }}
+      onAnimationStart={() => setMoving(true)} onAnimationComplete={() => setMoving(false)}
+      className={moving ? 'overflow-hidden' : 'overflow-visible'}
+    >
+      {children}
+    </motion.div>
   )
 }
 

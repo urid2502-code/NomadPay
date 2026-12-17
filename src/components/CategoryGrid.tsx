@@ -136,7 +136,7 @@ export function CategoryGrid({ list, selected, open, onPick, onReorder }: {
                 scale: { type: 'spring', stiffness: 600, damping: 30 },
               }}
               style={{ zIndex: lifted ? 10 : 0, ...(on ? { background: `${c.color}22`, ['--tw-ring-color' as string]: c.color } : {}) }}
-              className={`relative flex select-none flex-col items-center gap-1 rounded-2xl px-1 py-2.5 [-webkit-touch-callout:none] ${arranging ? 'touch-none' : ''} ${on ? 'ring-2' : 'bg-surface-2 active:bg-surface-3'} ${lifted ? 'shadow-[0_10px_28px_rgba(0,0,0,0.45)]' : ''}`}
+              className={`relative flex select-none flex-col items-center gap-1 rounded-2xl px-1 py-2.5 [-webkit-touch-callout:none] ${arranging ? 'touch-none' : ''} ${on ? 'ring-2 ring-inset' : 'bg-surface-2 active:bg-surface-3'} ${lifted ? 'shadow-[0_10px_28px_rgba(0,0,0,0.45)]' : ''}`}
             >
               <CategoryTile color={c.color} glyph={c.glyph} className="size-9 rounded-xl" glyphClass="size-[18px]" />
               <span className="line-clamp-2 w-full hyphens-auto break-words text-center text-[10.5px] font-semibold leading-tight tracking-tight">{c.label}</span>
