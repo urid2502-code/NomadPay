@@ -40,3 +40,7 @@ export function evaluateExpression(input: string): number | null {
 }
 
 export const hasOperator = (input: string) => /[+\-×÷*/−]/.test(input.replace(/^-/, ''))
+
+/** "1250000+3500.5" → "1,250,000+3,500.5": thousands separators for display only (the expression itself stays plain). */
+export const groupDigits = (input: string) =>
+  input.replace(/\d+/g, (run, at: number, all: string) => (all[at - 1] === '.' ? run : run.replace(/\B(?=(\d{3})+(?!\d))/g, ',')))

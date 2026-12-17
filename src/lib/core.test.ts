@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { buildApplePayExpense, normalizeApplePayPayload } from './applePay'
 import { allocate, summarize } from './budget'
-import { evaluateExpression } from './calc'
+import { evaluateExpression, groupDigits } from './calc'
 import { guessCategory } from './categories'
 import { fallbackTable } from './currencies'
 import { parseAmountString, parseTimestamp, parseTransactionText } from './parse'
@@ -26,6 +26,13 @@ describe('keypad calculator', () => {
   it('respects operator precedence and symbols', () => {
     expect(evaluateExpression('120+30×2')).toBe(180)
     expect(evaluateExpression('1,000÷4−50')).toBe(200)
+  })
+  it('adds thousands separators for display, not after the decimal point', () => {
+    expect(groupDigits('250000')).toBe('250,000')
+    expect(groupDigits('1250000+3500.5')).toBe('1,250,000+3,500.5')
+    expect(groupDigits('0.12345')).toBe('0.12345')
+    expect(groupDigits('999×1000.')).toBe('999×1,000.')
+    expect(groupDigits('0')).toBe('0')
   })
   it('rejects incomplete or invalid input', () => {
     expect(evaluateExpression('12+')).toBeNull()

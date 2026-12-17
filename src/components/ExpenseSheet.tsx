@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { Banknote, CalendarDays, CalendarRange, Check, ChevronDown, ChevronRight, CreditCard, Globe2, Landmark, PenLine, Plus, Smartphone, Trash2, Users, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { currentDestination, destinationForDate } from '@/lib/budget'
-import { evaluateExpression, hasOperator } from '@/lib/calc'
+import { evaluateExpression, hasOperator, groupDigits } from '@/lib/calc'
 import { guessCategory, PAYMENT_METHODS } from '@/lib/categories'
 import { useCategories } from '@/lib/client/hooks'
 import { useApp, useAppState, useT } from '@/lib/client/store'
@@ -215,7 +215,7 @@ function ExpenseForm({ onTint }: { onTint: (tint: string) => void }) {
   const dateLabel = spreadDays > 1
     ? `${formatDay(date)} – ${formatDay(spreadUntil)}`
     : relativeDayLabel(date, today) === fullDay(date) ? fullDay(date) : `${relativeDayLabel(date, today)} · ${formatDay(date)}`
-  const display = expr || '0'
+  const display = groupDigits(expr || '0')
   const fontSize = display.length > 14 ? 'text-3xl' : display.length > 9 ? 'text-4xl' : 'text-[52px]'
   const quickCurrencies = [...new Set([dest?.currency, home, 'USD', currency].filter(Boolean) as string[])]
   const focusProps = {
