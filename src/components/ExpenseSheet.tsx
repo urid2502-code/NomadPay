@@ -245,13 +245,13 @@ function ExpenseForm({ onTint }: { onTint: (tint: string) => void }) {
         amount={amount} homeAmount={homeAmount} home={home} currency={currency} decimals={info.decimals} error={splitError}
       />
       <div className="shrink-0 transition-colors duration-300" style={{ background: tint }}>
-        <div className="flex items-center gap-2 px-4 pb-1" onPointerDownCapture={() => setKeypadOpen(false)}>
+        <div className="flex items-center gap-2 px-4 pb-1" dir="ltr" onPointerDownCapture={() => setKeypadOpen(false)}>
           <button onClick={closeSheet} className="grid size-11 shrink-0 place-items-center rounded-full bg-surface/70 text-muted" aria-label={t('Close')}>
             <X className="size-5" />
           </button>
           <label className="relative inline-flex min-w-0 items-center gap-1.5 rounded-full bg-surface/70 px-3 py-1.5 text-[13px] font-semibold">
             <Flag d={dest ?? { flag: '🌍' }} size="xs" />
-            <span className="truncate">{dest?.name ?? t('No destination')}</span>
+            <span className="truncate" dir="auto">{dest?.name ?? t('No destination')}</span>
             <ChevronDown className="size-3.5 text-muted" />
             <select
               className="absolute inset-0 opacity-0" value={destId ?? ''} aria-label={t('Destination')}
@@ -283,16 +283,16 @@ function ExpenseForm({ onTint }: { onTint: (tint: string) => void }) {
           </div>
         </div>
 
-        {/* Category (left) and amount (right) */}
+        {/* Category (left, lined up under the destination chip) and amount (right) */}
         <div className="flex flex-col px-5 pb-4 pt-1">
-          <div className="flex w-full items-center gap-3" dir="ltr">
+          <div className="flex w-full items-center gap-3 ps-12" dir="ltr">
             <button
               onClick={() => { setPicker((p) => (p === 'category' ? null : 'category')); setDateOpen(false); setKeypadOpen(false); haptic(5) }}
               aria-label={`${t('Category')}: ${cats.meta(category).label}`}
-              className="flex shrink-0 flex-col items-center gap-1"
+              className="flex w-14 shrink-0 flex-col items-center gap-1"
             >
               <CategoryTile color={catColor} glyph={cats.meta(category).glyph} className={`size-14 rounded-full ring-offset-2 transition ${picker === 'category' ? 'ring-2' : ''}`} glyphClass="size-6" />
-              <span className="max-w-[76px] truncate text-[11px] font-semibold text-muted">{cats.meta(category).label}</span>
+              <span className="w-[76px] truncate text-center text-[11px] font-semibold text-muted">{cats.meta(category).label}</span>
             </button>
             <div className="flex min-w-0 flex-1 items-baseline justify-end gap-2">
               <button
