@@ -5,9 +5,9 @@ import { Banknote, Map as MapIcon } from 'lucide-react'
 import dynamic from 'next/dynamic'
 import { useMemo, useState } from 'react'
 import {
-  Bar, BarChart, CartesianGrid, Cell, ComposedChart, Legend, Line, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
+  Bar, BarChart, CartesianGrid, Cell, ComposedChart, Legend, Line, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts'
-import { CategoryIcon } from '@/components/CategoryIcon'
+import { CategoryDonut } from '@/components/CategoryDonut'
 import { Skeleton } from '@/components/ExpenseRow'
 import { Segmented, SectionTitle } from '@/components/ui'
 import {
@@ -23,7 +23,6 @@ const ExpenseMap = dynamic(() => import('@/components/ExpenseMap'), { ssr: false
 
 const METHOD_COLORS: Record<string, string> = { apple_pay: '#7C5CFF', cash: '#22C55E', card: '#0A84FF', wise_revolut: '#FF3B8D', transfer: '#F7C531' }
 const TAG_COLORS = ['#0A84FF', '#FF3B8D', '#22C55E', '#FF8A1F', '#C454F5', '#14C8B4']
-const barFill = (c: string) => `linear-gradient(90deg, color-mix(in srgb, ${c} 65%, white), ${c})`
 
 /** Vertical gradient defs shared by the bar charts. */
 const GradientDefs = ({ items }: { items: [string, string, string][] }) => (
@@ -65,7 +64,6 @@ export function StatsView() {
   const scoped = useMemo(() => expensesInScope(expenses, scope), [expenses, scope])
   const summary = useMemo(() => summarize(trip, destinations, expenses, scope, today), [trip, destinations, expenses, scope, today])
   const breakdown = useMemo(() => categoryBreakdown(scoped, true, me), [scoped, me])
-  const catTotal = breakdown.reduce((s, c) => s + c.value, 0)
   const daily = useMemo(() => {
     const dest = destinations.find((d) => d.id === scope)
     return dailySeries(scoped, summary.startDate, summary.endDate, dest ? destinationDailyTarget(dest) : summary.dailyTarget, today, me)
@@ -110,45 +108,8 @@ export function StatsView() {
         <div className="flex items-center justify-between gap-2">
           <h3 className="font-bold">{t('Spending by category')}</h3>
         </div>
-        <div className="mt-2 flex items-center gap-3">
-          <div className="relative size-40 shrink-0" dir="ltr">
-            <ResponsiveContainer>
-              <PieChart>
-                <Pie data={breakdown} dataKey="value" nameKey="category" innerRadius="66%" outerRadius="100%" paddingAngle={3} stroke="none" cornerRadius={6} animationDuration={700}>
-                  {breakdown.map((c) => <Cell key={c.category} fill={cats.meta(c.category).color} />)}
-                </Pie>
-              </PieChart>
-            </ResponsiveContainer>
-            <div className="pointer-events-none absolute inset-0 grid place-items-center text-center">
-              <div>
-                <div className="text-[10px] font-bold uppercase tracking-wider text-muted">{t('Total')}</div>
-                <div className="num text-lg font-extrabold">{formatMoney(catTotal, home, { compact: true })}</div>
-              </div>
-            </div>
-          </div>
-          <div className="min-w-0 flex-1 space-y-1.5">
-            {breakdown.slice(0, 6).map((c) => (
-              <div key={c.category} className="flex items-center gap-2 text-xs">
-                <span className="size-2 shrink-0 rounded-full" style={{ background: cats.meta(c.category).color }} />
-                <span className="truncate">{cats.meta(c.category).label}</span>
-                <span className="num ms-auto font-semibold">{Math.round((c.value / Math.max(1, catTotal)) * 100)}%</span>
-              </div>
-            ))}
-          </div>
-        </div>
-        <div className="mt-3 space-y-1">
-          {breakdown.slice(0, 5).map((c, i) => (
-            <div key={c.category} className="flex items-center gap-3 rounded-xl px-1 py-1.5">
-              <span className="num w-4 text-center text-xs font-bold text-faint">{i + 1}</span>
-              <CategoryIcon id={c.category} size="sm" />
-              <div className="min-w-0 flex-1">
-                <div className="flex justify-between text-sm"><span className="font-semibold">{cats.meta(c.category).label}</span><span className="num font-semibold">{formatMoney(c.value, home)}</span></div>
-                <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-surface-3">
-                  <motion.div className="h-full rounded-full" style={{ background: barFill(cats.meta(c.category).color) }} initial={{ width: 0 }} animate={{ width: `${(c.value / Math.max(1, breakdown[0].value)) * 100}%` }} transition={{ delay: i * 0.05, type: 'spring', stiffness: 90, damping: 18 }} />
-                </div>
-              </div>
-            </div>
-          ))}
+        <div className="mt-2">
+          <CategoryDonut data={breakdown} home={home} />
         </div>
       </div>
 
