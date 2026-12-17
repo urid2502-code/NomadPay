@@ -400,6 +400,14 @@ function ExpenseForm({ onTint }: { onTint: (tint: string) => void }) {
               {spreadDays > 1 ? t('{n} days', { n: spreadDays }) : t('Spread across days')}
             </button>
           </div>
+          {/* Average per day (per night for accommodation) */}
+          {spreadDays > 1 && amount > 0 && (
+            <div className="num -mt-2 pb-2.5 ps-[46px] text-xs text-muted">
+              ≈ <span className="font-semibold text-ink">{formatMoney(homeAmount / spreadDays, home, { decimals: 2 })}</span>
+              {category === 'accommodation' ? t('/night') : t('/day')}
+              {currency !== home && <> · {formatMoney(amount / spreadDays, currency, { decimals: info.decimals ? 2 : 0 })}{category === 'accommodation' ? t('/night') : t('/day')}</>}
+            </div>
+          )}
           <Reveal show={dateOpen}>
             <div className="px-2 pb-2">
               <RangeCalendar start={date} end={spreadUntil} onChange={(start, end) => { setDate(start); setSpreadUntil(end) }} />

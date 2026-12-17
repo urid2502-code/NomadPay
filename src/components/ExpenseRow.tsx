@@ -89,7 +89,10 @@ function ExpenseRowImpl({ e, home, onClick, showDate, swipe, part }: { e: Expens
         </div>
       </div>
       <div className="text-end">
-        <div className={`num text-[15px] font-semibold ${e.excludeFromBudget ? 'text-muted' : ''}`}>{formatMoney(-e.homeAmount / (part?.count ?? 1), home)}</div>
+        <div className={`num text-[15px] font-semibold ${e.excludeFromBudget ? 'text-muted' : ''}`}>
+          {formatMoney(-e.homeAmount / (part?.count ?? 1), home)}
+          {part && <span className="text-[11px] font-medium text-muted">{e.category === 'accommodation' ? t('/night') : t('/day')}</span>}
+        </div>
         {foreign && <div className="num text-xs text-muted">{formatMoney(e.amount / (part?.count ?? 1), e.currency)}</div>}
       </div>
     </>
