@@ -73,22 +73,22 @@ function ExpenseRowImpl({ e, home, onClick, showDate, swipe, part }: { e: Expens
         </div>
         <div className="mt-0.5 flex items-center gap-1.5 overflow-hidden text-xs text-muted">
           <span className="size-1.5 shrink-0 rounded-full" style={{ background: cats.meta(e.category).color }} />
-          {showDate ? <span className="num shrink-0">{formatDay(e.date)}</span> : <span className="max-w-[55%] shrink-0 truncate">{cats.meta(e.category).label}</span>}
-          {dest && (
-            <span className="inline-flex min-w-[30px] shrink items-center gap-1 overflow-hidden">
-              <span className="text-faint">·</span>
-              <Flag d={dest} size="xs" className="shrink-0" />
-              <span className="truncate" dir="auto">{dest.name}</span>
-            </span>
-          )}
+          {showDate ? <span className="num shrink-0">{formatDay(e.date)}</span> : <span className="truncate">{cats.meta(e.category).label}</span>}
           {e.receipt && <Paperclip className="size-3 shrink-0" aria-label={t('Receipt attached')} />}
           {e.spreadUntil && <span className="num inline-flex shrink-0 items-center gap-0.5"><CalendarRange className="size-3" />{part ? <span aria-label={t('Day {n} of {total}', { n: part.index, total: part.count })}>{part.index}/{part.count}</span> : t('Spread')}</span>}
           {e.excludeFromBudget && <span className="inline-flex shrink-0 items-center gap-0.5"><EyeOff className="size-3" />{t('Excluded')}</span>}
-          {isShared(e) && <span className="inline-flex shrink-0 items-center gap-0.5" aria-label={t('Split')}><Users className="size-3" />{!part && t('Split')}</span>}
+          {isShared(e) && <span className="inline-flex shrink-0 items-center gap-0.5" aria-label={t('Split')}><Users className="size-3" />{t('Split')}</span>}
           {e.tags.slice(0, 1).map((tag) => <span key={tag} dir="ltr" className="truncate text-cyan">{tag}</span>)}
         </div>
       </div>
-      <div className="text-end">
+      <div className="shrink-0 text-end">
+        {/* The country, small, always in the same place: above the price */}
+        {dest && (
+          <div className="mb-0.5 flex items-center justify-end gap-1 text-[10.5px] font-medium leading-none text-muted">
+            <Flag d={dest} size="xs" className="shrink-0" />
+            <span className="max-w-[90px] truncate" dir="auto">{dest.name}</span>
+          </div>
+        )}
         <div className={`num text-[15px] font-semibold ${e.excludeFromBudget ? 'text-muted' : ''}`}>
           {formatMoney(-e.homeAmount / (part?.count ?? 1), home)}
           {part && <span className="text-[11px] font-medium text-muted">{e.category === 'accommodation' ? t('/night') : t('/day')}</span>}
