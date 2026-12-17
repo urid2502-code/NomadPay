@@ -1,6 +1,8 @@
 'use client'
 
-import { motion } from 'framer-motion'
+import { AnimatePresence, motion } from 'framer-motion'
+import { ChevronDown } from 'lucide-react'
+import { useState } from 'react'
 import { useCategories } from '@/lib/client/hooks'
 import { useT } from '@/lib/client/store'
 import { formatMoney } from '@/lib/currencies'
@@ -32,6 +34,7 @@ function slicePath(a0: number, a1: number) {
 export function CategoryDonut({ data, home }: { data: { category: CategoryId; value: number }[]; home: string }) {
   const cats = useCategories()
   const t = useT()
+  const [expanded, setExpanded] = useState(false)
   const total = data.reduce((s, c) => s + c.value, 0)
   if (!total) return <p className="py-10 text-center text-sm text-muted">{t('No expenses yet')}</p>
 
@@ -114,21 +117,40 @@ export function CategoryDonut({ data, home }: { data: { category: CategoryId; va
       </div>
 
       <div className="mt-1 divide-y divide-line">
-        {slices.map((s) => {
-          const [whole, cents] = formatMoney(s.value, home, { decimals: 2 }).split(/\.(?=\d+$)/)
-          return (
-            <div key={s.category} className="flex items-center gap-3.5 py-2.5">
-              <CategoryTile color={s.color} glyph={cats.meta(s.category).glyph} className="size-11 rounded-full" glyphClass="size-5" />
-              <div className="min-w-0 flex-1">
-                <div className="truncate text-[15px] font-semibold">{cats.meta(s.category).label}</div>
-                <div className="num text-xs text-muted">{Math.round(s.pct * 100)}%</div>
-              </div>
-              <div className="num shrink-0 text-[15px] font-semibold">
-                {whole}{cents && <span className="text-xs text-muted">.{cents}</span>}
-              </div>
-            </div>
-          )
-        })}
+        {slices.slice(0, 3).map((s) => <ListRow key={s.category} s={s} home={home} />)}
+        <AnimatePresence initial={false}>
+          {expanded && slices.slice(3).map((s) => (
+            <motion.div key={s.category} initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden">
+              <ListRow s={s} home={home} />
+            </motion.div>
+          ))}
+        </AnimatePresence>
+      </div>
+      {slices.length > 3 && (
+        <button
+          onClick={() => setExpanded((v) => !v)}
+          className="mt-1 flex w-full items-center justify-center gap-1 rounded-xl py-2.5 text-sm font-semibold text-aurora active:bg-surface-2"
+        >
+          {expanded ? t('Show less') : t('Read more ({n})', { n: slices.length - 3 })}
+          <ChevronDown className={`size-4 transition-transform ${expanded ? 'rotate-180' : ''}`} />
+        </button>
+      )}
+    </div>
+  )
+}
+
+function ListRow({ s, home }: { s: { category: CategoryId; value: number; pct: number; color: string }; home: string }) {
+  const cats = useCategories()
+  const [whole, cents] = formatMoney(s.value, home, { decimals: 2 }).split(/\.(?=\d+$)/)
+  return (
+    <div className="flex items-center gap-3.5 py-2.5">
+      <CategoryTile color={s.color} glyph={cats.meta(s.category).glyph} className="size-11 rounded-full" glyphClass="size-5" />
+      <div className="min-w-0 flex-1">
+        <div className="truncate text-[15px] font-semibold">{cats.meta(s.category).label}</div>
+        <div className="num text-xs text-muted">{Math.round(s.pct * 100)}%</div>
+      </div>
+      <div className="num shrink-0 text-[15px] font-semibold">
+        {whole}{cents && <span className="text-xs text-muted">.{cents}</span>}
       </div>
     </div>
   )

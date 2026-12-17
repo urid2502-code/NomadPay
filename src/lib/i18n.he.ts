@@ -524,4 +524,6 @@ export const HE: Record<string, string> = {
   'Search currencies': 'חיפוש מטבע',
   'No currency matches “{q}”': 'אין מטבע שמתאים ל-„{q}”',
   'Rates are updated daily and saved for offline use.': 'השערים מתעדכנים מדי יום ונשמרים לשימוש בלי אינטרנט.',
+  'Read more ({n})': 'הצג עוד ({n})',
+  'Show less': 'הצג פחות',
 }
