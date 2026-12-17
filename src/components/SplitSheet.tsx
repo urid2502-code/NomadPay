@@ -43,6 +43,16 @@ export function SplitSheet({
   const input = useRef<HTMLInputElement>(null)
   const alone = people.length < 2
 
+  // The % option is gone: an older expense split by percentage opens as the same split in exact amounts.
+  useEffect(() => {
+    if (!open || split.mode !== 'percent') return
+    setSplit((s) => {
+      if (s.mode !== 'percent') return s
+      const sum = Object.values(s.shares).reduce((a, b) => a + b, 0) || 1
+      return { ...s, mode: 'exact', shares: Object.fromEntries(Object.entries(s.shares).map(([id, pct]) => [id, roundMoney((amount * pct) / sum, decimals)])) }
+    })
+  }, [open, split.mode, amount, decimals, setSplit])
+
   // Alone on the trip: show the name field right away, but don't pop the keyboard until it's tapped.
   useEffect(() => { if (open && alone) setAdding(true) }, [open, alone])
   // The keyboard opens only when "+ Add" was tapped.
@@ -173,7 +183,7 @@ export function SplitSheet({
             {/* How */}
             <section>
               <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted">{t('How')}</div>
-              <Segmented id="split-sheet-mode" value={split.mode} onChange={setMode} options={[{ value: 'equal', label: t('Equally') }, { value: 'exact', label: t('Exact') }, { value: 'percent', label: '%' }]} />
+              <Segmented id="split-sheet-mode" value={split.mode} onChange={setMode} options={[{ value: 'equal', label: t('Equally') }, { value: 'exact', label: t('Exact') }]} />
               <div className="mt-3 divide-y divide-line rounded-2xl bg-surface-2">
                 {people.filter((p) => inIds.includes(p.id)).map((p) => (
                   <div key={p.id} className="flex items-center gap-3 px-3 py-2.5">
