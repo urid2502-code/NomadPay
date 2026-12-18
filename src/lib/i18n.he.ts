@@ -535,4 +535,10 @@ export const HE: Record<string, string> = {
   'Re-center map': 'מרכוז המפה',
   'Drag to arrange': 'גרור כדי לסדר',
   'Show all ({n})': 'הצג הכול ({n})',
+  'Did you transfer {amount} to {name}?': 'העברת {amount} ל{name}?',
+  'Did {name} transfer you {amount}?': '{name} העביר/ה לך {amount}?',
+  'Did {from} transfer {amount} to {to}?': '{from} העביר/ה {amount} ל{to}?',
+  'This marks it as paid in NomadPay. No money is moved.': 'זה רק מסמן את החוב כמשולם ב-NomadPay. שום כסף לא מועבר.',
+  'Yes, paid': 'כן, שולם',
+  'Not yet': 'עוד לא',
 }

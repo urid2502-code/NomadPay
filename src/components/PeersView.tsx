@@ -3,6 +3,7 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowRight, Check, HandCoins, Plus, Share2, Trash2, Undo2, UserPlus } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
+import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { ExpenseRow } from '@/components/ExpenseRow'
 import { GroupCard } from '@/components/GroupCard'
 import { SectionTitle } from '@/components/ui'
@@ -70,6 +71,15 @@ export function PeersView() {
     await saveTrip({ people: [...trip.people, person] })
     setNewName('')
     showToast(t('{name} added', { name }), 'success')
+  }
+
+  /** Settle up asks first: "Did you transfer ₪100 to Noa?" — nothing is recorded until it's confirmed. */
+  const [confirmPay, setConfirmPay] = useState<{ from: string; to: string; amount: number } | null>(null)
+  const payQuestion = (x: { from: string; to: string; amount: number }) => {
+    const amount = formatMoney(x.amount, home, { decimals: 0 })
+    if (x.from === trip.meId) return t('Did you transfer {amount} to {name}?', { amount, name: nameOf(x.to) })
+    if (x.to === trip.meId) return t('Did {name} transfer you {amount}?', { amount, name: nameOf(x.from) })
+    return t('Did {from} transfer {amount} to {to}?', { amount, from: nameOf(x.from), to: nameOf(x.to) })
   }
 
   const settle = async (from: string, to: string, amount: number) => {
@@ -154,7 +164,7 @@ export function PeersView() {
                 <span className="font-semibold">{nameOf(x.to)}</span>
                 <div className="num text-lg font-extrabold">{formatMoney(x.amount, home, { decimals: 0 })}</div>
               </div>
-              <motion.button whileTap={{ scale: 0.94 }} onClick={() => settle(x.from, x.to, x.amount)} className="inline-flex items-center gap-1.5 neon-glow rounded-xl bg-gradient-to-r from-neon to-aurora px-3.5 py-2 text-sm font-extrabold text-on-accent">
+              <motion.button whileTap={{ scale: 0.94 }} onClick={() => setConfirmPay(x)} className="inline-flex items-center gap-1.5 neon-glow rounded-xl bg-gradient-to-r from-neon to-aurora px-3.5 py-2 text-sm font-extrabold text-on-accent">
                 <HandCoins className="size-4" />{t('Settle up')}
               </motion.button>
             </motion.div>
@@ -162,6 +172,17 @@ export function PeersView() {
         </AnimatePresence>
         {transfers.length === 0 && <div className="p-6 text-center text-sm text-muted">🎉 {t('Everyone is square.')}</div>}
       </div>
+      <ConfirmDialog
+        open={!!confirmPay}
+        tone="accent"
+        icon={<HandCoins className="size-6" />}
+        title={confirmPay ? payQuestion(confirmPay) : ''}
+        message={t('This marks it as paid in NomadPay. No money is moved.')}
+        confirmLabel={t('Yes, paid')}
+        cancelLabel={t('Not yet')}
+        onCancel={() => setConfirmPay(null)}
+        onConfirm={() => { const x = confirmPay; setConfirmPay(null); if (x) void settle(x.from, x.to, x.amount) }}
+      />
 
       </>)}
 

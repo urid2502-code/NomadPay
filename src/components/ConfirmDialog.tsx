@@ -6,10 +6,12 @@ import { createPortal } from 'react-dom'
 
 /** Centered "are you sure?" pop-up that sits above sheets. Escape or a tap outside cancels. */
 export function ConfirmDialog({
-  open, title, message, confirmLabel, cancelLabel, icon, onConfirm, onCancel,
+  open, title, message, confirmLabel, cancelLabel, icon, onConfirm, onCancel, tone = 'danger',
 }: {
   open: boolean; title: ReactNode; message?: ReactNode; confirmLabel: string; cancelLabel: string; icon?: ReactNode
   onConfirm: () => void; onCancel: () => void
+  /** danger = red (delete); accent = the theme colour (a positive confirmation). */
+  tone?: 'danger' | 'accent'
 }) {
   const [target, setTarget] = useState<HTMLElement | null>(null)
   useEffect(() => setTarget(document.body), [])
@@ -31,12 +33,12 @@ export function ConfirmDialog({
             initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.94 }}
             transition={{ type: 'spring', stiffness: 520, damping: 34 }}
           >
-            {icon && <div className="mx-auto mb-3 grid size-12 place-items-center rounded-full bg-coral/12 text-coral">{icon}</div>}
+            {icon && <div className={`mx-auto mb-3 grid size-12 place-items-center rounded-full ${tone === 'accent' ? 'bg-aurora/15 text-aurora' : 'bg-coral/12 text-coral'}`}>{icon}</div>}
             <div className="font-display text-[17px] font-extrabold leading-snug" dir="auto">{title}</div>
             {message && <div className="mt-1.5 text-[13px] leading-snug text-muted" dir="auto">{message}</div>}
             <div className="mt-5 flex gap-2">
               <button onClick={onCancel} className="flex-1 rounded-2xl bg-surface-2 py-3 text-sm font-bold active:bg-surface-3">{cancelLabel}</button>
-              <button onClick={onConfirm} className="flex-1 rounded-2xl bg-coral py-3 text-sm font-extrabold text-white active:opacity-85">{confirmLabel}</button>
+              <button onClick={onConfirm} className={`flex-1 rounded-2xl py-3 text-sm font-extrabold active:opacity-85 ${tone === 'accent' ? 'bg-aurora text-on-accent' : 'bg-coral text-white'}`}>{confirmLabel}</button>
             </div>
           </motion.div>
         </div>
