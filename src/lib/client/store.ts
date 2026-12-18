@@ -116,7 +116,8 @@ interface AppState {
   /** Resolves false (and changes nothing) when unsent changes could not be backed up first. */
   signOut: () => Promise<boolean>
   loadGroups: () => Promise<void>
-  createInviteLink: () => Promise<string | null>
+  /** With a person: the link opens the join screen with that name already picked. */
+  createInviteLink: (personId?: string) => Promise<string | null>
   joinGroup: (personId?: string) => Promise<boolean>
   dismissJoin: () => void
   groupWrite: (space: string, records: SyncRecord[]) => Promise<boolean>
@@ -379,8 +380,14 @@ export const useApp = create<AppState>((set, get) => {
     const joinCode = url.searchParams.get('join')
     // Survives the Google sign-in redirect, so the invite can be accepted right after signing in.
     if (joinCode) localStorage.setItem('np-join', joinCode)
+    // A personal invite (…&as=<person id>) pre-picks that name on the join screen.
+    if (joinCode) {
+      const as = url.searchParams.get('as')
+      if (as) localStorage.setItem('np-join-as', as)
+      else localStorage.removeItem('np-join-as')
+    }
     if (url.searchParams.has('code') || authError || joinCode) {
-      for (const k of ['code', 'error', 'error_code', 'error_description', 'state', 'join']) url.searchParams.delete(k)
+      for (const k of ['code', 'error', 'error_code', 'error_description', 'state', 'join', 'as']) url.searchParams.delete(k)
       window.history.replaceState(null, '', url.pathname + url.search + url.hash)
     }
     // Offline, an expired session can't refresh yet; keep showing the account until we're back online.
@@ -632,12 +639,12 @@ export const useApp = create<AppState>((set, get) => {
         /* keep the cached groups */
       }
     },
-    async createInviteLink() {
+    async createInviteLink(personId) {
       try {
         // The owner's trip must be on the server before friends can join it.
         if (get().sync.pending) await get().syncNow()
         const { code } = await api<{ code: string }>('/invite', {})
-        return `${window.location.origin}${BASE_PATH}/?join=${encodeURIComponent(code)}`
+        return `${window.location.origin}${BASE_PATH}/?join=${encodeURIComponent(code)}${personId ? `&as=${encodeURIComponent(personId)}` : ''}`
       } catch (err) {
         get().showToast((err as Error).message, 'error')
         return null
@@ -649,6 +656,7 @@ export const useApp = create<AppState>((set, get) => {
       try {
         const res = await api<{ tripName: string }>('/join', { code, personId })
         localStorage.removeItem('np-join')
+        localStorage.removeItem('np-join-as')
         set({ pendingJoin: null })
         await get().loadGroups()
         get().showToast(translate(get().lang, 'You joined “{name}”', { name: res.tripName }), 'success')
@@ -660,6 +668,7 @@ export const useApp = create<AppState>((set, get) => {
     },
     dismissJoin() {
       localStorage.removeItem('np-join')
+      localStorage.removeItem('np-join-as')
       set({ pendingJoin: null })
     },
     async groupWrite(space, recs) {

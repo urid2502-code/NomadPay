@@ -38,12 +38,15 @@ export function PeersView() {
     return { paid, share }
   }, [shared])
 
-  const invite = async () => {
+  /** With a person: a personal link that opens with their name already picked. */
+  const invite = async (person?: { id: string; name: string }) => {
     setInviting(true)
-    const link = await createInviteLink()
+    const link = await createInviteLink(person?.id)
     setInviting(false)
     if (!link) return
-    const text = t('Join “{name}” on NomadPay to split our expenses', { name: trip.name })
+    const text = person
+      ? t('Hi {person}! Join “{name}” on NomadPay to split our expenses', { person: person.name, name: trip.name })
+      : t('Join “{name}” on NomadPay to split our expenses', { name: trip.name })
     try {
       if (navigator.share) {
         await navigator.share({ title: 'NomadPay', text, url: link })
@@ -97,7 +100,7 @@ export function PeersView() {
           <div className="text-xs text-muted">{t('Send a link – they join with Google and see only what you share')}</div>
         </div>
         {sync.user
-          ? <button disabled={inviting} onClick={invite} className="inline-flex items-center gap-1.5 rounded-xl bg-aurora px-3.5 py-2 text-sm font-bold text-on-accent disabled:opacity-50"><Share2 className="size-4" />{t('Share link')}</button>
+          ? <button disabled={inviting} onClick={() => void invite()} className="inline-flex items-center gap-1.5 rounded-xl bg-aurora px-3.5 py-2 text-sm font-bold text-on-accent disabled:opacity-50"><Share2 className="size-4" />{t('Share link')}</button>
           : <button onClick={() => void signIn()} className="rounded-xl bg-surface-2 px-3.5 py-2 text-sm font-bold">{t('Sign in')}</button>}
       </div>
 
@@ -110,6 +113,7 @@ export function PeersView() {
                 <span className="size-5 rounded-full" style={{ background: p.color }} />
                 {p.name}{p.id === trip.meId && <span className="text-muted">({t('you')})</span>}
                 {p.userId && p.id !== trip.meId && <span className="inline-flex items-center gap-0.5 rounded-full bg-aurora/15 px-1.5 text-[10px] font-bold text-aurora"><Check className="size-3" />{t('joined')}</span>}
+                {p.id !== trip.meId && !p.userId && sync.user && <button disabled={inviting} onClick={() => void invite(p)} className="text-aurora disabled:opacity-40" aria-label={t('Send {name} their invite link', { name: p.name })}><Share2 className="size-3.5" /></button>}
                 {p.id !== trip.meId && !p.userId && <button onClick={() => removePerson(p.id)} className="text-faint hover:text-coral" aria-label={t('Remove {name}', { name: p.name })}><Trash2 className="size-3.5" /></button>}
               </span>
             ))}
@@ -119,7 +123,7 @@ export function PeersView() {
           <input className="field flex-1 py-2.5" placeholder={t('Add a person by name')} value={newName} dir="auto" maxLength={40} onChange={(e) => setNewName(e.target.value)} />
           <button type="submit" disabled={!newName.trim()} className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-aurora px-3.5 text-sm font-bold text-on-accent disabled:opacity-40"><Plus className="size-4" />{t('Add')}</button>
         </form>
-        <div className="mt-2 text-[11px] text-muted">{t('No app needed to split with them. If they join with your link later, they pick their name and see what you shared.')}</div>
+        <div className="mt-2 text-[11px] text-muted">{t('No app needed to split with them. If they join with your link later, they pick their name and see what you shared.')}{sync.user && ' ' + t('Tap the share icon next to a name to send them a link with their name already picked.')}</div>
       </div>
 
       {groups.length > 0 && (

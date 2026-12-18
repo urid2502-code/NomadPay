@@ -32,6 +32,9 @@ export function JoinSheet() {
         const body = (await res.json()) as Preview & { error?: string }
         if (!res.ok) throw new Error(body.error ?? `HTTP ${res.status}`)
         setPreview(body)
+        // Opened from a personal invite: their name is already picked (they can still change it).
+        const as = localStorage.getItem('np-join-as')
+        if (as && body.people?.some((p) => p.id === as)) setPersonId(as)
       })
       .catch((err: Error) => setError(err.message))
   }, [pendingJoin])

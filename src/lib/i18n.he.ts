@@ -541,4 +541,7 @@ export const HE: Record<string, string> = {
   'This marks it as paid in NomadPay. No money is moved.': 'זה רק מסמן את החוב כמשולם ב-NomadPay. שום כסף לא מועבר.',
   'Yes, paid': 'כן, שולם',
   'Not yet': 'עוד לא',
+  'Hi {person}! Join “{name}” on NomadPay to split our expenses': 'היי {person}! הצטרפו ל„{name}” ב-NomadPay כדי לחלוק את ההוצאות שלנו',
+  'Send {name} their invite link': 'שליחת קישור הזמנה ל{name}',
+  'Tap the share icon next to a name to send them a link with their name already picked.': 'לחיצה על סמל השיתוף ליד שם שולחת קישור שבו השם כבר נבחר.',
 }
