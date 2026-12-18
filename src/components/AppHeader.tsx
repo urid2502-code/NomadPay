@@ -193,9 +193,9 @@ function ScopePill({ d, active, arranging, holding, editLabel, onTap, onHold, on
 function PillFace({ d, active, label, editLabel, onClick }: { d?: Destination; active: boolean; label: string; editLabel: string; onClick: () => void }) {
   return (
     <button onClick={onClick} className={`relative shrink-0 rounded-full px-3 py-1.5 text-[13px] font-semibold transition-colors ${active ? (d ? 'text-white' : 'text-aurora dark:text-on-accent') : 'text-muted hover:text-ink'}`}>
-      {/* Destination glow: the flag gradient itself, blurred, on its own element. A box-shadow on the shared-layout
+      {/* Destination glow: the flag colours as a shadow on its own element (no blur filter – iOS draws tiles around those). A box-shadow on the shared-layout
           pill kept the theme glow it animated from (Total trip), so a Thai pill glowed in the accent colour. */}
-      {active && d && <motion.span key={d.id} aria-hidden initial={{ opacity: 0 }} animate={{ opacity: 0.7 }} transition={{ duration: 0.35, delay: 0.12 }} className="pointer-events-none absolute inset-x-1.5 bottom-[-3px] top-1.5 rounded-full blur-[9px]" style={{ background: `linear-gradient(90deg, ${d.gradient[0]}, ${d.gradient[1]})` }} />}
+      {active && d && <motion.span key={d.id} aria-hidden initial={{ opacity: 0 }} animate={{ opacity: 0.7 }} transition={{ duration: 0.35, delay: 0.12 }} className="pointer-events-none absolute inset-0 rounded-full" style={{ boxShadow: `-7px 4px 14px -3px ${d.gradient[0]}, 7px 4px 14px -3px ${d.gradient[1]}` }} />}
       {active && <motion.span layoutId="scope-pill" className="scope-active absolute inset-0 rounded-full" style={d ? { background: `linear-gradient(90deg, ${d.gradient[0]}, ${d.gradient[1]})`, boxShadow: 'none' } : undefined} transition={{ type: 'spring', stiffness: 500, damping: 38 }} />}
       <span className="relative inline-flex items-center gap-1.5 whitespace-nowrap">
         {d ? <Flag d={d} size="xs" /> : <Globe2 className="size-3.5" />}{label}

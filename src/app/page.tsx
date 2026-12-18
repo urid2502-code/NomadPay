@@ -86,8 +86,10 @@ export default function HomePage() {
             boxShadow: `0 12px 26px -20px ${palette.accent}66`,
           }}
         >
-          <div className="pointer-events-none absolute -end-20 -top-24 size-64 rounded-full blur-3xl" style={{ background: `${palette.accent}33` }} />
-          <div className="hero-blob-2 pointer-events-none absolute -bottom-24 -start-16 size-56 rounded-full blur-3xl" />
+          {/* Soft glows are radial gradients, not blurred circles: a CSS blur filter here made iOS Safari draw
+              squares around anything layered on top of it (the budget ring). */}
+          <div className="pointer-events-none absolute -end-28 -top-32 size-80 rounded-full" style={{ background: `radial-gradient(closest-side, ${palette.accent}33, transparent)` }} />
+          <div className="hero-blob-2 pointer-events-none absolute -bottom-32 -start-24 size-72 rounded-full" />
           <div className="relative flex items-center justify-between text-[12px] font-medium text-[#BFE3E5]/80">
             <span className="truncate">{dest ? <span className="inline-flex items-center gap-1.5"><Flag d={dest} size="sm" />{dest.name}</span> : t('Total trip')}</span>
             <span className="num inline-flex items-center gap-1.5">{summary.phase === 'upcoming' ? t('Upcoming') : t('Day {n} of {total}', { n: summary.elapsedDays, total: summary.totalDays })}<Pencil className="size-3 opacity-70" /></span>

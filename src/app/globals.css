@@ -257,10 +257,10 @@ html:not(.dark) .scope-active {
   background: var(--hero-d);
 }
 .hero-blob-2 {
-  background: rgba(255, 255, 255, 0.1);
+  background: radial-gradient(closest-side, rgba(255, 255, 255, 0.1), transparent);
 }
 .dark .hero-blob-2 {
-  background: color-mix(in srgb, var(--neon) 28%, transparent);
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--neon) 28%, transparent), transparent);
 }
 /* Liquid glass on coloured cards: a soft specular sheen from the top-left under the content, and a bright rim
    (top edge catches the light, bottom edge sinks a little) drawn over it. */
