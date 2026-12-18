@@ -100,7 +100,7 @@ function ExpenseRowImpl({ e, home, onClick, showDate, swipe, part }: { e: Expens
 
   if (!swipe) {
     return (
-      <motion.button whileTap={{ scale: 0.985 }} onClick={onClick} className="flex w-full items-center gap-3 rounded-2xl px-2 py-2.5 text-start transition-colors hover:bg-surface-2">
+      <motion.button data-expense-id={e.id} whileTap={{ scale: 0.985 }} onClick={onClick} className="flex w-full items-center gap-3 rounded-2xl px-2 py-2.5 text-start transition-colors hover:bg-surface-2">
         {row}
       </motion.button>
     )
@@ -120,7 +120,7 @@ function ExpenseRowImpl({ e, home, onClick, showDate, swipe, part }: { e: Expens
       <motion.div
         drag="x" dragDirectionLock dragConstraints={{ left: 0, right: 0 }} dragElastic={0.7} onDragEnd={onDragEnd}
         onDragStart={() => { dragged.current = true }}
-        onTap={() => { if (!dragged.current) onClick?.() }} style={{ x }}
+        onTap={() => { if (!dragged.current) onClick?.() }} style={{ x }} data-expense-id={e.id}
         className="relative flex w-full cursor-pointer touch-pan-y items-center gap-3 rounded-2xl bg-surface px-2 py-2.5 text-start will-change-transform active:bg-surface-2"
       >
         {row}

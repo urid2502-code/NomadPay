@@ -172,6 +172,7 @@ export function BottomNav() {
                 key={tab.href}
                 ref={(el) => { tabRefs.current[i] = el }}
                 href={tab.href}
+                data-fly-target={tab.href === '/feed' ? 'feed-tab' : undefined}
                 draggable={false}
                 aria-current={i === routeIndex ? 'page' : undefined}
                 className="relative z-10 flex flex-1 flex-col items-center gap-0.5 rounded-full py-1.5 outline-none"

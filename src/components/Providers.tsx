@@ -5,6 +5,7 @@ import { useEffect, type ReactNode } from 'react'
 import { applyTheme, useApp } from '@/lib/client/store'
 import { asset } from '@/lib/config'
 import { BottomNav } from './BottomNav'
+import { SaveFlight } from './SaveFlight'
 import { Footer } from './Footer'
 import { ExpenseSheet } from './ExpenseSheet'
 import { JoinSheet } from './JoinSheet'
@@ -85,6 +86,7 @@ export function Providers({ children }: { children: ReactNode }) {
         <Footer />
       </main>
       <BottomNav />
+      <SaveFlight />
       <ExpenseSheet />
       <JoinSheet />
       <TutorialSheet />

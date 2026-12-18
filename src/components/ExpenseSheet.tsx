@@ -18,6 +18,7 @@ import { ApplePayBadge } from './ExpenseRow'
 import { Flag } from './Flag'
 import { applyKey, Keypad } from './Keypad'
 import { CategoryGrid } from './CategoryGrid'
+import { emitSaved } from '@/lib/client/saveFx'
 import { RangeCalendar } from './RangeCalendar'
 import { ReceiptField } from './ReceiptField'
 import { SplitSheet } from './SplitSheet'
@@ -172,9 +173,10 @@ function ExpenseForm({ onTint }: { onTint: (tint: string) => void }) {
     return names.length > 2 ? `${names.slice(0, 2).join(', ')} +${names.length - 2}` : names.join(', ')
   })()
 
-  const save = async () => {
+  const save = async (ev?: { currentTarget: Element }) => {
     if (!canSave) return
     haptic(18)
+    const btn = ev?.currentTarget.getBoundingClientRect()
     const now = Date.now()
     const e: Expense = {
       id: existing?.id ?? uid('exp'),
@@ -205,6 +207,7 @@ function ExpenseForm({ onTint }: { onTint: (tint: string) => void }) {
     localStorage.setItem('np-last-currency', currency)
     await saveExpense(e)
     closeSheet()
+    if (btn) emitSaved({ id: e.id, category, amountText: formatMoney(homeAmount, home, { decimals: homeAmount >= 100 ? 0 : undefined }), from: { x: btn.left + btn.width / 2, y: btn.top + btn.height / 2 } })
     showToast(`${existing ? t('Updated') : t('Saved')} · ${formatMoney(homeAmount, home)} ${cats.meta(category).label}`, 'success')
   }
 
@@ -284,7 +287,7 @@ function ExpenseForm({ onTint }: { onTint: (tint: string) => void }) {
               </button>
             )}
             <motion.button
-              whileTap={{ scale: 0.92 }} disabled={!canSave} onClick={save}
+              whileTap={{ scale: 0.92 }} disabled={!canSave} onClick={(ev) => void save(ev)}
               aria-label={existing ? t('Update') : t('Save')}
               className="grid size-12 place-items-center rounded-full text-white shadow-lg transition-opacity disabled:opacity-35"
               style={{ background: catColor, boxShadow: `0 6px 18px ${catColor}55` }}

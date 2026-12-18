@@ -95,12 +95,14 @@ export default function HomePage() {
             <span className="num inline-flex items-center gap-1.5">{summary.phase === 'upcoming' ? t('Upcoming') : t('Day {n} of {total}', { n: summary.elapsedDays, total: summary.totalDays })}<Pencil className="size-3 opacity-70" /></span>
           </div>
           <div className="relative mt-3 flex items-center gap-5">
+            <div data-fly-target="ring" className="shrink-0 rounded-full">
             <RadialGauge progress={spentRatio} marker={summary.phase === 'active' ? elapsedRatio : undefined} color={heroTone} track="rgba(230,240,241,0.14)" size={124} stroke={10}>
               <div>
                 <div className="num text-[22px] font-bold">{Math.round(spentRatio * 100)}%</div>
                 <div className="text-[10px] font-medium text-[#BFE3E5]/70">{t('Spent')}</div>
               </div>
             </RadialGauge>
+            </div>
             <div className="min-w-0 flex-1">
               <div className="text-xs text-[#BFE3E5]/75">{t('Remaining')}</div>
               <AnimatedMoney value={summary.remaining} currency={home} className="block text-[30px] font-bold leading-tight tracking-tight text-white" />

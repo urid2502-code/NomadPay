@@ -471,3 +471,21 @@ input[type='date']::-webkit-date-and-time-value {
     font-size: 16px !important;
   }
 }
+
+/* Save animation: where a new expense lands. A row flashes in the theme colour; the ring / Feed tab bounces. */
+@keyframes fx-row {
+  0% { box-shadow: inset 0 0 0 2px var(--accent), 0 0 0 4px color-mix(in srgb, var(--accent) 25%, transparent); }
+  100% { box-shadow: inset 0 0 0 2px transparent, 0 0 0 4px transparent; }
+}
+.fx-row {
+  animation: fx-row 1.3s ease-out;
+}
+@keyframes fx-pulse {
+  0% { transform: scale(1); }
+  30% { transform: scale(1.14); }
+  60% { transform: scale(0.96); }
+  100% { transform: scale(1); }
+}
+.fx-pulse {
+  animation: fx-pulse 0.6s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
