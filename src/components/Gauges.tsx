@@ -1,23 +1,14 @@
 'use client'
 
 import { animate, motion, useMotionValue, useTransform } from 'framer-motion'
-import { useEffect, useState } from 'react'
+import { RollingText } from './RollingText'
+import { useEffect } from 'react'
 import { formatMoney } from '@/lib/currencies'
 
-/** Count-up money figure with tabular numerals so digits never jitter. */
+/** Money figure whose digits roll like a counter when it changes (tabular numerals, so nothing jitters). */
 export function AnimatedMoney({ value, currency, className, compact, decimals }: { value: number; currency: string; className?: string; compact?: boolean; decimals?: number }) {
   const d = decimals ?? (Math.abs(value) >= 100 ? 0 : 2)
-  const mv = useMotionValue(value)
-  const [text, setText] = useState(() => formatMoney(value, currency, { compact, decimals: d }))
-  useEffect(() => {
-    const controls = animate(mv, value, { type: 'spring', stiffness: 120, damping: 22, restDelta: 0.5 })
-    return controls.stop
-  }, [mv, value])
-  useEffect(() => {
-    setText(formatMoney(mv.get(), currency, { compact, decimals: d }))
-    return mv.on('change', (v) => setText(formatMoney(v, currency, { compact, decimals: d })))
-  }, [mv, currency, compact, d])
-  return <span className={`num ${className ?? ''}`}>{text}</span>
+  return <span className={`num ${className ?? ''}`}><RollingText text={formatMoney(value, currency, { compact, decimals: d })} /></span>
 }
 
 export function RadialGauge({

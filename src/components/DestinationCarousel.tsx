@@ -1,5 +1,6 @@
 'use client'
 
+import { RollingText } from './RollingText'
 import { motion } from 'framer-motion'
 import { ArrowRight } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
@@ -103,7 +104,7 @@ export function DestinationCarousel() {
               <div className="relative mt-4 flex items-end justify-between" dir="auto">
                 <div>
                   <div className="text-[11px] text-white/70">{t('Spent')}</div>
-                  <div className="num text-2xl font-bold leading-tight">{formatMoney(s.spent, home)}</div>
+                  <div className="num text-2xl font-bold leading-tight"><RollingText text={formatMoney(s.spent, home)} /></div>
                   <div className="num text-[11px] text-white/75">{t('of {amount}', { amount: formatMoney(budget, home) })}{local ? ` · ${formatMoney(local.amount, local.currency)}` : ''}</div>
                 </div>
                 <div className="text-end">

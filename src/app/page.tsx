@@ -7,6 +7,7 @@ import { useEffect, useMemo } from 'react'
 import { AppHeader, ScopeSwitcher } from '@/components/AppHeader'
 import { ExpenseRow, PageSkeleton } from '@/components/ExpenseRow'
 import { AnimatedMoney, LinearGauge, RadialGauge } from '@/components/Gauges'
+import { RollingText } from '@/components/RollingText'
 import { DestinationCarousel, flagBackground } from '@/components/DestinationCarousel'
 import { Flag } from '@/components/Flag'
 import { Wordmark } from '@/components/Logo'
@@ -98,7 +99,7 @@ export default function HomePage() {
             <div data-fly-target="ring" className="shrink-0 rounded-full">
             <RadialGauge progress={spentRatio} marker={summary.phase === 'active' ? elapsedRatio : undefined} color={heroTone} track="rgba(230,240,241,0.14)" size={124} stroke={10}>
               <div>
-                <div className="num text-[22px] font-bold">{Math.round(spentRatio * 100)}%</div>
+                <div className="num text-[22px] font-bold"><RollingText text={`${Math.round(spentRatio * 100)}%`} /></div>
                 <div className="text-[10px] font-medium text-[#BFE3E5]/70">{t('Spent')}</div>
               </div>
             </RadialGauge>
@@ -221,7 +222,7 @@ function Stat({ icon, label, value, tone, color }: { icon: React.ReactNode; labe
     <div className="card p-3">
       <span className="grid size-6 place-items-center rounded-lg" style={{ background: `color-mix(in srgb, ${color} 20%, transparent)`, color }}>{icon}</span>
       <div className="mt-1.5 truncate text-[11px] font-medium text-muted">{label}</div>
-      <div className="num mt-0.5 truncate text-[17px] font-bold tracking-tight" style={tone ? { color: tone } : undefined}>{value}</div>
+      <div className="num mt-0.5 truncate text-[17px] font-bold tracking-tight" style={tone ? { color: tone } : undefined}><RollingText text={value} /></div>
     </div>
   )
 }

@@ -1,5 +1,6 @@
 'use client'
 
+import { RollingText } from './RollingText'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import { useMemo, useState } from 'react'
@@ -133,7 +134,7 @@ export function CategoryDonut({ data, home, expenses, meId }: { data: { category
         <div className="pointer-events-none absolute inset-0 grid place-items-center text-center">
           <div>
             <div className="text-[10px] font-bold uppercase tracking-wider text-muted">{t('Total')}</div>
-            <div className="num text-base font-extrabold">{formatMoney(total, home, { compact: true })}</div>
+            <div className="num text-base font-extrabold"><RollingText text={formatMoney(total, home, { compact: true })} /></div>
           </div>
         </div>
       </div>
