@@ -83,7 +83,7 @@ export default function HomePage() {
           style={{
             ['--hero-d' as string]: dest ? flagBackground(dest) : `linear-gradient(140deg, ${palette.hero[0]} 0%, ${palette.hero[1]} 45%, ${palette.hero[2]} 100%)`,
             ['--hero-l' as string]: dest ? flagBackground(dest) : `linear-gradient(140deg, ${palette.heroLight[0]} 0%, ${palette.heroLight[1]} 50%, ${palette.heroLight[2]} 100%)`,
-            boxShadow: `0 20px 50px -22px ${palette.accent}99`,
+            boxShadow: `0 12px 26px -20px ${palette.accent}66`,
           }}
         >
           <div className="pointer-events-none absolute -end-20 -top-24 size-64 rounded-full blur-3xl" style={{ background: `${palette.accent}33` }} />
