@@ -32,6 +32,20 @@ export function shade(hex: string, t: number, to: 0 | 255 = 0) {
 }
 const alpha = (hex: string, a: number) => `rgba(${rgb(hex).join(', ')}, ${a})`
 
+/** Relative luminance (WCAG) of a hex colour. */
+function luminance(hex: string) {
+  const [r, g, b] = rgb(hex).map((v) => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4 })
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+
+/** Dark-mode hero gradient: as bright as the accent allows while white text still reads (lightest stop at
+ *  luminance ≤ 0.2, ~4:1 with white), then deeper. Bright accents (lime, gold, mono) get darkened more. */
+function heroStops(accent: string) {
+  let t = 0.2
+  while (t < 0.8 && luminance(shade(accent, t)) > 0.2) t += 0.02
+  return [shade(accent, t), shade(accent, Math.min(t + 0.2, 0.9)), shade(accent, Math.min(t + 0.38, 0.94))] as const
+}
+
 /** Colours used outside CSS (gauges, hero, map pins). Hero and logo always sit on dark, so they use the dark tone. */
 export function accentPalette(id: string | null | undefined) {
   const { dark, light } = accentById(id)
@@ -39,7 +53,8 @@ export function accentPalette(id: string | null | undefined) {
     accent: dark.accent,
     neon: dark.neon,
     soft: shade(dark.accent, 0.45, 255),
-    hero: [shade(dark.accent, 0.68), shade(dark.accent, 0.8), shade(dark.accent, 0.9)] as const,
+    // Dark mode: a lit, saturated accent (not a near-black one) – the card is coloured glass, white text still reads.
+    hero: heroStops(dark.accent),
     // Light mode: the saturated light-theme accent – vivid, still dark enough for the white text on the card.
     heroLight: [light.accent, shade(light.accent, 0.18), shade(light.accent, 0.38)] as const,
   }

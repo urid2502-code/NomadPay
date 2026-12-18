@@ -79,11 +79,11 @@ export default function HomePage() {
           transition={{ type: 'spring', stiffness: 260, damping: 28 }}
           onClick={() => setScopeEdit(scope)}
           role="button" aria-label={t('Edit')}
-          className="hero-bg relative cursor-pointer overflow-hidden rounded-[26px] p-5 text-[#E6F0F1]"
+          className="hero-bg glass-card relative cursor-pointer overflow-hidden rounded-[26px] p-5 text-[#E6F0F1]"
           style={{
             ['--hero-d' as string]: dest ? flagBackground(dest) : `linear-gradient(140deg, ${palette.hero[0]} 0%, ${palette.hero[1]} 45%, ${palette.hero[2]} 100%)`,
             ['--hero-l' as string]: dest ? flagBackground(dest) : `linear-gradient(140deg, ${palette.heroLight[0]} 0%, ${palette.heroLight[1]} 50%, ${palette.heroLight[2]} 100%)`,
-            boxShadow: `0 18px 50px -24px ${palette.accent}66`,
+            boxShadow: `0 20px 50px -22px ${palette.accent}99`,
           }}
         >
           <div className="pointer-events-none absolute -end-20 -top-24 size-64 rounded-full blur-3xl" style={{ background: `${palette.accent}33` }} />

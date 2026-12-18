@@ -82,10 +82,10 @@ export function DestinationCarousel() {
               onClick={() => setScope(d.id)}
               animate={{ scale: i === index ? 1 : 0.92, opacity: i === index ? 1 : 0.45 }}
               transition={{ type: 'spring', stiffness: 300, damping: 30 }}
-              className="relative w-[82%] shrink-0 snap-center overflow-hidden rounded-[22px] p-4 text-start text-white"
+              className="glass-card relative w-[82%] shrink-0 snap-center overflow-hidden rounded-[22px] p-4 text-start text-white"
               style={{
                 background: flagBackground(d),
-                boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.08), 0 10px 24px -14px rgba(0,0,0,0.7)',
+                boxShadow: '0 12px 28px -14px rgba(0,0,0,0.7)',
               }}
             >
               <div className="relative flex items-center gap-3" dir="auto">
