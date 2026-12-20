@@ -58,6 +58,8 @@ export default function HomePage() {
   const heroTone = pace.tone === 'good' ? palette.neon : pace.tone === 'idle' ? palette.soft : HERO_TONE[pace.tone]
   const paceColor = STATUS_COLOR[pace.tone]
   const spentRatio = summary.budget ? summary.spent / summary.budget : 0
+  // No budget set: show what was spent instead of a negative "remaining".
+  const noBudget = summary.budget <= 0
   const elapsedRatio = summary.totalDays ? summary.elapsedDays / summary.totalDays : 0
   const todayRatio = summary.todayAllowance > 0 ? Math.min(1, summary.todaySpent / summary.todayAllowance) : 0
   const weekMax = Math.max(summary.dailyTarget, ...week.map((w) => w.value), 1)
@@ -99,15 +101,15 @@ export default function HomePage() {
             <div data-fly-target="ring" className="shrink-0 rounded-full">
             <RadialGauge progress={spentRatio} marker={summary.phase === 'active' ? elapsedRatio : undefined} color={heroTone} track="rgba(230,240,241,0.14)" size={124} stroke={10}>
               <div>
-                <div className="num text-[22px] font-bold"><RollingText text={`${Math.round(spentRatio * 100)}%`} /></div>
-                <div className="text-[10px] font-medium text-[#BFE3E5]/70">{t('Spent')}</div>
+                <div className="num text-[22px] font-bold">{noBudget ? '—' : <RollingText text={`${Math.round(spentRatio * 100)}%`} />}</div>
+                <div className="text-[10px] font-medium text-[#BFE3E5]/70">{noBudget ? t('No budget') : t('Spent')}</div>
               </div>
             </RadialGauge>
             </div>
             <div className="min-w-0 flex-1">
-              <div className="text-xs text-[#BFE3E5]/75">{t('Remaining')}</div>
-              <AnimatedMoney value={summary.remaining} currency={home} className="block text-[30px] font-bold leading-tight tracking-tight text-white" />
-              <div className="num mt-0.5 text-xs text-[#BFE3E5]/75">{t('{spent} of {budget}', { spent: formatMoney(summary.spent, home), budget: formatMoney(summary.budget, home) })}</div>
+              <div className="text-xs text-[#BFE3E5]/75">{noBudget ? t('Spent') : t('Remaining')}</div>
+              <AnimatedMoney value={noBudget ? summary.spent : summary.remaining} currency={home} className="block text-[30px] font-bold leading-tight tracking-tight text-white" />
+              <div className="num mt-0.5 text-xs text-[#BFE3E5]/75">{noBudget ? t('No budget · tap to set one') : t('{spent} of {budget}', { spent: formatMoney(summary.spent, home), budget: formatMoney(summary.budget, home) })}</div>
               {dest?.budgetInput && dest.budgetInput.currency !== home && (
                 <div className="num text-[11px] text-[#BFE3E5]/60">{t('Budget')} {formatMoney(dest.budgetInput.amount, dest.budgetInput.currency)}</div>
               )}
@@ -128,7 +130,9 @@ export default function HomePage() {
         {/* Quick summary */}
         <div className="mt-3 grid grid-cols-3 gap-2.5">
           <Stat icon={<CalendarClock className="size-3.5" />} color="#FFA94D" label={t('Spent today')} value={formatMoney(summary.todaySpent, home)} />
-          <Stat icon={<Wallet className="size-3.5" />} color={palette.accent} label={t('Remaining')} value={formatMoney(summary.remaining, home, { compact: true })} tone={summary.remaining < 0 ? STATUS_COLOR.over : undefined} />
+          {noBudget
+            ? <Stat icon={<Wallet className="size-3.5" />} color={palette.accent} label={t('Spent')} value={formatMoney(summary.spent, home, { compact: true })} />
+            : <Stat icon={<Wallet className="size-3.5" />} color={palette.accent} label={t('Remaining')} value={formatMoney(summary.remaining, home, { compact: true })} tone={summary.remaining < 0 ? STATUS_COLOR.over : undefined} />}
           <Stat icon={<TrendingUp className="size-3.5" />} color="#C77DFF" label={t('Avg daily')} value={formatMoney(summary.avgDaily, home)} tone={pace.tone === 'over' ? STATUS_COLOR.over : undefined} />
         </div>
 
@@ -140,8 +144,8 @@ export default function HomePage() {
           </>
         )}
 
-        {/* Today */}
-        {summary.phase === 'active' && (
+        {/* Today (needs a budget to have a daily allowance) */}
+        {summary.phase === 'active' && !noBudget && (
           <div className="card mt-3 p-4">
             <div className="flex items-baseline justify-between">
               <span className="text-sm font-semibold">{t('Today’s burn')}</span>
@@ -165,15 +169,15 @@ export default function HomePage() {
         <div className="card mt-3 p-4">
           <div className="flex items-center justify-between">
             <div className="text-sm font-semibold">{t('Last 7 days')}</div>
-            <div className="num text-xs text-muted">{t('daily target {amount}', { amount: formatMoney(summary.dailyTarget, home) })}</div>
+            {summary.dailyTarget > 0 && <div className="num text-xs text-muted">{t('daily target {amount}', { amount: formatMoney(summary.dailyTarget, home) })}</div>}
           </div>
           <div className="relative mt-3 flex h-24 items-end gap-2" dir="ltr">
-            <div className="absolute inset-x-0 border-t border-dashed border-line-strong" style={{ bottom: `${(summary.dailyTarget / weekMax) * 100}%` }} />
+            {summary.dailyTarget > 0 && <div className="absolute inset-x-0 border-t border-dashed border-line-strong" style={{ bottom: `${(summary.dailyTarget / weekMax) * 100}%` }} />}
             {week.map((w, i) => (
               <div key={w.date} className="flex h-full flex-1 flex-col items-center justify-end">
                 <motion.div
                   className="w-full rounded-md"
-                  style={{ background: w.value > summary.dailyTarget ? `linear-gradient(180deg, ${STATUS_COLOR.over}, ${STATUS_COLOR.over}66)` : 'linear-gradient(180deg, var(--neon), color-mix(in srgb, var(--accent) 40%, transparent))', opacity: w.date === today ? 1 : 0.75, boxShadow: w.date === today ? '0 0 14px -2px var(--glow)' : undefined }}
+                  style={{ background: summary.dailyTarget > 0 && w.value > summary.dailyTarget ? `linear-gradient(180deg, ${STATUS_COLOR.over}, ${STATUS_COLOR.over}66)` : 'linear-gradient(180deg, var(--neon), color-mix(in srgb, var(--accent) 40%, transparent))', opacity: w.date === today ? 1 : 0.75, boxShadow: w.date === today ? '0 0 14px -2px var(--glow)' : undefined }}
                   initial={{ height: 0 }}
                   animate={{ height: `${Math.max(3, (w.value / weekMax) * 100)}%` }}
                   transition={{ type: 'spring', stiffness: 120, damping: 20, delay: i * 0.03 }}

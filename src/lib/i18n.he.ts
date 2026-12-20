@@ -544,4 +544,6 @@ export const HE: Record<string, string> = {
   'Hi {person}! Join “{name}” on NomadPay to split our expenses': 'היי {person}! הצטרפו ל„{name}” ב-NomadPay כדי לחלוק את ההוצאות שלנו',
   'Send {name} their invite link': 'שליחת קישור הזמנה ל{name}',
   'Tap the share icon next to a name to send them a link with their name already picked.': 'לחיצה על סמל השיתוף ליד שם שולחת קישור שבו השם כבר נבחר.',
+  'No budget': 'אין תקציב',
+  'No budget · tap to set one': 'אין תקציב · לחצו כדי להגדיר',
 }

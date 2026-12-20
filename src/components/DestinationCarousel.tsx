@@ -105,14 +105,14 @@ export function DestinationCarousel() {
                 <div>
                   <div className="text-[11px] text-white/70">{t('Spent')}</div>
                   <div className="num text-2xl font-bold leading-tight"><RollingText text={formatMoney(s.spent, home)} /></div>
-                  <div className="num text-[11px] text-white/75">{t('of {amount}', { amount: formatMoney(budget, home) })}{local ? ` · ${formatMoney(local.amount, local.currency)}` : ''}</div>
+                  <div className="num text-[11px] text-white/75">{budget > 0 ? <>{t('of {amount}', { amount: formatMoney(budget, home) })}{local ? ` · ${formatMoney(local.amount, local.currency)}` : ''}</> : t('No budget')}</div>
                 </div>
                 <div className="text-end">
                   <div className="text-[11px] text-white/70">{s.phase === 'upcoming' ? t('Upcoming') : t('{n} days left', { n: s.daysLeft })}</div>
                   <div className="num text-sm font-semibold">{t('{amount}/day', { amount: formatMoney(s.avgDaily, home) })}</div>
                 </div>
               </div>
-              <div className="relative mt-3 h-1.5 overflow-hidden rounded-full bg-black/25">
+              {budget > 0 && <div className="relative mt-3 h-1.5 overflow-hidden rounded-full bg-black/25">
                 <motion.div
                   className="h-full rounded-full"
                   style={{ background: s.status === 'over' ? STATUS_COLOR.over : '#ffffff' }}
@@ -120,7 +120,7 @@ export function DestinationCarousel() {
                   animate={{ width: `${Math.min(100, (s.spent / Math.max(1, budget)) * 100)}%` }}
                   transition={{ type: 'spring', stiffness: 80, damping: 18 }}
                 />
-              </div>
+              </div>}
             </motion.button>
           )
         })}
