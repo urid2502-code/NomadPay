@@ -1,9 +1,9 @@
 'use client'
 
 import { motion } from 'framer-motion'
-import { ArrowRight, CalendarClock, Pencil, TrendingUp, Users, Wallet } from 'lucide-react'
+import { ArrowRight, CalendarClock, CloudOff, Pencil, TrendingUp, Users, Wallet, X } from 'lucide-react'
 import Link from 'next/link'
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { AppHeader, ScopeSwitcher } from '@/components/AppHeader'
 import { ExpenseRow, PageSkeleton } from '@/components/ExpenseRow'
 import { AnimatedMoney, LinearGauge, RadialGauge } from '@/components/Gauges'
@@ -25,7 +25,7 @@ import { computeBalances, simplifyDebts } from '@/lib/split'
 const HERO_TONE = { caution: '#FFC857', over: '#FF8A85' } as const
 
 export default function HomePage() {
-  const { ready, trip, destinations, expenses, settlements, scope, setScope, openSheet, setScopeEdit, accent, lang } = useAppState('ready', 'trip', 'destinations', 'expenses', 'settlements', 'scope', 'setScope', 'openSheet', 'setScopeEdit', 'accent', 'lang')
+  const { ready, trip, destinations, expenses, settlements, scope, setScope, openSheet, setScopeEdit, accent, lang, sync, signIn } = useAppState('ready', 'trip', 'destinations', 'expenses', 'settlements', 'scope', 'setScope', 'openSheet', 'setScopeEdit', 'accent', 'lang', 'sync', 'signIn')
   const t = useT()
   const paceLabel = usePaceLabel()
   const today = todayISO()
@@ -136,6 +136,11 @@ export default function HomePage() {
           <Stat icon={<TrendingUp className="size-3.5" />} color="#C77DFF" label={t('Avg daily')} value={formatMoney(summary.avgDaily, home)} tone={pace.tone === 'over' ? STATUS_COLOR.over : undefined} />
         </div>
 
+        <BackupReminder
+          show={!sync.user && expenses.some((e) => !e.deleted && !e.id.startsWith('seed_'))}
+          onSignIn={() => void signIn()}
+        />
+
         {/* Countries carousel (Total trip view) */}
         {scope === 'trip' && destinations.length > 0 && (
           <>
@@ -228,5 +233,43 @@ function Stat({ icon, label, value, tone, color }: { icon: React.ReactNode; labe
       <div className="mt-1.5 truncate text-[11px] font-medium text-muted">{label}</div>
       <div className="num mt-0.5 truncate text-[17px] font-bold tracking-tight" style={tone ? { color: tone } : undefined}><RollingText text={value} /></div>
     </div>
+  )
+}
+
+const SNOOZE_KEY = 'np-backup-snooze'
+const SNOOZE_DAYS = 7
+
+/** Signed-out users keep their data only on this phone: nudge them (gently, snoozable) to back it up. */
+function BackupReminder({ show, onSignIn }: { show: boolean; onSignIn: () => void }) {
+  const t = useT()
+  const [snoozed, setSnoozed] = useState(true)
+  useEffect(() => {
+    const until = Number(localStorage.getItem(SNOOZE_KEY) ?? 0)
+    setSnoozed(Date.now() < until)
+  }, [])
+  if (!show || snoozed) return null
+  const snooze = () => {
+    localStorage.setItem(SNOOZE_KEY, String(Date.now() + SNOOZE_DAYS * 86_400_000))
+    setSnoozed(true)
+  }
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      className="card mt-3 flex items-start gap-3 p-3.5"
+      style={{ boxShadow: 'inset 0 0 0 1px color-mix(in srgb, #FFA94D 35%, transparent)' }}
+    >
+      <span className="grid size-9 shrink-0 place-items-center rounded-xl" style={{ background: 'color-mix(in srgb, #FFA94D 18%, transparent)', color: '#FFA94D' }}>
+        <CloudOff className="size-4.5" />
+      </span>
+      <div className="min-w-0 flex-1">
+        <div className="text-sm font-bold">{t('Your expenses are only on this phone')}</div>
+        <div className="mt-0.5 text-xs text-muted">{t('Sign in with Google to back them up and get them back on any device.')}</div>
+        <button onClick={onSignIn} className="mt-2 rounded-lg bg-white px-3 py-1.5 text-xs font-bold text-[#1f1f1f] shadow-sm">{t('Back up now')}</button>
+      </div>
+      <button onClick={snooze} aria-label={t('Remind me later')} className="-m-1 grid size-8 shrink-0 place-items-center rounded-full text-muted">
+        <X className="size-4" />
+      </button>
+    </motion.div>
   )
 }

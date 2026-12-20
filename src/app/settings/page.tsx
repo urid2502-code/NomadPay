@@ -2,7 +2,7 @@
 
 import { motion } from 'framer-motion'
 import {
-  Check, Cloud, LogOut, Moon, Palette, PlayCircle, Plus, RefreshCw, Sun, SunMoon, Tags, Trash2,
+  Check, Cloud, Download, LogOut, Moon, Palette, PlayCircle, Plus, RefreshCw, Sun, SunMoon, Tags, Trash2,
 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { AppHeader } from '@/components/AppHeader'
@@ -15,6 +15,7 @@ import { ACCENTS, shade } from '@/lib/accents'
 import { CATEGORIES, CATEGORY_SWATCHES as SWATCHES } from '@/lib/categories'
 import { useAppState, useT, type Theme } from '@/lib/client/store'
 import { currencyInfo, CURRENCIES, FALLBACK_RATES, rateToHome } from '@/lib/currencies'
+import { expensesCsv, saveCsv } from '@/lib/exportCsv'
 import { uid } from '@/lib/ids'
 import type { BuiltinCategoryId } from '@/lib/types'
 
@@ -107,6 +108,22 @@ export default function SettingsPage() {
             </button>
           </div>
         )}
+
+        <button
+          onClick={async () => {
+            if (!expenses.some((e) => !e.deleted)) return showToast(t('No expenses to export yet'), 'error')
+            const name = `${(trip.name || 'NomadPay').replace(/[\\/:*?"<>|]+/g, '').trim() || 'NomadPay'} expenses.csv`
+            const res = await saveCsv(expensesCsv(trip, destinations, expenses, t), name)
+            if (res !== 'cancelled') showToast(t('Expenses exported'), 'success')
+          }}
+          className="card mt-3 flex w-full items-center gap-3 p-4 text-start"
+        >
+          <span className="grid size-10 place-items-center rounded-xl bg-aurora/15 text-aurora"><Download className="size-5" /></span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-bold">{t('Export expenses')}</span>
+            <span className="block text-xs text-muted">{t('A spreadsheet (CSV) of every expense, for Excel or Sheets')}</span>
+          </span>
+        </button>
 
         <SectionTitle>{t('Help')}</SectionTitle>
         <button onClick={openTutorial} className="card flex w-full items-center gap-3 p-4 text-start">

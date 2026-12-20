@@ -9,6 +9,7 @@ import { fallbackTable, formatMoney, rateToHome, roundMoney } from '../currencie
 import { setDateLocale, todayISO } from '../dates'
 import { API_BASE, asset, BASE_PATH } from '../config'
 import { translate } from '../i18n'
+import { mergeLocalIntoCloud } from '../mergeLocal'
 import { buildSeed } from '../seed'
 import type { Destination, Expense, RatesTable, RecordKind, Settlement, SyncRecord, SyncResponse, Trip } from '../types'
 import { supabase, userOf, type AuthUser } from './auth'
@@ -328,6 +329,16 @@ export const useApp = create<AppState>((set, get) => {
       const localTrip = liveLocal.find((r) => r.kind === 'trip')
       if (liveLocal.length && !isDemoData(liveLocal)) await commit(liveLocal)
       else await commit(userMade.length && localTrip ? [localTrip, ...userMade] : freshTrip(user.name))
+    } else if (sameDeviceData && !wasLegacySynced) {
+      // Signed in on a phone that was used without an account: add its own expenses to the cloud trip
+      // instead of dropping them. Demo data is never merged.
+      const seedIds = new Set((await seedRecords()).map((r) => r.id))
+      const liveLocal = local.filter((r) => !r.deleted)
+      if (liveLocal.some((r) => r.kind === 'expense' && !seedIds.has(r.id))) {
+        const { records: merged, added } = mergeLocalIntoCloud(liveLocal, cloud, (id) => seedIds.has(id))
+        if (merged.length) await commit(merged)
+        if (added) get().showToast(translate(get().lang, 'Added {n} expenses from this phone to your account', { n: added }), 'success')
+      }
     } else if (wasLegacySynced) {
       // This device synced before accounts existed: keep its unsent edits.
       const unsent = local.filter((r) => pendingIds.has(r.id) && r.updatedAt > (records.get(r.id)?.updatedAt ?? -1))
