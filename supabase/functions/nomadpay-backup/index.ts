@@ -9,13 +9,13 @@
 //   RESEND_API_KEY            Resend API key (resend.com). Without a verified domain Resend only delivers to the
 //                             address the Resend account was opened with, which is exactly the owner.
 //   NOMADPAY_BACKUP_EMAIL     where the backup goes (the owner)
-//   NOMADPAY_BACKUP_PASSWORD  password of the zip. The backup is never sent unencrypted.
+//   NOMADPAY_BACKUP_PASSWORD  password of the zip (NOMAD_BACKUP_PASSWORD also accepted). The backup is never sent unencrypted.
 //   NOMADPAY_SERVICE_KEY or SUPABASE_SERVICE_ROLE_KEY (already set for the main function)
 
 import { BlobWriter, configure, TextReader, ZipWriter } from 'npm:@zip.js/zip.js@2'
 
 declare const Deno: {
-  env: { get(name: string): string | undefined }
+  env: { get(name: string): string | undefined; toObject(): Record<string, string> }
   serve(handler: (req: Request) => Response | Promise<Response>): void
 }
 
@@ -25,7 +25,7 @@ const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? ''
 const SERVICE_KEY = Deno.env.get('NOMADPAY_SERVICE_KEY') ?? Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
 const RESEND_KEY = Deno.env.get('RESEND_API_KEY') ?? ''
 const TO = (Deno.env.get('NOMADPAY_BACKUP_EMAIL') ?? '').trim()
-const PASSWORD = Deno.env.get('NOMADPAY_BACKUP_PASSWORD') ?? ''
+const PASSWORD = Deno.env.get('NOMADPAY_BACKUP_PASSWORD') ?? Deno.env.get('NOMAD_BACKUP_PASSWORD') ?? ''
 const FROM = Deno.env.get('NOMADPAY_BACKUP_FROM') ?? 'NomadPay Backup <onboarding@resend.dev>'
 /** Receipts are photos inside the records; above this the backup would not fit in an email, so they are left out. */
 const MAX_JSON_BYTES = 22 * 1024 * 1024
@@ -100,7 +100,12 @@ async function log(ok: boolean, info: string) {
 }
 
 async function backup(): Promise<string> {
-  if (!RESEND_KEY || !TO || !PASSWORD) throw new Error('Missing secret: RESEND_API_KEY, NOMADPAY_BACKUP_EMAIL and NOMADPAY_BACKUP_PASSWORD are all required')
+  const missing = [['RESEND_API_KEY', RESEND_KEY], ['NOMADPAY_BACKUP_EMAIL', TO], ['NOMADPAY_BACKUP_PASSWORD', PASSWORD]].filter(([, v]) => !v).map(([n]) => n)
+  if (missing.length) {
+    // Names only (never values), to spot a typo in the dashboard.
+    const similar = Object.keys(Deno.env.toObject()).filter((n) => /resend|backup|nomadpay/i.test(n) && !n.startsWith('NOMADPAY_SERVICE') && !n.startsWith('NOMADPAY_API') && !n.startsWith('NOMADPAY_OWNER') && !n.startsWith('NOMADPAY_DEFAULT'))
+    throw new Error(`Missing secret: ${missing.join(', ')}. Similar names found: ${similar.join(', ') || 'none'}`)
+  }
 
   const [records, people, invites, members] = await Promise.all([
     all<Row>('nomadpay_records', 'user_id.asc,id.asc'),
