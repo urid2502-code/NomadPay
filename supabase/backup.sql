@@ -40,3 +40,8 @@ select cron.schedule(
   )
   $job$
 );
+
+-- Private bucket that keeps the encrypted weekly zips (the function keeps the newest 26). Service role only.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('nomadpay-backups', 'nomadpay-backups', false, 52428800, array['application/zip'])
+on conflict (id) do nothing;

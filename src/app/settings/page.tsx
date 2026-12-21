@@ -2,8 +2,9 @@
 
 import { motion } from 'framer-motion'
 import {
-  Check, Download, LogOut, Moon, Palette, PlayCircle, Plus, RefreshCw, Sun, SunMoon, Tags, Trash2,
+  ArchiveRestore, Check, Download, LogOut, Moon, Palette, PlayCircle, Plus, RefreshCw, Sun, SunMoon, Tags, Trash2,
 } from 'lucide-react'
+import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
 import { AppHeader } from '@/components/AppHeader'
 import { BackupStatusRow } from '@/components/BackupStatus'
@@ -14,6 +15,7 @@ import { openTutorial } from '@/components/TutorialSheet'
 import { Segmented, SectionTitle } from '@/components/ui'
 import { ACCENTS, shade } from '@/lib/accents'
 import { CATEGORIES, CATEGORY_SWATCHES as SWATCHES } from '@/lib/categories'
+import { isOwner } from '@/lib/client/ownerApi'
 import { useAppState, useT, type Theme } from '@/lib/client/store'
 import { currencyInfo, CURRENCIES, FALLBACK_RATES, rateToHome } from '@/lib/currencies'
 import { expensesCsv, saveCsv } from '@/lib/exportCsv'
@@ -49,6 +51,14 @@ export default function SettingsPage() {
     set.delete(trip.homeCurrency)
     return [...set]
   }, [destinations, expenses, trip.homeCurrency, trip.rateOverrides, extraCurrency])
+
+  const [owner, setOwner] = useState(false)
+  useEffect(() => {
+    if (!sync.user) return setOwner(false)
+    let live = true
+    isOwner().then((o) => live && setOwner(o)).catch(() => {})
+    return () => { live = false }
+  }, [sync.user])
 
   if (!ready) return <PageSkeleton />
   const home = trip.homeCurrency
@@ -122,6 +132,16 @@ export default function SettingsPage() {
             <span className="block text-xs text-muted">{t('A spreadsheet (CSV) of every expense, for Excel or Sheets')}</span>
           </span>
         </button>
+
+        {owner && (
+          <Link href="/admin" className="card mt-3 flex w-full items-center gap-3 p-4 text-start">
+            <span className="grid size-10 place-items-center rounded-xl bg-aurora/15 text-aurora"><ArchiveRestore className="size-5" /></span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-bold">{t('Restore from backup')}</span>
+              <span className="block text-xs text-muted">{t('Owner only: bring a user’s data back from a weekly backup')}</span>
+            </span>
+          </Link>
+        )}
 
         <SectionTitle>{t('Help')}</SectionTitle>
         <button onClick={openTutorial} className="card flex w-full items-center gap-3 p-4 text-start">

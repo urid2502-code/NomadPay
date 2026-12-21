@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
+    "@zip.js/zip.js": "^2.28.0",
     "country-flag-emoji-polyfill": "^0.1.10",
     "country-flag-icons": "^1.6.20",
     "framer-motion": "^15.0.2",
