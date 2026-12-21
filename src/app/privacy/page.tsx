@@ -15,6 +15,7 @@ export default function PrivacyPage() {
       </ul>
       <h2 className="pt-2 font-bold text-ink">Where it lives</h2>
       <p>Data is saved on your device first and synced to a private database hosted by Supabase. It is never sold, shared with advertisers or used for anything other than running the app.</p>
+      <p>So nothing is lost if that database fails, an encrypted (AES-256, password-protected) backup copy of the synced data is emailed once a week to the app&apos;s operator only. It is used only to restore data.</p>
       <h2 className="pt-2 font-bold text-ink">Your choices</h2>
       <p>You can sign out at any time (this removes the data from that device). To delete your account and all of its data, email urid2502@gmail.com.</p>
       <p className="pt-4"><Link href="/" className="font-semibold text-aurora">← Back to NomadPay</Link></p>
