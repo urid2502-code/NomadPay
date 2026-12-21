@@ -2,10 +2,11 @@
 
 import { motion } from 'framer-motion'
 import {
-  Check, Cloud, Download, LogOut, Moon, Palette, PlayCircle, Plus, RefreshCw, Sun, SunMoon, Tags, Trash2,
+  Check, Download, LogOut, Moon, Palette, PlayCircle, Plus, RefreshCw, Sun, SunMoon, Tags, Trash2,
 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { AppHeader } from '@/components/AppHeader'
+import { BackupStatusRow } from '@/components/BackupStatus'
 import { Glyph } from '@/components/CategoryIcon'
 import { PageSkeleton } from '@/components/ExpenseRow'
 import { LogoMark, Wordmark } from '@/components/Logo'
@@ -89,18 +90,15 @@ export default function SettingsPage() {
                 <RefreshCw className={`size-3 ${sync.status === 'syncing' ? 'animate-spin' : ''}`} />{t('Sync')}
               </button>
             </div>
-            <div className={`flex items-center gap-2 text-xs ${sync.status === 'error' ? 'text-coral' : 'text-muted'}`}>
-              <Cloud className={`size-3.5 ${sync.status === 'error' ? '' : 'text-aurora'}`} />
-              <span className="num">
-                {sync.status === 'error' ? sync.error : sync.status === 'syncing' ? t('Syncing…') : t('Saved in the NomadPay cloud · last sync {when}', { when: sync.lastSyncAt ? new Date(sync.lastSyncAt).toLocaleTimeString() : t('never') })}
-                {sync.pending > 0 && ` · ${t('{n} queued', { n: sync.pending })}`}
-              </span>
+            <BackupStatusRow onRetry={() => void syncNow()} />
+            <div className="flex items-center gap-5">
+              {sync.status === 'error' && <button onClick={() => void signIn()} className="text-xs font-semibold text-aurora">{t('Sign in again')}</button>}
+              <button onClick={signOutDevice} className="inline-flex items-center gap-1.5 text-xs font-semibold text-coral"><LogOut className="size-3.5" />{t('Sign out')}</button>
             </div>
-            {sync.status === 'error' && <button onClick={() => void signIn()} className="text-xs font-semibold text-aurora">{t('Sign in again')}</button>}
-            <button onClick={signOutDevice} className="inline-flex items-center gap-1.5 text-xs font-semibold text-coral"><LogOut className="size-3.5" />{t('Sign out')}</button>
           </div>
         ) : (
           <div className="card space-y-3 p-4 text-sm">
+            <BackupStatusRow />
             <div className="font-semibold">{t('Save your trip in the cloud')}</div>
             <p className="text-xs text-muted">{t('Right now everything is saved only on this device. Sign in with Google to back it up to the NomadPay cloud (Supabase) and use it on your iPhone and computer. Nothing is stored in your Google account.')}</p>
             <button onClick={() => void signIn()} className="flex w-full items-center justify-center gap-2.5 rounded-2xl bg-white py-3 font-bold text-[#1f1f1f] shadow-sm">

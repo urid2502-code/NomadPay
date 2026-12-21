@@ -11,22 +11,24 @@ import { Wordmark } from './Logo'
 import { TripSheet } from './TripSheet'
 import { orderedLegs } from '@/lib/legOrder'
 import type { Destination } from '@/lib/types'
+import { BackupBadge } from './BackupStatus'
 import { haptic } from './ui'
 
-/** Top-right account button: Google photo + first name (opens Settings). A dot shows sync problems. */
+/** Top-right account button: Google photo + first name (opens Settings). A badge shows whether the expenses are backed up. */
 export function ProfileButton() {
-  const { sync, online } = useAppState('sync', 'online')
+  const { sync, expenses } = useAppState('sync', 'expenses')
+  const hasOwnData = expenses.some((e) => !e.deleted && !e.id.startsWith('seed_'))
   const t = useT()
   const user = sync.user
   const name = user ? (user.name?.split(' ')[0] || user.email.split('@')[0]) : t('Sign in')
-  const dot = !online ? 'bg-amber' : sync.status === 'error' ? 'bg-coral' : sync.status === 'syncing' || sync.pending ? 'bg-aurora animate-pulse' : null
   return (
     <Link href="/settings" className="inline-flex max-w-[45%] shrink-0 items-center gap-2 rounded-full bg-surface-2 py-1 pe-3 ps-1 text-[13px] font-semibold active:bg-surface-3" aria-label={t('Settings')}>
       <span className="relative shrink-0">
         {user?.avatar
           ? <img src={user.avatar} alt="" referrerPolicy="no-referrer" className="size-7 rounded-full object-cover" />
           : <span className="grid size-7 place-items-center rounded-full bg-aurora/15 text-aurora">{user ? name.slice(0, 1).toUpperCase() : <UserRound className="size-4" />}</span>}
-        {dot && <span className={`absolute -bottom-0.5 -end-0.5 size-2.5 rounded-full ring-2 ring-surface-2 ${dot}`} />}
+        {/* Backup state at a glance: green tick = in the cloud. Signed out with nothing of your own yet: no badge. */}
+        <BackupBadge show={!!user || hasOwnData} />
       </span>
       <span className={`truncate ${user ? '' : 'text-aurora'}`} dir="auto">{name}</span>
     </Link>
