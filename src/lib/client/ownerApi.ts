@@ -34,6 +34,8 @@ export interface Snapshot { name: string; size: number; createdAt: string }
 
 export const listSnapshots = async () => ((await (await call({ action: 'snapshots' })).json()) as { snapshots: Snapshot[] }).snapshots
 export const downloadSnapshot = async (name: string) => (await call({ action: 'snapshot', name })).blob()
+export const listUsers = async () =>
+  ((await (await call({ action: 'users' })).json()) as { users: { id: string; email: string; name: string | null }[] }).users
 export const currentRecords = async (userId: string) =>
   ((await (await call({ action: 'current', userId })).json()) as { records: SyncRecord[] }).records
 export const restoreRecords = async (userId: string, records: SyncRecord[]) =>

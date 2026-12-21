@@ -102,7 +102,8 @@ export function planRestore(backup: SyncRecord[], current: SyncRecord[], photosL
 
   const count = (k: RecordKind) => records.filter((r) => r.kind === k).length
   const tripAfter = records.find((r) => r.kind === 'trip')?.data as Trip | undefined
-  const people = tripAfter ? tripAfter.people.length - (tripBefore?.people.length ?? (hasTrip ? tripAfter.people.length : 0)) : 0
+  // "You" is in every trip; only partners count.
+  const people = tripAfter ? tripAfter.people.length - (tripBefore?.people.length ?? (hasTrip ? tripAfter.people.length : 1)) : 0
   const categories = tripAfter
     ? (tripAfter.customCategories ?? []).length - (tripBefore?.customCategories ?? (hasTrip ? tripAfter.customCategories ?? [] : [])).length
     : 0

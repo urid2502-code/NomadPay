@@ -7,7 +7,7 @@ import { AppHeader } from '@/components/AppHeader'
 import { SectionTitle } from '@/components/ui'
 import { useAppState, useT } from '@/lib/client/store'
 import {
-  backupNow, currentRecords, downloadSnapshot, isOwner, listSnapshots, openBackup, restoreRecords, type Snapshot,
+  backupNow, currentRecords, downloadSnapshot, isOwner, listSnapshots, listUsers, openBackup, restoreRecords, type Snapshot,
 } from '@/lib/client/ownerApi'
 import { backupRecords, photosLeftOut, planRestore, type BackupFile, type RestorePlan } from '@/lib/restore'
 import type { Expense } from '@/lib/types'
@@ -31,6 +31,9 @@ export default function RestorePage() {
   const [query, setQuery] = useState('')
   const [userId, setUserId] = useState<string | null>(null)
   const [plan, setPlan] = useState<RestorePlan | null>(null)
+  /** Account that receives the data: the same one by default, or another (e.g. a new Google account). */
+  const [targetId, setTargetId] = useState<string | null>(null)
+  const [liveUsers, setLiveUsers] = useState<{ id: string; email: string; name: string | null }[]>([])
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [done, setDone] = useState<string | null>(null)
@@ -79,28 +82,45 @@ export default function RestorePage() {
       .sort((a, b) => b.expenses - a.expenses)
   }, [backup, query])
 
+  const compare = async (from: string, into: string) =>
+    setPlan(planRestore(backupRecords(backup!, from), await currentRecords(into), photosLeftOut(backup!, from)))
+
   const pick = (id: string) => run(t('Comparing with the account now…'), async () => {
     setUserId(id)
+    setTargetId(id)
     setDone(null)
     setPlan(null)
-    const now = await currentRecords(id)
-    setPlan(planRestore(backupRecords(backup!, id), now, photosLeftOut(backup!, id)))
+    if (!liveUsers.length) setLiveUsers(await listUsers())
+    await compare(id, id)
+  })
+
+  const pickTarget = (id: string) => run(t('Comparing with the account now…'), async () => {
+    setTargetId(id)
+    setDone(null)
+    setPlan(null)
+    await compare(userId!, id)
   })
 
   const account = backup?.users.find((u) => u.id === userId)
+  const targets = useMemo(() => {
+    const list = [...liveUsers]
+    if (account && !list.some((u) => u.id === account.id)) list.unshift({ id: account.id, email: account.email, name: account.name })
+    return list
+  }, [liveUsers, account])
+  const target = targets.find((u) => u.id === targetId)
 
   const restore = () => run(t('Restoring…'), async () => {
-    if (!plan || !userId) return
-    if (!confirm(t('Restore {n} expenses to {email}? Nothing that is in the account now will be changed.', { n: plan.expenses, email: account?.email ?? '' }))) return
-    const res = await restoreRecords(userId, plan.records)
+    if (!plan || !userId || !targetId) return
+    if (!confirm(t('Restore {n} expenses to {email}? Nothing that is in the account now will be changed.', { n: plan.expenses, email: target?.email ?? '' }))) return
+    const res = await restoreRecords(targetId, plan.records)
     setDone(t('Restored {n} items. Their app picks them up within seconds the next time it is open.', { n: res.written }))
-    setPlan(planRestore(backupRecords(backup!, userId), await currentRecords(userId), photosLeftOut(backup!, userId)))
+    await compare(userId, targetId)
   })
 
   const backupNowClick = () => run(t('Backing up…'), async () => {
     await backupNow()
     setSnaps(await listSnapshots())
-    setDone(t('Backup saved in Supabase and emailed to you'))
+    setDone(t('Backup saved in Supabase'))
   })
 
   if (!sync.user || owner === false) {
@@ -127,7 +147,7 @@ export default function RestorePage() {
           <>
             <SectionTitle>{t('1 · Backup')}</SectionTitle>
             <div className={card}>
-              <p className="text-xs text-muted">{t('A copy is kept in Supabase every week (the same one that is emailed to you). Pick one, or upload the zip from the email.')}</p>
+              <p className="text-xs text-muted">{t('A copy is saved in Supabase every day (on Sundays it is also emailed to you). Pick one, or upload the zip from an email.')}</p>
               <div className="max-h-56 space-y-1.5 overflow-y-auto">
                 {snaps === null && <div className="flex items-center gap-2 text-muted"><Loader2 className="size-4 animate-spin" />{t('Loading…')}</div>}
                 {snaps?.length === 0 && <div className="text-muted">{t('No backups in Supabase yet')}</div>}
@@ -191,7 +211,18 @@ export default function RestorePage() {
               <>
                 <SectionTitle>{t('3 · Restore')}</SectionTitle>
                 <div className={card}>
-                  <div className="font-bold" dir="ltr">{account.email}</div>
+                  <div className="text-xs text-muted">{t('From the backup of')} <b className="text-ink" dir="ltr">{account.email}</b></div>
+                  <label className="block space-y-1">
+                    <span className="text-xs text-muted">{t('Restore into')}</span>
+                    <select className="field py-2" value={targetId ?? ''} disabled={!!busy} onChange={(e) => void pickTarget(e.target.value)} dir="ltr">
+                      {targets.map((u) => (
+                        <option key={u.id} value={u.id}>{u.email}{u.id === userId ? ` (${t('same account')})` : ''}</option>
+                      ))}
+                    </select>
+                  </label>
+                  {targetId && targetId !== userId && (
+                    <p className="text-xs text-gold">{t('The data goes into another account. It is added next to what that account has; nothing there is changed.')}</p>
+                  )}
                   {plan.records.length === 0 ? (
                     <div className="flex items-center gap-2 text-[#30D158]"><CheckCircle2 className="size-5" />{t('Everything in this backup is already in the account. Nothing to restore.')}</div>
                   ) : (
@@ -231,7 +262,7 @@ export default function RestorePage() {
               <span className="grid size-10 place-items-center rounded-xl bg-aurora/15 text-aurora"><Cloud className="size-5" /></span>
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-bold">{t('Back up now')}</span>
-                <span className="block text-xs text-muted">{t('Saves a copy in Supabase and emails it to you')}</span>
+                <span className="block text-xs text-muted">{t('A copy is saved in Supabase automatically every day; the email comes on Sundays')}</span>
               </span>
             </button>
           </>

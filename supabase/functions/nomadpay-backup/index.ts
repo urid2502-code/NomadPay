@@ -1,17 +1,20 @@
-// NomadPay weekly backup: emails the owner an encrypted (AES-256 zip) copy of every user's synced data, and keeps
-// the same zip (with receipt photos) in the private Storage bucket "nomadpay-backups" (newest KEEP_SNAPSHOTS).
+// NomadPay backup: every day an encrypted (AES-256 zip) copy of every user's synced data, receipt photos included,
+// is kept in the private Storage bucket "nomadpay-backups" (newest KEEP_SNAPSHOTS); once a week it is also emailed
+// to the owner.
 //
-//   POST /functions/v1/nomadpay-backup   header x-backup-key: <key from Vault>   (called weekly by pg_cron, see supabase/backup.sql)
+//   POST /functions/v1/nomadpay-backup   header x-backup-key: <key from Vault>   body {email: boolean}
+//   (called by pg_cron: daily with email false, Sundays with email true; see supabase/backup.sql)
 //
 // Owner API for the in-app restore page (/admin), signed in with Google as the owner (NOMADPAY_OWNER_EMAIL, or else
 // NOMADPAY_BACKUP_EMAIL):
 //   POST {action:'whoami'}                     → { owner }
 //   POST {action:'snapshots'}                  → the zips kept in Storage
 //   POST {action:'snapshot', name}             → one zip (still encrypted: the browser decrypts it with the password)
+//   POST {action:'users'}                      → every account now (id, email, name)
 //   POST {action:'current', userId}            → that account's records now (deleted ones included)
 //   POST {action:'restore', userId, records}   → writes records back. A record that is live in the account is never
 //                                                overwritten; the trip only gains people and categories.
-//   POST {action:'backup_now'}                 → runs the weekly backup now
+//   POST {action:'backup_now'}                 → saves a copy in Storage now (no email)
 //
 // Self-contained Deno function (no shared src/lib), deployed with verify_jwt = false: it checks x-backup-key itself
 // against the random key kept in Supabase Vault, which only the database and the service role can read.
@@ -43,7 +46,8 @@ const MAX_JSON_BYTES = 22 * 1024 * 1024
 /** Storage keeps receipts as long as the zip stays under the bucket's 50 MB file limit. */
 const MAX_STORED_JSON_BYTES = 45 * 1024 * 1024
 const BUCKET = 'nomadpay-backups'
-const KEEP_SNAPSHOTS = 26
+/** About three months of daily copies. */
+const KEEP_SNAPSHOTS = 90
 const OWNER = (Deno.env.get('NOMADPAY_OWNER_EMAIL') ?? TO).trim().toLowerCase()
 
 const svc = { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}` }
@@ -116,8 +120,8 @@ async function log(ok: boolean, info: string) {
   } catch { /* logging must never hide the real result */ }
 }
 
-async function backup(): Promise<string> {
-  const missing = [['RESEND_API_KEY', RESEND_KEY], ['NOMADPAY_BACKUP_EMAIL', TO], ['NOMADPAY_BACKUP_PASSWORD', PASSWORD]].filter(([, v]) => !v).map(([n]) => n)
+async function backup(sendEmail: boolean): Promise<string> {
+  const missing = [['RESEND_API_KEY', sendEmail ? RESEND_KEY : 'x'], ['NOMADPAY_BACKUP_EMAIL', sendEmail ? TO : 'x'], ['NOMADPAY_BACKUP_PASSWORD', PASSWORD]].filter(([, v]) => !v).map(([n]) => n)
   if (missing.length) {
     // Names only (never values), to spot a typo in the dashboard.
     const similar = Object.keys(Deno.env.toObject()).filter((n) => /resend|backup|nomadpay/i.test(n) && !n.startsWith('NOMADPAY_SERVICE') && !n.startsWith('NOMADPAY_API') && !n.startsWith('NOMADPAY_OWNER') && !n.startsWith('NOMADPAY_DEFAULT'))
@@ -155,10 +159,11 @@ async function backup(): Promise<string> {
     await zip.add(`nomadpay-expenses-${day}.csv`, new TextReader(csv))
     return new Uint8Array(await (await zip.close()).arrayBuffer())
   }
-  const bytes = await makeZip(withReceipts ? complete : build(false))
   // The copy in Storage first, so it is kept even if the email fails.
-  const stored = withReceipts ? bytes : size <= MAX_STORED_JSON_BYTES ? await makeZip(complete) : bytes
+  const stored = await makeZip(size <= MAX_STORED_JSON_BYTES ? complete : build(false))
   const snapshot = await keepSnapshot(stored, now)
+  if (!sendEmail) return `stored ${snapshot} (${(stored.length / 1024 / 1024).toFixed(2)} MB)`
+  const bytes = withReceipts ? stored : await makeZip(build(false))
 
   const live = records.filter((r) => !r.deleted)
   const count = (k: string) => live.filter((r) => r.kind === k).length
@@ -177,7 +182,8 @@ async function backup(): Promise<string> {
       </table>
       ${withReceipts ? '' : '<p style="color:#b45309">Receipt photos were left out this time: with them the backup is too large for an email.</p>'}
       <p style="margin:16px 0 0;color:#555;font-size:13px">The zip is protected with your backup password (AES-256).
-      Open it with 7-Zip (Windows), Keka or The Unarchiver (Mac). Keep this email: it is a full copy you can restore from.</p>
+      Open it with 7-Zip (Windows), Keka or The Unarchiver (Mac). Keep this email: it is a full copy you can restore from.
+      A copy is also saved in Supabase every day; restore from NomadPay → Settings → Restore from backup.</p>
     </div>`
 
   const res = await fetch('https://api.resend.com/emails', {
@@ -296,6 +302,8 @@ async function ownerApi(req: Request): Promise<Response> {
   switch (body?.action) {
     case 'snapshots':
       return json({ ok: true, snapshots: await snapshots() })
+    case 'users':
+      return json({ ok: true, users: (await users()).map((u) => ({ id: u.id, email: u.email ?? '', name: (u.user_metadata?.full_name ?? u.user_metadata?.name ?? null) as string | null })) })
     case 'snapshot': {
       const name = typeof body.name === 'string' && /^[\w.-]+\.zip$/.test(body.name) ? body.name : null
       if (!name) return json({ ok: false, error: 'Bad name' }, 400)
@@ -315,8 +323,8 @@ async function ownerApi(req: Request): Promise<Response> {
       return json({ ok: true, ...result })
     }
     case 'backup_now': {
-      const info = await backup()
-      await log(true, info)
+      const info = await backup(false)
+      await log(true, `${info} (now, by ${email})`)
       return json({ ok: true, info })
     }
     default:
@@ -344,8 +352,9 @@ Deno.serve(async (req) => {
   const given = req.headers.get('x-backup-key') ?? ''
   if (!key || given.length !== key.length || given !== key) return new Response('Forbidden', { status: 403 })
 
+  const body = (await req.json().catch(() => null)) as { email?: boolean } | null
   try {
-    const info = await backup()
+    const info = await backup(body?.email !== false)
     await log(true, info)
     return new Response(JSON.stringify({ ok: true, info }), { headers: { 'Content-Type': 'application/json' } })
   } catch (err) {
