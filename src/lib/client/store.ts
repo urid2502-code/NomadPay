@@ -18,7 +18,8 @@ import { ackOutbox, clearData, getAllRecords, getMeta, getOutbox, getRecords, pu
 /** User preference; 'system' follows the phone's light/dark setting. */
 export type Theme = 'system' | 'dark' | 'light'
 
-export const THEME_COLORS = { light: '#F2F2F4', dark: '#121214' } as const
+// The header's own colour, so the status bar area above it matches instead of showing a grey band.
+export const THEME_COLORS = { light: '#F2F2F4', dark: '#000000' } as const
 
 /** Applies the resolved theme to <html> and the browser chrome colour. */
 export function applyTheme(theme: Theme) {
