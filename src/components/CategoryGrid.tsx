@@ -1,7 +1,7 @@
 'use client'
 
 import { motion } from 'framer-motion'
-import { Check } from 'lucide-react'
+import { Check, Plus } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { CategoryMeta } from '@/lib/categories'
 import { useT } from '@/lib/client/store'
@@ -12,12 +12,14 @@ import { haptic } from './ui'
  * The category picker. Long-press a category to arrange the grid, like apps on the home screen: the tiles wiggle and
  * the one under your finger follows it from slot to slot (no need to lift first). Dropping saves the order.
  */
-export function CategoryGrid({ list, selected, open, onPick, onReorder }: {
+export function CategoryGrid({ list, selected, open, onPick, onReorder, onAdd }: {
   list: CategoryMeta[]
   selected: string
   open: boolean
   onPick: (id: string) => void
   onReorder: (ids: string[]) => void
+  /** The last tile: opens the pop-up to add a category. */
+  onAdd?: () => void
 }) {
   const t = useT()
   const [arranging, setArranging] = useState(false)
@@ -143,6 +145,15 @@ export function CategoryGrid({ list, selected, open, onPick, onReorder }: {
             </motion.button>
           )
         })}
+        {onAdd && !arranging && (
+          <motion.button
+            layout whileTap={{ scale: 0.94 }} onClick={onAdd}
+            className="flex flex-col items-center gap-1 rounded-2xl border-2 border-dashed border-line-strong px-1 py-2 text-muted active:bg-surface-2"
+          >
+            <span className="grid size-9 place-items-center rounded-xl bg-surface-3"><Plus className="size-[18px]" /></span>
+            <span className="text-center text-[10.5px] font-semibold leading-tight">{t('Add')}</span>
+          </motion.button>
+        )}
       </div>
     </div>
   )

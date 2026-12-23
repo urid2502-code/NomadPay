@@ -2,25 +2,23 @@
 
 import { motion } from 'framer-motion'
 import {
-  ArchiveRestore, Check, Download, LogOut, Moon, Palette, PlayCircle, Plus, RefreshCw, Sun, SunMoon, Trash2,
+  ArchiveRestore, Check, Download, LogOut, Moon, Palette, Pencil, PlayCircle, Plus, RefreshCw, Sun, SunMoon, Trash2,
 } from 'lucide-react'
 import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
 import { AppHeader } from '@/components/AppHeader'
 import { BackupStatusRow } from '@/components/BackupStatus'
-import { CategoryTile, Glyph } from '@/components/CategoryIcon'
+import { CategoryEditor } from '@/components/CategoryEditor'
+import { CategoryTile } from '@/components/CategoryIcon'
 import { PageSkeleton } from '@/components/ExpenseRow'
 import { LogoMark, Wordmark } from '@/components/Logo'
 import { openTutorial } from '@/components/TutorialSheet'
 import { Segmented, SectionTitle } from '@/components/ui'
 import { ACCENTS, shade } from '@/lib/accents'
-import { CATEGORY_SWATCHES as SWATCHES } from '@/lib/categories'
-import { GLYPH_GROUPS, suggestGlyph, type GlyphId } from '@/lib/glyphs'
 import { isOwner } from '@/lib/client/ownerApi'
 import { useAppState, useT, type Theme } from '@/lib/client/store'
 import { currencyInfo, CURRENCIES, FALLBACK_RATES, rateToHome } from '@/lib/currencies'
 import { expensesCsv, saveCsv } from '@/lib/exportCsv'
-import { uid } from '@/lib/ids'
 import type { CustomCategory } from '@/lib/types'
 
 const GoogleIcon = () => (
@@ -37,12 +35,8 @@ export default function SettingsPage() {
   const t = useT()
   const [overrideDraft, setOverrideDraft] = useState<Record<string, string>>({})
   const [extraCurrency, setExtraCurrency] = useState('')
-  const [catName, setCatName] = useState('')
-  const [catColor, setCatColor] = useState(SWATCHES[0])
-  const [catGlyph, setCatGlyph] = useState<GlyphId>('other')
-  // The icon follows the name (e.g. "Yoga" → lotus) until one is picked by hand.
-  const [glyphPicked, setGlyphPicked] = useState(false)
-  const [editingCat, setEditingCat] = useState<string | null>(null)
+  // Custom category being edited in the pop-up: null = closed, 'new' = adding one.
+  const [catEdit, setCatEdit] = useState<CustomCategory | 'new' | null>(null)
 
   useEffect(() => {
     // Ask the browser not to evict offline data (expenses not yet synced live only on the device).
@@ -67,28 +61,6 @@ export default function SettingsPage() {
   if (!ready) return <PageSkeleton />
   const home = trip.homeCurrency
   const custom = trip.customCategories ?? []
-
-  const resetCategoryForm = () => { setCatName(''); setCatGlyph('other'); setGlyphPicked(false); setEditingCat(null) }
-  const addCategory = async () => {
-    const label = catName.trim()
-    if (!label) return
-    if (editingCat) {
-      await saveTrip({ customCategories: custom.map((c) => (c.id === editingCat ? { ...c, label, color: catColor, glyph: catGlyph } : c)) })
-      showToast(t('Category “{name}” updated', { name: label }), 'success')
-    } else {
-      await saveTrip({ customCategories: [...custom, { id: uid('cat'), label, color: catColor, glyph: catGlyph }] })
-      showToast(t('Category “{name}” added', { name: label }), 'success')
-    }
-    resetCategoryForm()
-  }
-  const editCategory = (c: CustomCategory) => {
-    if (editingCat === c.id) return resetCategoryForm()
-    setEditingCat(c.id); setCatName(c.label); setCatColor(c.color); setCatGlyph(c.glyph); setGlyphPicked(true)
-  }
-  const typeCategoryName = (name: string) => {
-    setCatName(name)
-    if (!glyphPicked) setCatGlyph(suggestGlyph(name) ?? 'other')
-  }
 
   const signOutDevice = async () => {
     if (!confirm(t('Sign out? Your trip stays saved in the NomadPay cloud and is removed from this device.'))) return
@@ -250,49 +222,21 @@ export default function SettingsPage() {
         </div>
 
         <SectionTitle>{t('Custom categories')}</SectionTitle>
-        <div className="card p-4">
-          {custom.length > 0 && (
-            <div className="mb-3 flex flex-wrap gap-2">
-              {custom.map((c) => (
-                <span key={c.id} className={`inline-flex items-center gap-1.5 rounded-full py-1 pe-2 ps-1.5 text-sm font-semibold ${editingCat === c.id ? 'ring-2 ring-current' : ''}`} style={{ background: `${c.color}22`, color: c.color }}>
-                  <button onClick={() => editCategory(c)} className="inline-flex items-center gap-1.5" aria-label={t('Edit {name}', { name: c.label })}>
-                    <Glyph glyph={c.glyph} className="size-4" /><span dir="auto">{c.label}</span>
-                  </button>
-                  <button onClick={() => { saveTrip({ customCategories: custom.filter((x) => x.id !== c.id) }); if (editingCat === c.id) resetCategoryForm() }} aria-label={t('Remove')}><Trash2 className="size-3.5" /></button>
-                </span>
-              ))}
-            </div>
-          )}
-          {editingCat && <p className="mb-2 text-xs text-muted">{t('Editing a category — change it below and tap ✓.')}</p>}
-          <div className="flex gap-2">
-            <CategoryTile color={catColor} glyph={catGlyph} className="size-10 rounded-xl" glyphClass="size-5" />
-            <div className="relative flex-1">
-              <input className="field py-2" placeholder={t('e.g. Diving, Gifts, Laundry')} value={catName} dir="auto" onChange={(e) => typeCategoryName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && addCategory()} />
-            </div>
-            <button onClick={addCategory} disabled={!catName.trim()} className="grid size-10 place-items-center rounded-xl bg-aurora text-on-accent disabled:opacity-40" aria-label={editingCat ? t('Save') : t('Add')}>
-              {editingCat ? <Check className="size-4" /> : <Plus className="size-4" />}
+        <div className="card p-1.5">
+          {custom.map((c) => (
+            <button key={c.id} onClick={() => setCatEdit(c)} className="flex w-full items-center gap-3 rounded-2xl px-2.5 py-2 text-start active:bg-surface-2">
+              <CategoryTile color={c.color} glyph={c.glyph} className="size-9 rounded-xl" glyphClass="size-[18px]" />
+              <span className="min-w-0 flex-1 truncate text-sm font-semibold"><bdi>{c.label}</bdi></span>
+              <Pencil className="size-4 text-faint" />
             </button>
-          </div>
-          <div className="mt-3 grid grid-cols-10 gap-1.5">
-            {SWATCHES.map((c) => <button key={c} onClick={() => setCatColor(c)} className={`aspect-square rounded-full ${catColor === c ? 'ring-2 ring-ink ring-offset-2 ring-offset-surface' : ''}`} style={{ background: c }} aria-label={c} />)}
-          </div>
-          {GLYPH_GROUPS.map((g) => (
-            <div key={g.label} className="mt-3">
-              <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-faint">{t(g.label)}</div>
-              <div className="flex flex-wrap gap-1.5">
-                {g.glyphs.map((glyph) => (
-                  <motion.button
-                    key={glyph} whileTap={{ scale: 0.9 }} onClick={() => { setCatGlyph(glyph); setGlyphPicked(true) }}
-                    className={`grid size-9 shrink-0 place-items-center rounded-xl ${catGlyph === glyph ? 'text-on-accent' : 'bg-surface-2 text-muted'}`}
-                    style={catGlyph === glyph ? { background: catColor } : undefined} aria-label={glyph} aria-pressed={catGlyph === glyph}
-                  >
-                    <Glyph glyph={glyph} className="size-4" />
-                  </motion.button>
-                ))}
-              </div>
-            </div>
           ))}
+          <button onClick={() => setCatEdit('new')} className="flex w-full items-center gap-3 rounded-2xl px-2.5 py-2 text-start font-semibold text-aurora active:bg-surface-2">
+            <span className="grid size-9 place-items-center rounded-xl border-2 border-dashed border-aurora/50"><Plus className="size-4" /></span>
+            <span className="text-sm">{t('Add category')}</span>
+          </button>
         </div>
+        <p className="mt-2 px-1 text-xs text-muted">{t('Long-press a category in the expense screen to change the order.')}</p>
+        <CategoryEditor open={catEdit !== null} category={catEdit === 'new' ? null : catEdit} onClose={() => setCatEdit(null)} />
 
         <div className="mt-8 flex flex-col items-center gap-1 pb-2 text-center">
           <LogoMark className="size-14" />

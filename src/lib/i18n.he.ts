@@ -631,4 +631,11 @@ export const HE: Record<string, string> = {
   'Getting around': 'תחבורה',
   'Stay & fun': 'לינה ובילויים',
   'Everything else': 'כל השאר',
+  'Edit category': 'עריכת קטגוריה',
+  'New category': 'קטגוריה חדשה',
+  'Name, e.g. Yoga, 7-Eleven, Fees': 'שם, למשל יוגה, סבן אילבן, עמלות',
+  'Delete?': 'למחוק?',
+  'Add category': 'הוספת קטגוריה',
+  'Category “{name}” deleted': 'הקטגוריה „{name}” נמחקה',
+  'Long-press a category in the expense screen to change the order.': 'לחיצה ארוכה על קטגוריה במסך ההוצאה משנה את הסדר.',
 }

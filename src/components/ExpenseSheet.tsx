@@ -17,6 +17,7 @@ import { CurrencySheet } from './CurrencySheet'
 import { ApplePayBadge } from './ExpenseRow'
 import { Flag } from './Flag'
 import { applyKey, Keypad } from './Keypad'
+import { CategoryEditor } from './CategoryEditor'
 import { CategoryGrid } from './CategoryGrid'
 import { emitSaved } from '@/lib/client/saveFx'
 import { RangeCalendar } from './RangeCalendar'
@@ -129,6 +130,7 @@ function ExpenseForm({ onTint }: { onTint: (tint: string) => void }) {
     : { paidBy: trip.meId, mode: 'equal', shares: { [trip.meId]: 1 } })
   const setSplit = (fn: (s: ExpenseSplit) => ExpenseSplit) => setSplitState(fn)
   const [splitOpen, setSplitOpen] = useState(false)
+  const [addingCategory, setAddingCategory] = useState(false)
   const [picker, setPicker] = useState<'category' | 'method' | null>(null)
   const [currencyOpen, setCurrencyOpen] = useState(false)
   const [textFocus, setTextFocus] = useState(false)
@@ -349,9 +351,15 @@ function ExpenseForm({ onTint }: { onTint: (tint: string) => void }) {
         {/* Category picker (opened from the icon next to the amount) */}
     <Reveal show={picker === 'category'}>
           <CategoryGrid
-            list={cats.list} selected={category} open={picker === 'category'}
+            // "Misc" gives way to "Add"; it still shows on an expense that already uses it.
+            list={cats.list.filter((c) => c.id !== 'other' || category === 'other')} selected={category} open={picker === 'category'}
             onPick={(id) => { setCategory(id); setCategoryTouched(true); setPicker(null); haptic(5) }}
             onReorder={(ids) => saveTrip({ categoryOrder: ids })}
+            onAdd={() => setAddingCategory(true)}
+          />
+          <CategoryEditor
+            open={addingCategory} onClose={() => setAddingCategory(false)}
+            onSaved={(id) => { setCategory(id); setCategoryTouched(true); setPicker(null) }}
           />
         </Reveal>
 
