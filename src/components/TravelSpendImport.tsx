@@ -1,7 +1,7 @@
 'use client'
 
 import { motion } from 'framer-motion'
-import { CalendarDays, Check, ChevronDown, Images, MapPin, Pencil, ScanText } from 'lucide-react'
+import { CalendarDays, Check, ChevronDown, Coins, Images, ListChecks, MapPin, Pencil, ScanText } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { destinationForDate } from '@/lib/budget'
 import { useCategories } from '@/lib/client/hooks'
@@ -30,8 +30,13 @@ export function TravelSpendImportSheet({ open, onClose }: { open: boolean; onClo
   const [rows, setRows] = useState<Row[] | null>(null)
   const [listCurrency, setListCurrency] = useState<string>(home)
   const [saving, setSaving] = useState(false)
+  // Editing several rows at once: rows picked here get the same date, destination or amount.
+  const [selecting, setSelecting] = useState(false)
+  const [picked, setPicked] = useState<Set<string>>(new Set())
+  const [amountText, setAmountText] = useState<string | null>(null)
 
-  const close = () => { if (!reading && !saving) { setRows(null); onClose() } }
+  const stopSelecting = () => { setSelecting(false); setPicked(new Set()); setAmountText(null) }
+  const close = () => { if (!reading && !saving) { setRows(null); stopSelecting(); onClose() } }
 
   async function read(files: File[]) {
     if (!files.length) return
@@ -66,7 +71,7 @@ export function TravelSpendImportSheet({ open, onClose }: { open: boolean; onClo
   const toggle = (key: string) => setRows((rs) => rs && rs.map((r) => (r.key === key ? { ...r, include: !r.include } : r)))
   /** Dating an undated row: untick it if that day already has the same row (it was read from another screenshot too). */
   const dated = (rs: Row[], r: Row, date: string): Row => {
-    const repeat = !!date && rs.some((o) => o.group !== '' && o.date === date && o.title === r.title && Math.abs(o.amount - r.amount) < 0.01)
+    const repeat = !!date && rs.some((o) => o.key !== r.key && o.group !== '' && o.date === date && o.title === r.title && Math.abs(o.amount - r.amount) < 0.01)
     return { ...r, date, repeat, include: !!date && !r.existing && !repeat }
   }
   /** The title as read can be fixed before importing (screenshots sometimes cut or misread it). */
@@ -75,6 +80,20 @@ export function TravelSpendImportSheet({ open, onClose }: { open: boolean; onClo
   const destOf = (r: Row) =>
     r.destId !== undefined ? (destinations.find((d) => d.id === r.destId && !d.deleted) ?? null) : r.date ? destinationForDate(destinations, r.date) : null
   const setDate = (key: string, date: string) => setRows((rs) => rs && rs.map((r) => (r.key === key ? dated(rs, r, date) : r)))
+  const pick = (key: string) => setPicked((p) => { const n = new Set(p); if (n.has(key)) n.delete(key); else n.add(key); return n })
+  const editPicked = (f: (r: Row, rs: Row[]) => Row) => setRows((rs) => rs && rs.map((r) => (picked.has(r.key) ? f(r, rs) : r)))
+  /** Moves the picked rows to that day (rows already dated keep their tick; undated ones get the usual rule). */
+  const bulkDate = (date: string) => date && editPicked((r, rs) => {
+    const d = dated(rs, r, date)
+    return { ...d, group: date, include: r.date ? r.include && !d.repeat : d.include }
+  })
+  const bulkDest = (v: string) => v && editPicked((r) => ({ ...r, destId: v === 'auto' ? undefined : v === 'none' ? null : v }))
+  const bulkAmount = () => {
+    const n = Number((amountText ?? '').replace(',', '.'))
+    if (!(n > 0)) return showToast(t('Enter an amount'), 'error')
+    editPicked((r) => ({ ...r, amount: roundMoney(n), original: undefined }))
+    setAmountText(null)
+  }
   /** Same date for every row the screenshots gave no day for. */
   const setUndated = (date: string) => setRows((rs) => rs && rs.map((r) => (r.group === '' ? dated(rs, r, date) : r)))
 
@@ -83,7 +102,8 @@ export function TravelSpendImportSheet({ open, onClose }: { open: boolean; onClo
   const groups = useMemo(() => {
     const m = new Map<string, Row[]>()
     for (const r of rows ?? []) m.set(r.group, [...(m.get(r.group) ?? []), r])
-    return [...m]
+    // Rows still needing a date first, then the newest day first (as in TravelSpend).
+    return [...m].sort(([a], [b]) => (a === '' ? -1 : b === '' ? 1 : b.localeCompare(a)))
   }, [rows])
   // Days to offer for undated rows: the days found, plus the day after the latest (TravelSpend lists newest first,
   // so rows above the first day header usually belong to a later day).
@@ -125,11 +145,52 @@ export function TravelSpendImportSheet({ open, onClose }: { open: boolean; onClo
     <Sheet
       open={open} onClose={close} tall
       title={t('Import from TravelSpend')}
-      footer={rows ? (
+      footer={rows ? (selecting ? (
+        <div className="space-y-2.5" data-no-sheet-drag>
+          <div className="flex items-center justify-between gap-3 text-sm">
+            <span className="num font-bold">{t('{n} selected', { n: picked.size })}</span>
+            <button
+              onClick={() => setPicked(picked.size === rows.length ? new Set() : new Set(rows.map((r) => r.key)))}
+              className="text-xs font-semibold text-aurora"
+            >
+              {picked.size === rows.length ? t('Clear') : t('Select all')}
+            </button>
+          </div>
+          <div className={`grid grid-cols-3 gap-2 ${picked.size ? '' : 'pointer-events-none opacity-40'}`}>
+            <label className="relative flex h-11 items-center justify-center gap-1.5 rounded-xl bg-surface-2 text-xs font-bold">
+              <CalendarDays className="size-4 text-aurora" />{t('Date')}
+              <input type="date" value="" onChange={(e) => bulkDate(e.target.value)} className="absolute inset-0 h-full w-full cursor-pointer opacity-0" aria-label={t('Date')} />
+            </label>
+            <label className="relative flex h-11 items-center justify-center gap-1.5 rounded-xl bg-surface-2 text-xs font-bold">
+              <MapPin className="size-4 text-aurora" />{t('Destination')}
+              <select value="" onChange={(e) => bulkDest(e.target.value)} className="absolute inset-0 h-full w-full cursor-pointer opacity-0" aria-label={t('Destination')}>
+                <option value="">{t('Choose…')}</option>
+                <option value="auto">{t('By date (trip plan)')}</option>
+                <option value="none">{t('No destination')}</option>
+                {liveDests.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+              </select>
+            </label>
+            <button onClick={() => setAmountText((a) => (a === null ? '' : null))} className={`flex h-11 items-center justify-center gap-1.5 rounded-xl text-xs font-bold ${amountText !== null ? 'bg-aurora/15 text-aurora' : 'bg-surface-2'}`}>
+              <Coins className="size-4 text-aurora" />{t('Amount')}
+            </button>
+          </div>
+          {amountText !== null && picked.size > 0 && (
+            <div className="flex gap-2">
+              <input
+                autoFocus type="text" inputMode="decimal" enterKeyHint="done" value={amountText} placeholder={t('Amount in {currency}', { currency: listCurrency })}
+                onChange={(e) => setAmountText(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && bulkAmount()}
+                className="field num flex-1 py-2.5"
+              />
+              <button onClick={bulkAmount} className="rounded-xl bg-aurora px-4 text-sm font-bold text-on-accent">{t('Apply')}</button>
+            </div>
+          )}
+          <button onClick={stopSelecting} className="w-full rounded-2xl bg-aurora py-3 font-extrabold text-on-accent">{t('Done')}</button>
+        </div>
+      ) : (
         <button disabled={!chosen.length || saving} onClick={save} className="w-full rounded-2xl bg-aurora py-3.5 font-extrabold text-on-accent disabled:opacity-40">
           {t('Import {count} expenses', { count: String(chosen.length) })}
         </button>
-      ) : undefined}
+      )) : undefined}
     >
       {!rows && (
         <>
@@ -166,7 +227,12 @@ export function TravelSpendImportSheet({ open, onClose }: { open: boolean; onClo
               {t('{count} expenses found', { count: String(rows.length) })}
               {rows.some((r) => r.existing) && <> · {t('{count} already in NomadPay', { count: String(rows.filter((r) => r.existing).length) })}</>}
             </div>
-            <button onClick={() => setRows(null)} className="shrink-0 text-xs font-semibold text-aurora">{t('Start over')}</button>
+            <div className="flex shrink-0 items-center gap-3">
+              <button onClick={() => (selecting ? stopSelecting() : setSelecting(true))} className="flex items-center gap-1 text-xs font-semibold text-aurora">
+                <ListChecks className="size-3.5" />{selecting ? t('Done') : t('Edit several')}
+              </button>
+              <button onClick={() => { setRows(null); stopSelecting() }} className="text-xs font-semibold text-aurora">{t('Start over')}</button>
+            </div>
           </div>
           <label className="mt-3 flex items-center justify-between gap-3 rounded-2xl bg-surface-2 px-3.5 py-2.5 text-sm">
             <span className="text-muted">{t('TravelSpend amounts are in')}</span>
@@ -205,13 +271,20 @@ export function TravelSpendImportSheet({ open, onClose }: { open: boolean; onClo
                   ))}
                 </div>
               )}
-              <div className="card divide-y divide-line">
+              <div className="card divide-y divide-line overflow-hidden">
                 {list.map((r) => (
-                  <div key={r.key} className={`flex items-center gap-3 px-3 py-2.5 ${r.include ? '' : 'opacity-50'}`}>
-                    <button onClick={() => (r.date ? toggle(r.key) : showToast(t('Set a date to import'), 'info'))} aria-pressed={r.include} aria-label={r.title}
-                      className={`grid size-6 shrink-0 place-items-center rounded-full border-2 ${r.include ? 'border-aurora bg-aurora text-on-accent' : 'border-line-strong'}`}>
-                      {r.include && <Check className="size-3.5" strokeWidth={3} />}
-                    </button>
+                  <div key={r.key} className={`flex items-center gap-3 px-3 py-2.5 ${selecting ? (picked.has(r.key) ? 'bg-aurora/10' : '') : r.include ? '' : 'opacity-50'}`}>
+                    {selecting ? (
+                      <button onClick={() => pick(r.key)} aria-pressed={picked.has(r.key)} aria-label={t('Select {name}', { name: r.title })}
+                        className={`grid size-6 shrink-0 place-items-center rounded-md border-2 ${picked.has(r.key) ? 'border-aurora bg-aurora text-on-accent' : 'border-line-strong'}`}>
+                        {picked.has(r.key) && <Check className="size-3.5" strokeWidth={3} />}
+                      </button>
+                    ) : (
+                      <button onClick={() => (r.date ? toggle(r.key) : showToast(t('Set a date to import'), 'info'))} aria-pressed={r.include} aria-label={r.title}
+                        className={`grid size-6 shrink-0 place-items-center rounded-full border-2 ${r.include ? 'border-aurora bg-aurora text-on-accent' : 'border-line-strong'}`}>
+                        {r.include && <Check className="size-3.5" strokeWidth={3} />}
+                      </button>
+                    )}
                     <CategoryIcon id={r.category} size="sm" />
                     <div className="min-w-0 flex-1">
                       <label className="group flex items-center gap-1.5 rounded-md focus-within:bg-surface-2" data-no-sheet-drag>

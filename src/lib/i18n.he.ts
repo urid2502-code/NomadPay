@@ -610,4 +610,11 @@ export const HE: Record<string, string> = {
   'Destination for all': 'יעד לכולן',
   'By date (trip plan)': 'לפי התאריך (תוכנית הטיול)',
   'Choose…': 'בחר…',
+  '{n} selected': '{n} נבחרו',
+  'Select all': 'בחר הכול',
+  'Apply': 'החל',
+  'Edit several': 'עריכה מרובה',
+  'Select {name}': 'בחירת {name}',
+  'Enter an amount': 'הקלד סכום',
+  'Amount in {currency}': 'סכום ב-{currency}',
 }
