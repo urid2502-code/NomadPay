@@ -1,7 +1,7 @@
 'use client'
 
 import { motion } from 'framer-motion'
-import { CalendarDays, Check, Images, ScanText } from 'lucide-react'
+import { CalendarDays, Check, Images, Pencil, ScanText } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { destinationForDate } from '@/lib/budget'
 import { useCategories } from '@/lib/client/hooks'
@@ -15,7 +15,7 @@ import { CategoryIcon } from './CategoryIcon'
 import { Sheet } from './Sheet'
 
 /** `group` is the date read from the screenshot ('' when none): rows stay in their group while you set a date. */
-type Row = TravelSpendRow & { key: string; group: string; include: boolean; existing: boolean; repeat?: boolean }
+type Row = TravelSpendRow & { key: string; group: string; include: boolean; existing: boolean; repeat?: boolean; readTitle: string }
 
 /** Import a TravelSpend trip from screenshots of its Entries list: read on-device, review, then save in one go. */
 export function TravelSpendImportSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -51,7 +51,7 @@ export function TravelSpendImportSheet({ open, onClose }: { open: boolean; onClo
       const isExisting = (r: TravelSpendRow) => expenses.some((e) => e.date === r.date && (Math.abs(e.amount - (r.original?.amount ?? r.amount)) < 0.01 || Math.abs(e.homeAmount - r.amount) < 0.01))
       setRows(merged.map((r, i) => {
         const existing = isExisting(r)
-        return { ...r, key: `${i}`, group: r.date, existing, include: !existing && !!r.date }
+        return { ...r, key: `${i}`, group: r.date, existing, include: !existing && !!r.date, readTitle: r.title }
       }))
     } catch {
       showToast(t('Could not read the screenshots (the first time needs a connection)'), 'error')
@@ -66,6 +66,8 @@ export function TravelSpendImportSheet({ open, onClose }: { open: boolean; onClo
     const repeat = !!date && rs.some((o) => o.group !== '' && o.date === date && o.title === r.title && Math.abs(o.amount - r.amount) < 0.01)
     return { ...r, date, repeat, include: !!date && !r.existing && !repeat }
   }
+  /** The title as read can be fixed before importing (screenshots sometimes cut or misread it). */
+  const setTitle = (key: string, title: string) => setRows((rs) => rs && rs.map((r) => (r.key === key ? { ...r, title } : r)))
   const setDate = (key: string, date: string) => setRows((rs) => rs && rs.map((r) => (r.key === key ? dated(rs, r, date) : r)))
   /** Same date for every row the screenshots gave no day for. */
   const setUndated = (date: string) => setRows((rs) => rs && rs.map((r) => (r.group === '' ? dated(rs, r, date) : r)))
@@ -89,7 +91,7 @@ export function TravelSpendImportSheet({ open, onClose }: { open: boolean; onClo
     const paid = r.original && r.original.currency !== listCurrency ? r.original : { amount: r.amount, currency: listCurrency }
     const now = Date.now()
     return {
-      id: uid('exp'), title: r.title, amount: paid.amount, currency: paid.currency, homeAmount,
+      id: uid('exp'), title: r.title.trim() || r.readTitle, amount: paid.amount, currency: paid.currency, homeAmount,
       rate: paid.amount ? homeAmount / paid.amount : 1,
       // TravelSpend's own conversion is kept as a fixed rate.
       rateSource: paid.currency === listCurrency ? fromList.source : 'manual',
@@ -191,7 +193,16 @@ export function TravelSpendImportSheet({ open, onClose }: { open: boolean; onClo
                     </button>
                     <CategoryIcon id={r.category} size="sm" />
                     <div className="min-w-0 flex-1">
-                      <div className="truncate text-left text-sm font-semibold" dir="auto">{r.title}</div>
+                      <label className="group flex items-center gap-1.5 rounded-md focus-within:bg-surface-2" data-no-sheet-drag>
+                        <input
+                          value={r.title} dir="auto" enterKeyHint="done" aria-label={t('Title')}
+                          onChange={(e) => setTitle(r.key, e.target.value)}
+                          onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+                          onBlur={(e) => !e.target.value.trim() && setTitle(r.key, r.readTitle)}
+                          className="min-w-0 flex-1 truncate bg-transparent py-0.5 text-left text-sm font-semibold outline-none focus:px-1"
+                        />
+                        <Pencil className="size-3 shrink-0 text-faint group-focus-within:text-aurora" aria-hidden />
+                      </label>
                       <div className="truncate text-[11px] text-muted">
                         {cats.meta(r.category).label} · {r.paymentLabel || r.paymentMethod}
                         {r.existing && <span className="text-amber"> · {t('Already in NomadPay')}</span>}
