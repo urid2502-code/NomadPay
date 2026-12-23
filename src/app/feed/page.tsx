@@ -1,15 +1,17 @@
 'use client'
 
 import { AnimatePresence } from 'framer-motion'
-import { ClipboardPaste, Search, SlidersHorizontal, X } from 'lucide-react'
+import { CalendarDays, Check, ClipboardPaste, Coins, ListChecks, MapPin, Search, SlidersHorizontal, Trash2, X } from 'lucide-react'
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { AppHeader } from '@/components/AppHeader'
+import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { Glyph } from '@/components/CategoryIcon'
 import { ExpenseRow, PageSkeleton } from '@/components/ExpenseRow'
 import { Flag } from '@/components/Flag'
 import { SmartImportSheet } from '@/components/SmartImport'
 import { Pill } from '@/components/ui'
-import { costOf } from '@/lib/budget'
+import { costOf, destinationForDate } from '@/lib/budget'
+import { withAmount, withDate } from '@/lib/bulkEdit'
 import { PAYMENT_METHODS } from '@/lib/categories'
 import { useCategories } from '@/lib/client/hooks'
 import { useAppState, useT } from '@/lib/client/store'
@@ -26,7 +28,7 @@ const DAYS_PER_PAGE = 10
 type FeedItem = { e: Expense; part?: { index: number; count: number } }
 
 export default function FeedPage() {
-  const { ready, trip, destinations, expenses, openSheet } = useAppState('ready', 'trip', 'destinations', 'expenses', 'openSheet')
+  const { ready, trip, destinations, expenses, openSheet, importExpenses, deleteExpense, showToast } = useAppState('ready', 'trip', 'destinations', 'expenses', 'openSheet', 'importExpenses', 'deleteExpense', 'showToast')
   const t = useT()
   const cats = useCategories()
   const [q, setQ] = useState('')
@@ -40,6 +42,11 @@ export default function FeedPage() {
   const [showFilters, setShowFilters] = useState(false)
   const [importOpen, setImportOpen] = useState(false)
   const home = trip.homeCurrency
+  // Editing several expenses at once.
+  const [selecting, setSelecting] = useState(false)
+  const [picked, setPicked] = useState<Set<string>>(new Set())
+  const [amountText, setAmountText] = useState<string | null>(null)
+  const [confirmDelete, setConfirmDelete] = useState(false)
 
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get('import') === '1') {
@@ -107,6 +114,38 @@ export default function FeedPage() {
   const activeFilters = [dest !== 'all', cat, tag, method, special, from || to].filter(Boolean).length
   const clear = () => { setDest('all'); setCat(null); setTag(null); setMethod(null); setSpecial(null); setFrom(''); setTo('') }
 
+  const stopSelecting = () => { setSelecting(false); setPicked(new Set()); setAmountText(null) }
+  const pick = (id: string) => setPicked((p) => { const n = new Set(p); if (n.has(id)) n.delete(id); else n.add(id); return n })
+  const pickedList = expenses.filter((e) => picked.has(e.id))
+  // The amount is typed in the expenses' own currency when they share one, otherwise in the home currency.
+  const bulkCurrency = pickedList.length && pickedList.every((e) => e.currency === pickedList[0].currency) ? pickedList[0].currency : home
+  /** Saves the changed expenses, with Undo putting the previous versions back. */
+  const apply = async (f: (e: Expense) => Expense, message: string) => {
+    const before = pickedList
+    if (!before.length) return
+    await importExpenses(before.map(f))
+    showToast(message, 'success', { label: t('Undo'), run: () => void importExpenses(before) })
+  }
+  const bulkDate = (date: string) => date && void apply((e) => withDate(e, date), t('{n} expenses updated', { n: pickedList.length }))
+  const bulkDest = (v: string) => v && void apply(
+    (e) => ({ ...e, destinationId: v === 'auto' ? (destinationForDate(destinations, e.date)?.id ?? null) : v === 'none' ? null : v }),
+    t('{n} expenses updated', { n: pickedList.length }),
+  )
+  const bulkAmount = () => {
+    const n = Number((amountText ?? '').replace(/,/g, ''))
+    if (!(n > 0)) return showToast(t('Enter an amount'), 'error')
+    void apply((e) => withAmount(e, n, bulkCurrency, home), t('{n} expenses updated', { n: pickedList.length }))
+    setAmountText(null)
+  }
+  const bulkDelete = async () => {
+    const before = pickedList
+    setConfirmDelete(false)
+    for (const e of before) await deleteExpense(e.id)
+    stopSelecting()
+    showToast(t('{n} expenses deleted', { n: before.length }), 'success', { label: t('Undo'), run: () => void importExpenses(before) })
+  }
+  const allPicked = filtered.length > 0 && filtered.every((e) => picked.has(e.id))
+
   if (!ready) return <PageSkeleton />
 
   return (
@@ -122,6 +161,7 @@ export default function FeedPage() {
             <SlidersHorizontal className="size-4" />
             {activeFilters > 0 && <span className="num absolute -end-1 -top-1 grid size-4 place-items-center rounded-full bg-aurora text-[10px] font-bold text-on-accent">{activeFilters}</span>}
           </button>
+          <button onClick={() => (selecting ? stopSelecting() : setSelecting(true))} className={`grid size-10 place-items-center rounded-xl ${selecting ? 'bg-aurora text-on-accent' : 'bg-surface-2 text-muted'}`} aria-label={t('Edit several')} aria-pressed={selecting}><ListChecks className="size-4" /></button>
           <button onClick={() => setImportOpen(true)} className="grid size-10 place-items-center rounded-xl bg-surface-2 text-muted" aria-label={t('Smart import')}><ClipboardPaste className="size-4" /></button>
         </div>
         {showFilters && (
@@ -153,8 +193,8 @@ export default function FeedPage() {
         )}
       </AppHeader>
 
-      <div className="px-4 pt-2">
-        <p className="num mt-2 text-center text-[11px] text-faint">{t('{n} expenses · {amount}', { n: filtered.length, amount: formatMoney(total, home) })} · {t('Swipe left to delete · right to edit')}</p>
+      <div className={`px-4 pt-2 ${selecting ? 'pb-52' : ''}`}>
+        <p className="num mt-2 text-center text-[11px] text-faint">{t('{n} expenses · {amount}', { n: filtered.length, amount: formatMoney(total, home) })} · {selecting ? t('Tap expenses to select them') : t('Swipe left to delete · right to edit')}</p>
         {visible.map(([date, items]) => {
           const dayTotal = items.filter(({ e }) => !e.excludeFromBudget).reduce((s, { e, part }) => s + costOf(e, trip.meId) / (part?.count ?? 1), 0)
           return (
@@ -168,7 +208,15 @@ export default function FeedPage() {
               </div>
               <div className="card p-1.5">
                 <AnimatePresence initial={false}>
-                  {items.map(({ e, part }) => <ExpenseRow key={e.id} e={e} part={part} home={home} swipe onClick={() => openSheet({ expenseId: e.id })} />)}
+                  {items.map(({ e, part }) => selecting ? (
+                    <div key={e.id} className={`flex items-center gap-1 rounded-2xl ps-2 ${picked.has(e.id) ? 'bg-aurora/10' : ''}`}>
+                      <button onClick={() => pick(e.id)} aria-pressed={picked.has(e.id)} aria-label={t('Select {name}', { name: e.title })}
+                        className={`grid size-6 shrink-0 place-items-center rounded-md border-2 ${picked.has(e.id) ? 'border-aurora bg-aurora text-on-accent' : 'border-line-strong'}`}>
+                        {picked.has(e.id) && <Check className="size-3.5" strokeWidth={3} />}
+                      </button>
+                      <div className="min-w-0 flex-1"><ExpenseRow e={e} part={part} home={home} onClick={() => pick(e.id)} /></div>
+                    </div>
+                  ) : <ExpenseRow key={e.id} e={e} part={part} home={home} swipe onClick={() => openSheet({ expenseId: e.id })} />)}
                 </AnimatePresence>
               </div>
             </section>
@@ -184,6 +232,57 @@ export default function FeedPage() {
         )}
       </div>
 
+      {selecting && (
+        // Covers the tab bar while selecting.
+        <div className="fixed inset-x-0 bottom-0 z-[45] border-t border-line bg-bg/95 px-4 pt-3 pb-[max(env(safe-area-inset-bottom),14px)] backdrop-blur-xl">
+          <div className="mx-auto max-w-md space-y-2.5">
+            <div className="flex items-center justify-between gap-3 text-sm">
+              <span className="num font-bold">{t('{n} selected', { n: picked.size })}</span>
+              <button onClick={() => setPicked(allPicked ? new Set() : new Set(filtered.map((e) => e.id)))} className="text-xs font-semibold text-aurora">
+                {allPicked ? t('Clear') : t('Select all')}
+              </button>
+            </div>
+            <div className={`grid grid-cols-4 gap-2 ${picked.size ? '' : 'pointer-events-none opacity-40'}`}>
+              <label className="relative flex h-14 flex-col items-center justify-center gap-0.5 rounded-xl bg-surface-2 text-[11px] font-bold">
+                <CalendarDays className="size-4 text-aurora" />{t('Date')}
+                <input type="date" value="" onChange={(e) => bulkDate(e.target.value)} className="absolute inset-0 h-full w-full cursor-pointer opacity-0" aria-label={t('Date')} />
+              </label>
+              <label className="relative flex h-14 flex-col items-center justify-center gap-0.5 rounded-xl bg-surface-2 text-[11px] font-bold">
+                <MapPin className="size-4 text-aurora" />{t('Destination')}
+                <select value="" onChange={(e) => bulkDest(e.target.value)} className="absolute inset-0 h-full w-full cursor-pointer opacity-0" aria-label={t('Destination')}>
+                  <option value="">{t('Choose…')}</option>
+                  <option value="auto">{t('By date (trip plan)')}</option>
+                  <option value="none">{t('No destination')}</option>
+                  {destinations.filter((d) => !d.deleted).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+                </select>
+              </label>
+              <button onClick={() => setAmountText((a) => (a === null ? '' : null))} className={`flex h-14 flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] font-bold ${amountText !== null ? 'bg-aurora/15 text-aurora' : 'bg-surface-2'}`}>
+                <Coins className="size-4 text-aurora" />{t('Amount')}
+              </button>
+              <button onClick={() => setConfirmDelete(true)} className="flex h-14 flex-col items-center justify-center gap-0.5 rounded-xl bg-coral/10 text-[11px] font-bold text-coral">
+                <Trash2 className="size-4" />{t('Delete')}
+              </button>
+            </div>
+            {amountText !== null && picked.size > 0 && (
+              <div className="flex gap-2">
+                <input
+                  autoFocus type="text" inputMode="decimal" enterKeyHint="done" value={amountText} placeholder={t('Amount in {currency}', { currency: bulkCurrency })}
+                  onChange={(e) => setAmountText(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && bulkAmount()}
+                  className="field num flex-1 py-2.5"
+                />
+                <button onClick={bulkAmount} className="rounded-xl bg-aurora px-4 text-sm font-bold text-on-accent">{t('Apply')}</button>
+              </div>
+            )}
+            <button onClick={stopSelecting} className="w-full rounded-2xl bg-aurora py-3 font-extrabold text-on-accent">{t('Done')}</button>
+          </div>
+        </div>
+      )}
+      <ConfirmDialog
+        open={confirmDelete} tone="danger" icon={<Trash2 className="size-5" />}
+        title={t('Delete {n} expenses?', { n: picked.size })} message={t('You can undo this right after.')}
+        confirmLabel={t('Delete')} cancelLabel={t('Cancel')}
+        onConfirm={() => void bulkDelete()} onCancel={() => setConfirmDelete(false)}
+      />
       <SmartImportSheet open={importOpen} onClose={() => setImportOpen(false)} />
     </>
   )

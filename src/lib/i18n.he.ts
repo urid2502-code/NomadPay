@@ -617,4 +617,9 @@ export const HE: Record<string, string> = {
   'Select {name}': 'בחירת {name}',
   'Enter an amount': 'הקלד סכום',
   'Amount in {currency}': 'סכום ב-{currency}',
+  '{n} expenses updated': '{n} הוצאות עודכנו',
+  '{n} expenses deleted': '{n} הוצאות נמחקו',
+  'Tap expenses to select them': 'הקש על הוצאות כדי לבחור אותן',
+  'Delete {n} expenses?': 'למחוק {n} הוצאות?',
+  'You can undo this right after.': 'אפשר לבטל מיד אחרי.',
 }
