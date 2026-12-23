@@ -14,9 +14,10 @@ export function ToastHost() {
             key={toast.id}
             initial={{ y: -40, opacity: 0, scale: 0.95 }}
             animate={{ y: 0, opacity: 1, scale: 1 }}
-            exit={{ y: -30, opacity: 0, scale: 0.95 }}
+            // Leaves quickly: a slow fade over the header reads as a smudge.
+            exit={{ y: -16, opacity: 0, scale: 0.97, transition: { duration: 0.14, ease: 'easeIn' } }}
             transition={{ type: 'spring', stiffness: 500, damping: 34 }}
-            className="glass pointer-events-auto flex max-w-md items-center gap-2 rounded-2xl border border-line px-4 py-3 text-sm font-semibold shadow-xl"
+            className="pointer-events-auto flex max-w-md items-center gap-2 rounded-2xl border border-line-strong bg-surface-2 px-4 py-3 text-sm font-semibold shadow-[0_12px_32px_-8px_rgba(0,0,0,0.6)]"
             role="status"
           >
             {toast.tone === 'success' ? <CheckCircle2 className="size-4 shrink-0 text-aurora" /> : toast.tone === 'error' ? <XCircle className="size-4 shrink-0 text-coral" /> : <Info className="size-4 shrink-0 text-steel" />}
