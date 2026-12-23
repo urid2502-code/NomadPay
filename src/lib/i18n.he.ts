@@ -607,4 +607,7 @@ export const HE: Record<string, string> = {
   'Restore into': 'לשחזר לחשבון',
   'same account': 'אותו חשבון',
   'The data goes into another account. It is added next to what that account has; nothing there is changed.': 'הנתונים ייכנסו לחשבון אחר. הם יתווספו למה שכבר יש בו, ושום דבר שם לא ישתנה.',
+  'Destination for all': 'יעד לכולן',
+  'By date (trip plan)': 'לפי התאריך (תוכנית הטיול)',
+  'Choose…': 'בחר…',
 }

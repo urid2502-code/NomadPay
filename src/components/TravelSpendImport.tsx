@@ -1,7 +1,7 @@
 'use client'
 
 import { motion } from 'framer-motion'
-import { CalendarDays, Check, Images, Pencil, ScanText } from 'lucide-react'
+import { CalendarDays, Check, ChevronDown, Images, MapPin, Pencil, ScanText } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { destinationForDate } from '@/lib/budget'
 import { useCategories } from '@/lib/client/hooks'
@@ -12,10 +12,13 @@ import { uid } from '@/lib/ids'
 import { mergePages, parseTravelSpendPage, type TravelSpendRow } from '@/lib/travelspend'
 import type { Expense } from '@/lib/types'
 import { CategoryIcon } from './CategoryIcon'
+import { Flag } from './Flag'
 import { Sheet } from './Sheet'
 
 /** `group` is the date read from the screenshot ('' when none): rows stay in their group while you set a date. */
-type Row = TravelSpendRow & { key: string; group: string; include: boolean; existing: boolean; repeat?: boolean; readTitle: string }
+type Row = TravelSpendRow & { key: string; group: string; include: boolean; existing: boolean; repeat?: boolean; readTitle: string
+  /** Chosen destination; undefined = the one the trip has on that date, null = none. */
+  destId?: string | null }
 
 /** Import a TravelSpend trip from screenshots of its Entries list: read on-device, review, then save in one go. */
 export function TravelSpendImportSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -68,11 +71,15 @@ export function TravelSpendImportSheet({ open, onClose }: { open: boolean; onClo
   }
   /** The title as read can be fixed before importing (screenshots sometimes cut or misread it). */
   const setTitle = (key: string, title: string) => setRows((rs) => rs && rs.map((r) => (r.key === key ? { ...r, title } : r)))
+  const setDest = (key: string, destId: string | null) => setRows((rs) => rs && rs.map((r) => (r.key === key ? { ...r, destId } : r)))
+  const destOf = (r: Row) =>
+    r.destId !== undefined ? (destinations.find((d) => d.id === r.destId && !d.deleted) ?? null) : r.date ? destinationForDate(destinations, r.date) : null
   const setDate = (key: string, date: string) => setRows((rs) => rs && rs.map((r) => (r.key === key ? dated(rs, r, date) : r)))
   /** Same date for every row the screenshots gave no day for. */
   const setUndated = (date: string) => setRows((rs) => rs && rs.map((r) => (r.group === '' ? dated(rs, r, date) : r)))
 
   const chosen = rows?.filter((r) => r.include && r.date) ?? []
+  const liveDests = destinations.filter((d) => !d.deleted)
   const groups = useMemo(() => {
     const m = new Map<string, Row[]>()
     for (const r of rows ?? []) m.set(r.group, [...(m.get(r.group) ?? []), r])
@@ -95,7 +102,7 @@ export function TravelSpendImportSheet({ open, onClose }: { open: boolean; onClo
       rate: paid.amount ? homeAmount / paid.amount : 1,
       // TravelSpend's own conversion is kept as a fixed rate.
       rateSource: paid.currency === listCurrency ? fromList.source : 'manual',
-      date: r.date, destinationId: destinationForDate(destinations, r.date)?.id ?? null,
+      date: r.date, destinationId: destOf(r)?.id ?? null,
       category: r.category, paymentMethod: r.paymentMethod, source: 'import', tags: ['travelspend'],
       excludeFromBudget: false, createdAt: now, updatedAt: now,
     }
@@ -167,6 +174,20 @@ export function TravelSpendImportSheet({ open, onClose }: { open: boolean; onClo
               {CURRENCIES.map((c) => <option key={c.code} value={c.code}>{c.symbol} {c.code}</option>)}
             </select>
           </label>
+          {liveDests.length > 0 && (
+            <label className="mt-2 flex items-center justify-between gap-3 rounded-2xl bg-surface-2 px-3.5 py-2.5 text-sm">
+              <span className="text-muted">{t('Destination for all')}</span>
+              <select
+                value="" onChange={(e) => { const v = e.target.value; if (v) setRows((rs) => rs && rs.map((r) => ({ ...r, destId: v === 'auto' ? undefined : v === 'none' ? null : v }))) }}
+                className="max-w-[55%] bg-transparent text-end font-semibold" dir="auto"
+              >
+                <option value="">{t('Choose…')}</option>
+                <option value="auto">{t('By date (trip plan)')}</option>
+                <option value="none">{t('No destination')}</option>
+                {liveDests.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+              </select>
+            </label>
+          )}
 
           {groups.map(([date, list]) => (
             <div key={date || 'none'} className="mt-4">
@@ -208,15 +229,36 @@ export function TravelSpendImportSheet({ open, onClose }: { open: boolean; onClo
                         {r.existing && <span className="text-amber"> · {t('Already in NomadPay')}</span>}
                         {r.repeat && <span className="text-amber"> · {t('Already in this import')}</span>}
                       </div>
-                      {r.group === '' && (
-                        // A visible chip with the real date input stretched invisibly over it: an empty iOS date input
-                        // collapses to nothing, and the picker must stay mounted while its wheel spins.
-                        <label className={`num relative mt-1 inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold ${r.date ? 'bg-aurora/15 text-aurora' : 'bg-amber/15 text-amber'}`} data-no-sheet-drag>
-                          <CalendarDays className="size-3.5" />
-                          {r.date ? formatDay(r.date, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) : t('Pick a date')}
-                          <input type="date" value={r.date} onChange={(e) => setDate(r.key, e.target.value)} className="absolute inset-0 h-full w-full cursor-pointer opacity-0" aria-label={t('Pick a date')} />
-                        </label>
-                      )}
+                      <div className="mt-1 flex flex-wrap gap-1.5">
+                        {r.group === '' && (
+                          // A visible chip with the real date input stretched invisibly over it: an empty iOS date input
+                          // collapses to nothing, and the picker must stay mounted while its wheel spins.
+                          <label className={`num relative inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold ${r.date ? 'bg-aurora/15 text-aurora' : 'bg-amber/15 text-amber'}`} data-no-sheet-drag>
+                            <CalendarDays className="size-3.5" />
+                            {r.date ? formatDay(r.date, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) : t('Pick a date')}
+                            <input type="date" value={r.date} onChange={(e) => setDate(r.key, e.target.value)} className="absolute inset-0 h-full w-full cursor-pointer opacity-0" aria-label={t('Pick a date')} />
+                          </label>
+                        )}
+                        {(() => {
+                          const d = destOf(r)
+                          return (
+                            // Same trick as the date: the real select is stretched invisibly over a visible chip.
+                            <label className={`relative inline-flex h-8 max-w-full items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold ${d ? 'bg-surface-2 text-ink' : 'bg-amber/15 text-amber'}`} data-no-sheet-drag>
+                              {d ? <Flag d={d} size="xs" /> : <MapPin className="size-3.5" />}
+                              <span className="truncate" dir="auto">{d ? d.name : t('No destination')}</span>
+                              <ChevronDown className="size-3 shrink-0 opacity-60" />
+                              <select
+                                value={d?.id ?? ''} aria-label={t('Destination')}
+                                onChange={(e) => setDest(r.key, e.target.value || null)}
+                                className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                              >
+                                <option value="">{t('No destination')}</option>
+                                {liveDests.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+                              </select>
+                            </label>
+                          )
+                        })()}
+                      </div>
                     </div>
                     <div className="text-end">
                       <div className="num text-sm font-bold">{formatMoney(r.amount, listCurrency, { decimals: 2 })}</div>
