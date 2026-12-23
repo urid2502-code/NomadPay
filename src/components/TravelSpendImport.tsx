@@ -1,7 +1,7 @@
 'use client'
 
 import { motion } from 'framer-motion'
-import { CalendarDays, Check, ChevronDown, Coins, Images, ListChecks, MapPin, Pencil, ScanText } from 'lucide-react'
+import { CalendarDays, Check, ChevronDown, Coins, Images, ListChecks, MapPin, Pencil, ScanText, Shapes } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { destinationForDate } from '@/lib/budget'
 import { useCategories } from '@/lib/client/hooks'
@@ -87,6 +87,7 @@ export function TravelSpendImportSheet({ open, onClose }: { open: boolean; onClo
     const d = dated(rs, r, date)
     return { ...d, group: date, include: r.date ? r.include && !d.repeat : d.include }
   })
+  const bulkCategory = (id: string) => id && editPicked((r) => ({ ...r, category: id as Row['category'] }))
   const bulkDest = (v: string) => v && editPicked((r) => ({ ...r, destId: v === 'auto' ? undefined : v === 'none' ? null : v }))
   const bulkAmount = () => {
     const n = Number((amountText ?? '').replace(',', '.'))
@@ -156,12 +157,12 @@ export function TravelSpendImportSheet({ open, onClose }: { open: boolean; onClo
               {picked.size === rows.length ? t('Clear') : t('Select all')}
             </button>
           </div>
-          <div className={`grid grid-cols-3 gap-2 ${picked.size ? '' : 'pointer-events-none opacity-40'}`}>
-            <label className="relative flex h-11 items-center justify-center gap-1.5 rounded-xl bg-surface-2 text-xs font-bold">
+          <div className={`grid grid-cols-4 gap-2 ${picked.size ? '' : 'pointer-events-none opacity-40'}`}>
+            <label className="relative flex h-14 flex-col items-center justify-center gap-0.5 rounded-xl bg-surface-2 text-[11px] font-bold">
               <CalendarDays className="size-4 text-aurora" />{t('Date')}
               <input type="date" value="" onChange={(e) => bulkDate(e.target.value)} className="absolute inset-0 h-full w-full cursor-pointer opacity-0" aria-label={t('Date')} />
             </label>
-            <label className="relative flex h-11 items-center justify-center gap-1.5 rounded-xl bg-surface-2 text-xs font-bold">
+            <label className="relative flex h-14 flex-col items-center justify-center gap-0.5 rounded-xl bg-surface-2 text-[11px] font-bold">
               <MapPin className="size-4 text-aurora" />{t('Destination')}
               <select value="" onChange={(e) => bulkDest(e.target.value)} className="absolute inset-0 h-full w-full cursor-pointer opacity-0" aria-label={t('Destination')}>
                 <option value="">{t('Choose…')}</option>
@@ -170,7 +171,14 @@ export function TravelSpendImportSheet({ open, onClose }: { open: boolean; onClo
                 {liveDests.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
               </select>
             </label>
-            <button onClick={() => setAmountText((a) => (a === null ? '' : null))} className={`flex h-11 items-center justify-center gap-1.5 rounded-xl text-xs font-bold ${amountText !== null ? 'bg-aurora/15 text-aurora' : 'bg-surface-2'}`}>
+            <label className="relative flex h-14 flex-col items-center justify-center gap-0.5 rounded-xl bg-surface-2 text-[11px] font-bold">
+              <Shapes className="size-4 text-aurora" />{t('Category')}
+              <select value="" onChange={(e) => bulkCategory(e.target.value)} className="absolute inset-0 h-full w-full cursor-pointer opacity-0" aria-label={t('Category')}>
+                <option value="">{t('Choose…')}</option>
+                {cats.list.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+              </select>
+            </label>
+            <button onClick={() => setAmountText((a) => (a === null ? '' : null))} className={`flex h-14 flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] font-bold ${amountText !== null ? 'bg-aurora/15 text-aurora' : 'bg-surface-2'}`}>
               <Coins className="size-4 text-aurora" />{t('Amount')}
             </button>
           </div>
