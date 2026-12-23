@@ -1,3 +1,5 @@
+import type { GlyphId } from './glyphs'
+
 export type HomeCurrency = 'ILS' | 'USD'
 
 export type BuiltinCategoryId =
@@ -21,8 +23,8 @@ export interface CustomCategory {
   id: string
   label: string
   color: string
-  /** Built-in glyph reused as the icon. */
-  glyph: BuiltinCategoryId
+  /** Icon: a built-in category glyph or one of the extra icons (see lib/glyphs). */
+  glyph: GlyphId
 }
 
 export type PaymentMethod = 'apple_pay' | 'cash' | 'card' | 'wise_revolut' | 'transfer'

@@ -622,4 +622,13 @@ export const HE: Record<string, string> = {
   'Tap expenses to select them': 'הקש על הוצאות כדי לבחור אותן',
   'Delete {n} expenses?': 'למחוק {n} הוצאות?',
   'You can undo this right after.': 'אפשר לבטל מיד אחרי.',
+  'Category “{name}” updated': 'הקטגוריה „{name}” עודכנה',
+  'Edit {name}': 'עריכת {name}',
+  'Editing a category — change it below and tap ✓.': 'עורך קטגוריה: שנה למטה ולחץ ✓.',
+  'Food & drink': 'אוכל ושתייה',
+  'Wellness': 'טיפוח ובריאות',
+  'Money & fees': 'כסף ועמלות',
+  'Getting around': 'תחבורה',
+  'Stay & fun': 'לינה ובילויים',
+  'Everything else': 'כל השאר',
 }

@@ -1,8 +1,27 @@
 'use client'
 
+import {
+  Apple, Baby, Banknote, Bath, Beer, Bike, BookOpen, Briefcase, Camera, CarFront, CarTaxiFront, Coins, Cookie, CreditCard, CupSoda,
+  Dumbbell, Film, Flower2, Fuel, Gamepad2, Gift, GraduationCap, HandCoins, HandHeart, Heart, Hotel, House, IceCreamCone, KeyRound,
+  Landmark, Luggage, type LucideIcon, Music, Package, PawPrint, Percent, PiggyBank, Pill, Pizza, Printer, Receipt, Sailboat,
+  Sandwich, Scissors, Shirt, Ship, ShoppingCart, Smartphone, Sparkles, Store, Sun, Tent, Ticket, TrainFront, TreePalm, Bus, WashingMachine,
+  Wallet, Waves, Wifi, Wine,
+} from 'lucide-react'
 import { useCategories } from '@/lib/client/hooks'
 import { glyphOn, tileBackground } from '@/lib/categories'
+import type { ExtraGlyphId, GlyphId } from '@/lib/glyphs'
 import type { BuiltinCategoryId, CategoryId } from '@/lib/types'
+
+const EXTRA: Record<ExtraGlyphId, LucideIcon> = {
+  store: Store, cart: ShoppingCart, pizza: Pizza, sandwich: Sandwich, icecream: IceCreamCone, dessert: Cookie, fruit: Apple, soda: CupSoda,
+  beer: Beer, wine: Wine,
+  massage: HandHeart, spa: Sparkles, yoga: Flower2, fitness: Dumbbell, pill: Pill, haircut: Scissors, bath: Bath,
+  fees: Percent, cash: Banknote, receipt: Receipt, atm: CreditCard, tip: HandCoins, coins: Coins, wallet: Wallet, bank: Landmark, savings: PiggyBank,
+  bus: Bus, train: TrainFront, taxi: CarTaxiFront, car: CarFront, bike: Bike, boat: Ship, sailboat: Sailboat, fuel: Fuel, luggage: Luggage,
+  hotel: Hotel, tent: Tent, beach: TreePalm, diving: Waves, ticket: Ticket, camera: Camera, music: Music, film: Film, game: Gamepad2, sun: Sun,
+  clothes: Shirt, gift: Gift, laundry: WashingMachine, phone: Smartphone, wifi: Wifi, book: BookOpen, work: Briefcase, study: GraduationCap,
+  pet: PawPrint, baby: Baby, donation: Heart, home: House, key: KeyRound, printer: Printer, parcel: Package,
+}
 
 export const GLYPHS: Record<BuiltinCategoryId, string[]> = {
   accommodation: ['M3 19V6.5', 'M3 15h18v4', 'M21 15v-2.5a3 3 0 0 0-3-3h-7V15', 'M7 12.2a1.7 1.7 0 1 0 0-.01'],
@@ -19,12 +38,20 @@ export const GLYPHS: Record<BuiltinCategoryId, string[]> = {
   other: ['M12 3.5v4', 'M12 16.5v4', 'M3.5 12h4', 'M16.5 12h4', 'M6.6 6.6l2.2 2.2', 'M15.2 15.2l2.2 2.2', 'M17.4 6.6l-2.2 2.2', 'M8.8 15.2l-2.2 2.2'],
 }
 
-export function Glyph({ glyph, className = 'size-5', color }: { glyph: BuiltinCategoryId; className?: string; color?: string }) {
+/** Any category icon: a built-in glyph, an extra icon, or "Misc" for one this version doesn't know. */
+function Icon({ glyph, className, stroke, strokeWidth }: { glyph: GlyphId; className?: string; stroke: string; strokeWidth: number }) {
+  const Extra = EXTRA[glyph as ExtraGlyphId]
+  if (Extra) return <Extra className={className} color={stroke} strokeWidth={strokeWidth} aria-hidden />
+  const paths = GLYPHS[glyph as BuiltinCategoryId] ?? GLYPHS.other
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke={color ?? 'currentColor'} strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden>
-      {GLYPHS[glyph].map((d) => <path key={d} d={d} />)}
+    <svg viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden>
+      {paths.map((d) => <path key={d} d={d} />)}
     </svg>
   )
+}
+
+export function Glyph({ glyph, className = 'size-5', color }: { glyph: GlyphId; className?: string; color?: string }) {
+  return <Icon glyph={glyph} className={className} stroke={color ?? 'currentColor'} strokeWidth={1.75} />
 }
 
 export function CategoryGlyph({ id, className = 'size-5' }: { id: CategoryId; className?: string }) {
@@ -41,15 +68,13 @@ export function CategoryIcon({ id, size = 'md' }: { id: CategoryId; size?: 'sm' 
 }
 
 /** Filled, glossy colour tile with the category glyph — used everywhere a category is shown. */
-export function CategoryTile({ color, glyph, className, glyphClass }: { color: string; glyph: BuiltinCategoryId; className: string; glyphClass: string }) {
+export function CategoryTile({ color, glyph, className, glyphClass }: { color: string; glyph: GlyphId; className: string; glyphClass: string }) {
   return (
     <span
       className={`${className} grid shrink-0 place-items-center`}
       style={{ background: tileBackground(color), boxShadow: `inset 0 1px 0 rgba(255,255,255,0.28), 0 4px 12px -5px ${color}` }}
     >
-      <svg viewBox="0 0 24 24" fill="none" stroke={glyphOn(color)} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className={glyphClass} aria-hidden>
-        {GLYPHS[glyph].map((d) => <path key={d} d={d} />)}
-      </svg>
+      <Icon glyph={glyph} className={glyphClass} stroke={glyphOn(color)} strokeWidth={2} />
     </span>
   )
 }

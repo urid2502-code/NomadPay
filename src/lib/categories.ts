@@ -1,10 +1,11 @@
+import type { GlyphId } from './glyphs'
 import type { BuiltinCategoryId, CategoryId, CustomCategory, PaymentMethod } from './types'
 
 export interface CategoryMeta {
   id: CategoryId
   label: string
   color: string
-  glyph: BuiltinCategoryId
+  glyph: GlyphId
   custom?: boolean
 }
 
@@ -24,7 +25,10 @@ export const CATEGORIES: CategoryMeta[] = [
 ]
 
 /** Vivid swatches offered for custom categories. */
-export const CATEGORY_SWATCHES = ['#7C5CFF', '#FF8A1F', '#0A84FF', '#22C55E', '#FF3B8D', '#14C8B4', '#FF453A', '#C454F5', '#F7C531', '#38BDF8']
+export const CATEGORY_SWATCHES = [
+  '#7C5CFF', '#6366F1', '#0A84FF', '#38BDF8', '#06B6D4', '#14C8B4', '#10B981', '#22C55E', '#84CC16', '#F7C531',
+  '#F59E0B', '#FF8A1F', '#FF453A', '#E11D48', '#FF3B8D', '#D946EF', '#C454F5', '#B9773E', '#64748B', '#8E8E93',
+]
 
 /** Glossy filled tile for a category colour (light top edge → slightly deeper bottom). */
 export const tileBackground = (c: string) =>

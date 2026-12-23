@@ -2,25 +2,26 @@
 
 import { motion } from 'framer-motion'
 import {
-  ArchiveRestore, Check, Download, LogOut, Moon, Palette, PlayCircle, Plus, RefreshCw, Sun, SunMoon, Tags, Trash2,
+  ArchiveRestore, Check, Download, LogOut, Moon, Palette, PlayCircle, Plus, RefreshCw, Sun, SunMoon, Trash2,
 } from 'lucide-react'
 import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
 import { AppHeader } from '@/components/AppHeader'
 import { BackupStatusRow } from '@/components/BackupStatus'
-import { Glyph } from '@/components/CategoryIcon'
+import { CategoryTile, Glyph } from '@/components/CategoryIcon'
 import { PageSkeleton } from '@/components/ExpenseRow'
 import { LogoMark, Wordmark } from '@/components/Logo'
 import { openTutorial } from '@/components/TutorialSheet'
 import { Segmented, SectionTitle } from '@/components/ui'
 import { ACCENTS, shade } from '@/lib/accents'
-import { CATEGORIES, CATEGORY_SWATCHES as SWATCHES } from '@/lib/categories'
+import { CATEGORY_SWATCHES as SWATCHES } from '@/lib/categories'
+import { GLYPH_GROUPS, suggestGlyph, type GlyphId } from '@/lib/glyphs'
 import { isOwner } from '@/lib/client/ownerApi'
 import { useAppState, useT, type Theme } from '@/lib/client/store'
 import { currencyInfo, CURRENCIES, FALLBACK_RATES, rateToHome } from '@/lib/currencies'
 import { expensesCsv, saveCsv } from '@/lib/exportCsv'
 import { uid } from '@/lib/ids'
-import type { BuiltinCategoryId } from '@/lib/types'
+import type { CustomCategory } from '@/lib/types'
 
 const GoogleIcon = () => (
   <svg viewBox="0 0 48 48" className="size-5" aria-hidden>
@@ -38,7 +39,10 @@ export default function SettingsPage() {
   const [extraCurrency, setExtraCurrency] = useState('')
   const [catName, setCatName] = useState('')
   const [catColor, setCatColor] = useState(SWATCHES[0])
-  const [catGlyph, setCatGlyph] = useState<BuiltinCategoryId>('other')
+  const [catGlyph, setCatGlyph] = useState<GlyphId>('other')
+  // The icon follows the name (e.g. "Yoga" → lotus) until one is picked by hand.
+  const [glyphPicked, setGlyphPicked] = useState(false)
+  const [editingCat, setEditingCat] = useState<string | null>(null)
 
   useEffect(() => {
     // Ask the browser not to evict offline data (expenses not yet synced live only on the device).
@@ -64,12 +68,26 @@ export default function SettingsPage() {
   const home = trip.homeCurrency
   const custom = trip.customCategories ?? []
 
+  const resetCategoryForm = () => { setCatName(''); setCatGlyph('other'); setGlyphPicked(false); setEditingCat(null) }
   const addCategory = async () => {
     const label = catName.trim()
     if (!label) return
-    await saveTrip({ customCategories: [...custom, { id: uid('cat'), label, color: catColor, glyph: catGlyph }] })
-    setCatName('')
-    showToast(t('Category “{name}” added', { name: label }), 'success')
+    if (editingCat) {
+      await saveTrip({ customCategories: custom.map((c) => (c.id === editingCat ? { ...c, label, color: catColor, glyph: catGlyph } : c)) })
+      showToast(t('Category “{name}” updated', { name: label }), 'success')
+    } else {
+      await saveTrip({ customCategories: [...custom, { id: uid('cat'), label, color: catColor, glyph: catGlyph }] })
+      showToast(t('Category “{name}” added', { name: label }), 'success')
+    }
+    resetCategoryForm()
+  }
+  const editCategory = (c: CustomCategory) => {
+    if (editingCat === c.id) return resetCategoryForm()
+    setEditingCat(c.id); setCatName(c.label); setCatColor(c.color); setCatGlyph(c.glyph); setGlyphPicked(true)
+  }
+  const typeCategoryName = (name: string) => {
+    setCatName(name)
+    if (!glyphPicked) setCatGlyph(suggestGlyph(name) ?? 'other')
   }
 
   const signOutDevice = async () => {
@@ -236,30 +254,44 @@ export default function SettingsPage() {
           {custom.length > 0 && (
             <div className="mb-3 flex flex-wrap gap-2">
               {custom.map((c) => (
-                <span key={c.id} className="inline-flex items-center gap-1.5 rounded-full py-1 pe-2 ps-1.5 text-sm font-semibold" style={{ background: `${c.color}22`, color: c.color }}>
-                  <Glyph glyph={c.glyph} className="size-4" />{c.label}
-                  <button onClick={() => saveTrip({ customCategories: custom.filter((x) => x.id !== c.id) })} aria-label={t('Remove')}><Trash2 className="size-3.5" /></button>
+                <span key={c.id} className={`inline-flex items-center gap-1.5 rounded-full py-1 pe-2 ps-1.5 text-sm font-semibold ${editingCat === c.id ? 'ring-2 ring-current' : ''}`} style={{ background: `${c.color}22`, color: c.color }}>
+                  <button onClick={() => editCategory(c)} className="inline-flex items-center gap-1.5" aria-label={t('Edit {name}', { name: c.label })}>
+                    <Glyph glyph={c.glyph} className="size-4" /><span dir="auto">{c.label}</span>
+                  </button>
+                  <button onClick={() => { saveTrip({ customCategories: custom.filter((x) => x.id !== c.id) }); if (editingCat === c.id) resetCategoryForm() }} aria-label={t('Remove')}><Trash2 className="size-3.5" /></button>
                 </span>
               ))}
             </div>
           )}
+          {editingCat && <p className="mb-2 text-xs text-muted">{t('Editing a category — change it below and tap ✓.')}</p>}
           <div className="flex gap-2">
+            <CategoryTile color={catColor} glyph={catGlyph} className="size-10 rounded-xl" glyphClass="size-5" />
             <div className="relative flex-1">
-              <Tags className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-faint" />
-              <input className="field py-2 ps-9" placeholder={t('e.g. Diving, Gifts, Laundry')} value={catName} dir="auto" onChange={(e) => setCatName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && addCategory()} />
+              <input className="field py-2" placeholder={t('e.g. Diving, Gifts, Laundry')} value={catName} dir="auto" onChange={(e) => typeCategoryName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && addCategory()} />
             </div>
-            <button onClick={addCategory} disabled={!catName.trim()} className="grid size-10 place-items-center rounded-xl bg-aurora text-on-accent disabled:opacity-40" aria-label={t('Add')}><Plus className="size-4" /></button>
+            <button onClick={addCategory} disabled={!catName.trim()} className="grid size-10 place-items-center rounded-xl bg-aurora text-on-accent disabled:opacity-40" aria-label={editingCat ? t('Save') : t('Add')}>
+              {editingCat ? <Check className="size-4" /> : <Plus className="size-4" />}
+            </button>
           </div>
-          <div className="mt-3 flex flex-wrap gap-1.5">
-            {SWATCHES.map((c) => <button key={c} onClick={() => setCatColor(c)} className={`size-7 rounded-full ${catColor === c ? 'ring-2 ring-ink ring-offset-2 ring-offset-surface' : ''}`} style={{ background: c }} aria-label={c} />)}
+          <div className="mt-3 grid grid-cols-10 gap-1.5">
+            {SWATCHES.map((c) => <button key={c} onClick={() => setCatColor(c)} className={`aspect-square rounded-full ${catColor === c ? 'ring-2 ring-ink ring-offset-2 ring-offset-surface' : ''}`} style={{ background: c }} aria-label={c} />)}
           </div>
-          <div className="no-scrollbar mt-3 flex gap-1.5 overflow-x-auto">
-            {CATEGORIES.map((c) => (
-              <motion.button key={c.id} whileTap={{ scale: 0.9 }} onClick={() => setCatGlyph(c.glyph)} className={`grid size-9 shrink-0 place-items-center rounded-xl ${catGlyph === c.glyph ? 'text-on-accent' : 'bg-surface-2 text-muted'}`} style={catGlyph === c.glyph ? { background: catColor } : undefined} aria-label={t(c.label)}>
-                <Glyph glyph={c.glyph} className="size-4" />
-              </motion.button>
-            ))}
-          </div>
+          {GLYPH_GROUPS.map((g) => (
+            <div key={g.label} className="mt-3">
+              <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-faint">{t(g.label)}</div>
+              <div className="flex flex-wrap gap-1.5">
+                {g.glyphs.map((glyph) => (
+                  <motion.button
+                    key={glyph} whileTap={{ scale: 0.9 }} onClick={() => { setCatGlyph(glyph); setGlyphPicked(true) }}
+                    className={`grid size-9 shrink-0 place-items-center rounded-xl ${catGlyph === glyph ? 'text-on-accent' : 'bg-surface-2 text-muted'}`}
+                    style={catGlyph === glyph ? { background: catColor } : undefined} aria-label={glyph} aria-pressed={catGlyph === glyph}
+                  >
+                    <Glyph glyph={glyph} className="size-4" />
+                  </motion.button>
+                ))}
+              </div>
+            </div>
+          ))}
         </div>
 
         <div className="mt-8 flex flex-col items-center gap-1 pb-2 text-center">
