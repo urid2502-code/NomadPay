@@ -38,7 +38,9 @@ export function ProfileButton() {
 /** Same header on every page: the NomadPay wordmark, plus the account button. `page` names the screen for screen readers. */
 export function AppHeader({ page, children }: { page: string; children?: ReactNode }) {
   return (
-    <header className="glass sticky top-0 z-30 border-b border-line pt-[env(safe-area-inset-top)]">
+    <header className="glass sticky top-0 z-30 pt-[env(safe-area-inset-top)]">
+      {/* A soft fade into the page instead of a hard edge (the dark header is darker than the page). */}
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-full h-7 bg-gradient-to-b from-[var(--glass)] to-transparent" />
       <div className="mx-auto max-w-lg px-4 pb-2.5 pt-3">
         <div className="flex items-center gap-2">
           <h1 className="min-w-0 flex-1 truncate font-display text-[22px] font-extrabold leading-9 tracking-tight" dir="ltr" aria-label={`NomadPay – ${page}`}>
