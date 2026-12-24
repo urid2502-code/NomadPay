@@ -155,7 +155,7 @@ export function DestinationCarousel() {
                       </div>
                       <div className="text-end">
                         <div className="text-[11px] text-white/70">{s.phase === 'upcoming' ? t('Upcoming') : t('{n} days left', { n: s.daysLeft })}</div>
-                        <div className="num text-sm font-semibold">{t('{amount}/day', { amount: formatMoney(s.avgDaily, home) })}</div>
+                        <div className="num text-sm font-semibold">{t('avg {amount}/day', { amount: formatMoney(s.avgDaily, home) })}</div>
                       </div>
                     </div>
                     {budget > 0 && <div className="relative mt-3 h-1.5 overflow-hidden rounded-full bg-black/25">

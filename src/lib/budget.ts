@@ -1,4 +1,4 @@
-import { addDays, clampDate, diffDays, eachDay, spanDays, todayISO } from './dates'
+import { addDays, diffDays, eachDay, spanDays, todayISO } from './dates'
 import { expenseShares, isShared } from './split'
 import type { CategoryId, Destination, Expense, PaymentMethod, Trip } from './types'
 
@@ -123,26 +123,25 @@ export function summarize(trip: Trip, destinations: Destination[], expenses: Exp
   const daysLeft = phase === 'upcoming' ? totalDays : phase === 'finished' ? 0 : totalDays - elapsedDays + 1
 
   const daily = dailyTotals(counted, trip.meId)
-  const upTo = clampDate(today, startDate, endDate)
-  let spentToDate = 0
-  for (const [date, amt] of daily) if (date <= upTo) spentToDate += amt
   const todaySpent = phase === 'active' ? daily.get(today) ?? 0 : 0
 
   const dailyTarget = dest ? destinationDailyTarget(dest) : budget / totalDays
-  // Before departure, average the planned spending over the trip days it already covers (start → last logged day).
+  // Average over the trip days the logged spending covers so far: start → today, or → the last logged day when
+  // later days are already booked (flights, a villa paid ahead). Without that, day 1 of a trip whose next weeks
+  // are already logged shows day 1 alone as the average, and the average jumps between "before" and "day 1".
   let lastDay = ''
   for (const date of daily.keys()) if (date > lastDay) lastDay = date
-  const plannedDays = phase === 'upcoming' && lastDay >= startDate ? diffDays(startDate, lastDay < endDate ? lastDay : endDate) + 1 : 0
-  const avgDays = phase === 'upcoming' ? plannedDays : elapsedDays
-  const avgDaily = avgDays > 0 ? (phase === 'upcoming' ? spent : spentToDate) / avgDays : 0
+  const reach = phase === 'upcoming' ? lastDay : lastDay > today ? lastDay : today
+  const coveredTo = reach > endDate ? endDate : reach
+  const avgDays = phase === 'finished' ? totalDays : coveredTo >= startDate ? diffDays(startDate, coveredTo) + 1 : 0
+  const avgDaily = avgDays > 0 ? spent / avgDays : 0
   const beforeToday = spent - todaySpent
   const todayAllowance = daysLeft > 0 ? Math.max(0, (budget - beforeToday) / daysLeft) : 0
   const todayLeft = todayAllowance - todaySpent
   const pace = dailyTarget > 0 ? avgDaily / dailyTarget : 0
   const runwayDays = avgDaily > 0 ? Math.max(0, remaining) / avgDaily : Infinity
-  const projected = phase === 'finished' ? spent
-    : phase === 'upcoming' ? spent + avgDaily * Math.max(0, totalDays - plannedDays)
-    : spent + avgDaily * Math.max(0, daysLeft - (todaySpent > 0 ? 1 : 0))
+  // The days not yet covered, at the average so far.
+  const projected = phase === 'finished' ? spent : spent + avgDaily * Math.max(0, totalDays - avgDays)
 
   return {
     label: dest ? dest.name : trip.name,

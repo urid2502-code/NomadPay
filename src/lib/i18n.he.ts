@@ -638,4 +638,5 @@ export const HE: Record<string, string> = {
   'Add category': 'הוספת קטגוריה',
   'Category “{name}” deleted': 'הקטגוריה „{name}” נמחקה',
   'Long-press a category in the expense screen to change the order.': 'לחיצה ארוכה על קטגוריה במסך ההוצאה משנה את הסדר.',
+  'avg {amount}/day': 'ממוצע {amount} ליום',
 }
