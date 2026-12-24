@@ -2,7 +2,7 @@
 
 import { animate, motion, useMotionValue, useTransform, type PanInfo } from 'framer-motion'
 import { CalendarRange, EyeOff, Paperclip, Pencil, Trash2, Users } from 'lucide-react'
-import { memo, useRef } from 'react'
+import { memo, useRef, useState } from 'react'
 import { useCategories } from '@/lib/client/hooks'
 import { useApp, useT } from '@/lib/client/store'
 import { formatMoney } from '@/lib/currencies'
@@ -10,6 +10,7 @@ import { formatDay } from '@/lib/dates'
 import { isShared } from '@/lib/split'
 import type { Expense, HomeCurrency } from '@/lib/types'
 import { CategoryIcon } from './CategoryIcon'
+import { ConfirmDialog } from './ConfirmDialog'
 import { Flag } from './Flag'
 import { haptic } from './ui'
 
@@ -40,6 +41,13 @@ function ExpenseRowImpl({ e, home, onClick, showDate, swipe, part }: { e: Expens
   const x = useMotionValue(0)
   // Set while a drag is in progress so the pointer-up that ends a swipe is not treated as a tap.
   const dragged = useRef(false)
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const remove = async () => {
+    setConfirmDelete(false)
+    const { deleteExpense, saveExpense, showToast } = useApp.getState()
+    await deleteExpense(e.id)
+    showToast(t('Deleted “{title}”', { title: e.title }), 'info', { label: t('Undo'), run: () => void saveExpense({ ...e, deleted: undefined }) })
+  }
   const editOpacity = useTransform(x, [0, THRESHOLD], [0, 1])
   const deleteOpacity = useTransform(x, [-THRESHOLD, 0], [1, 0])
   const foreign = e.currency !== home
@@ -49,11 +57,10 @@ function ExpenseRowImpl({ e, home, onClick, showDate, swipe, part }: { e: Expens
   const onDragEnd = async (_: unknown, info: PanInfo) => {
     setTimeout(() => { dragged.current = false }, 50)
     if (info.offset.x < -THRESHOLD) {
+      // Ask first: a swipe can happen by accident (or by someone who expects swiping left to edit).
       haptic(20)
-      await animate(x, -480, { duration: 0.18 })
-      const { deleteExpense, saveExpense, showToast } = useApp.getState()
-      await deleteExpense(e.id)
-      showToast(t('Deleted “{title}”', { title: e.title }), 'info', { label: t('Undo'), run: () => void saveExpense({ ...e, deleted: undefined }) })
+      animate(x, 0, { type: 'spring', stiffness: 500, damping: 40 })
+      setConfirmDelete(true)
       return
     }
     if (info.offset.x > THRESHOLD) {
@@ -125,6 +132,11 @@ function ExpenseRowImpl({ e, home, onClick, showDate, swipe, part }: { e: Expens
       >
         {row}
       </motion.div>
+      <ConfirmDialog
+        open={confirmDelete} title={t('Delete “{title}”?', { title: e.title })}
+        confirmLabel={t('Delete')} cancelLabel={t('Cancel')} icon={<Trash2 className="size-5" />}
+        onConfirm={() => void remove()} onCancel={() => setConfirmDelete(false)}
+      />
     </motion.div>
   )
 }

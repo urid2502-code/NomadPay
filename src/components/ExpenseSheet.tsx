@@ -14,6 +14,7 @@ import { uid } from '@/lib/ids'
 import type { CategoryId, Expense, ExpenseSplit, PaymentMethod } from '@/lib/types'
 import { CategoryTile } from './CategoryIcon'
 import { CurrencySheet } from './CurrencySheet'
+import { ConfirmDialog } from './ConfirmDialog'
 import { ApplePayBadge } from './ExpenseRow'
 import { Flag } from './Flag'
 import { applyKey, Keypad } from './Keypad'
@@ -130,6 +131,7 @@ function ExpenseForm({ onTint }: { onTint: (tint: string) => void }) {
     : { paidBy: trip.meId, mode: 'equal', shares: { [trip.meId]: 1 } })
   const setSplit = (fn: (s: ExpenseSplit) => ExpenseSplit) => setSplitState(fn)
   const [splitOpen, setSplitOpen] = useState(false)
+  const [confirmRemove, setConfirmRemove] = useState(false)
   const [addingCategory, setAddingCategory] = useState(false)
   const [picker, setPicker] = useState<'category' | 'method' | null>(null)
   const [currencyOpen, setCurrencyOpen] = useState(false)
@@ -249,6 +251,11 @@ function ExpenseForm({ onTint }: { onTint: (tint: string) => void }) {
         open={currencyOpen} onClose={() => setCurrencyOpen(false)} value={currency} first={quickCurrencies}
         onPick={(code) => { setCurrency(code); setCurrencyTouched(true); setManualRate('') }}
       />
+      <ConfirmDialog
+        open={confirmRemove} title={t('Delete “{title}”?', { title: existing?.title ?? '' })}
+        confirmLabel={t('Delete')} cancelLabel={t('Cancel')} icon={<Trash2 className="size-5" />}
+        onConfirm={() => { setConfirmRemove(false); void remove() }} onCancel={() => setConfirmRemove(false)}
+      />
       <SplitSheet
         open={splitOpen}
         onClose={() => {
@@ -283,11 +290,6 @@ function ExpenseForm({ onTint }: { onTint: (tint: string) => void }) {
             </select>
           </label>
           <div className="flex items-center gap-2 justify-self-end">
-            {existing && (
-              <button onClick={remove} className="grid size-12 place-items-center rounded-full bg-coral/10 text-coral" aria-label={t('Delete')}>
-                <Trash2 className="size-[18px]" />
-              </button>
-            )}
             <motion.button
               whileTap={{ scale: 0.92 }} disabled={!canSave} onClick={(ev) => void save(ev)}
               aria-label={existing ? t('Update') : t('Save')}
@@ -462,6 +464,12 @@ function ExpenseForm({ onTint }: { onTint: (tint: string) => void }) {
           />
           <ReceiptField row value={receipt} onChange={setReceipt} />
         </div>
+        {/* Delete lives at the bottom, away from ✓, and asks first: next to ✓ it was easy to hit by mistake. */}
+        {existing && (
+          <button onClick={() => { setConfirmRemove(true); haptic(6) }} className="mt-3 flex w-full items-center justify-center gap-2 rounded-2xl bg-coral/10 py-3 text-sm font-bold text-coral">
+            <Trash2 className="size-4" />{t('Delete expense')}
+          </button>
+        )}
 
       </div>
 
