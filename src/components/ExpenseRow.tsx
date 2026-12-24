@@ -25,8 +25,7 @@ export function ApplePayBadge({ small }: { small?: boolean }) {
   )
 }
 
-// Far enough that a curved thumb scroll through the list doesn't trigger it.
-const THRESHOLD = 130
+const THRESHOLD = 88
 
 export const ExpenseRow = memo(ExpenseRowImpl, (a, b) => a.e === b.e && a.home === b.home && a.showDate === b.showDate && a.swipe === b.swipe && a.part?.index === b.part?.index && a.part?.count === b.part?.count)
 
