@@ -645,4 +645,5 @@ export const HE: Record<string, string> = {
   'Opened: deleted expenses of {n} accounts': 'נפתח: הוצאות שנמחקו ב-{n} חשבונות',
   '{n} deleted': '{n} נמחקו',
   'Deleted expenses of': 'הוצאות שנמחקו של',
+  'Tap an expense to edit it': 'נגיעה בהוצאה פותחת אותה לעריכה',
 }

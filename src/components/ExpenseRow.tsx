@@ -1,7 +1,7 @@
 'use client'
 
 import { animate, motion, useMotionValue, useTransform, type PanInfo } from 'framer-motion'
-import { CalendarRange, EyeOff, Paperclip, Pencil, Trash2, Users } from 'lucide-react'
+import { CalendarRange, EyeOff, Paperclip, Trash2, Users } from 'lucide-react'
 import { memo, useRef, useState } from 'react'
 import { useCategories } from '@/lib/client/hooks'
 import { useApp, useT } from '@/lib/client/store'
@@ -31,7 +31,7 @@ const THRESHOLD = 130
 export const ExpenseRow = memo(ExpenseRowImpl, (a, b) => a.e === b.e && a.home === b.home && a.showDate === b.showDate && a.swipe === b.swipe && a.part?.index === b.part?.index && a.part?.count === b.part?.count)
 
 /**
- * Expense list row. Tap to edit; with `swipe`, drag left to delete (with undo) or right to edit.
+ * Expense list row. Tap to edit; with `swipe`, drag left to delete (asks first, then offers undo).
  * Gestures are physical (left = delete) in both LTR and RTL.
  * Memoised on the expense object: rows only re-render when that expense actually changes.
  */
@@ -49,7 +49,6 @@ function ExpenseRowImpl({ e, home, onClick, showDate, swipe, part }: { e: Expens
     await deleteExpense(e.id)
     showToast(t('Deleted “{title}”', { title: e.title }), 'info', { label: t('Undo'), run: () => void saveExpense({ ...e, deleted: undefined }) })
   }
-  const editOpacity = useTransform(x, [0, THRESHOLD], [0, 1])
   const deleteOpacity = useTransform(x, [-THRESHOLD, 0], [1, 0])
   const foreign = e.currency !== home
   // The country the expense belongs to (shown next to the category).
@@ -63,10 +62,6 @@ function ExpenseRowImpl({ e, home, onClick, showDate, swipe, part }: { e: Expens
       animate(x, 0, { type: 'spring', stiffness: 500, damping: 40 })
       setConfirmDelete(true)
       return
-    }
-    if (info.offset.x > THRESHOLD) {
-      haptic(10)
-      onClick?.()
     }
     animate(x, 0, { type: 'spring', stiffness: 500, damping: 40 })
   }
@@ -122,11 +117,11 @@ function ExpenseRowImpl({ e, home, onClick, showDate, swipe, part }: { e: Expens
       className="relative overflow-hidden rounded-2xl"
     >
       <div className="absolute inset-0 flex items-center justify-between" dir="ltr">
-        <motion.div style={{ opacity: editOpacity }} className="flex h-full items-center gap-1.5 bg-indigo/90 px-5 text-sm font-bold text-white"><Pencil className="size-4" />{t('Edit')}</motion.div>
+        <span />
         <motion.div style={{ opacity: deleteOpacity }} className="flex h-full items-center gap-1.5 bg-coral/90 px-5 text-sm font-bold text-white">{t('Delete')}<Trash2 className="size-4" /></motion.div>
       </div>
       <motion.div
-        drag="x" dragDirectionLock dragConstraints={{ left: 0, right: 0 }} dragElastic={0.7} onDragEnd={onDragEnd}
+        drag="x" dragDirectionLock dragConstraints={{ left: 0, right: 0 }} dragElastic={{ left: 0.7, right: 0 }} onDragEnd={onDragEnd}
         onDragStart={() => { dragged.current = true }}
         onTap={() => { if (!dragged.current) onClick?.() }} style={{ x }} data-expense-id={e.id}
         className="relative flex w-full cursor-pointer touch-pan-y items-center gap-3 rounded-2xl bg-surface px-2 py-2.5 text-start will-change-transform active:bg-surface-2"
