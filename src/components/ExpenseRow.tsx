@@ -133,7 +133,7 @@ function ExpenseRowImpl({ e, home, onClick, showDate, swipe, part }: { e: Expens
         {row}
       </motion.div>
       <ConfirmDialog
-        open={confirmDelete} title={t('Delete “{title}”?', { title: e.title })}
+        open={confirmDelete} title={t('Are you sure you want to delete {name}?', { name: e.title })}
         confirmLabel={t('Delete')} cancelLabel={t('Cancel')} icon={<Trash2 className="size-5" />}
         onConfirm={() => void remove()} onCancel={() => setConfirmDelete(false)}
       />
