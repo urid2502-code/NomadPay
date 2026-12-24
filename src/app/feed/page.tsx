@@ -226,7 +226,7 @@ export default function FeedPage() {
       </AppHeader>
 
       <div className={`px-4 pt-2 ${selecting ? 'pb-52' : ''}`}>
-        <p className="num mt-2 text-center text-[11px] text-faint">{t('{n} expenses · {amount}', { n: filtered.length, amount: formatMoney(total, home) })} · {selecting ? t('Tap expenses to select them') : t('Tap an expense to edit it')}</p>
+        <p className="num mt-2 text-center text-[11px] text-faint">{t('{n} expenses · {amount}', { n: filtered.length, amount: formatMoney(total, home) })} · {selecting ? t('Tap expenses to select them') : t('Swipe left to delete · right to edit')}</p>
         {visible.map(([date, items]) => {
           const dayTotal = items.filter(({ e }) => !e.excludeFromBudget).reduce((s, { e, part }) => s + costOf(e, trip.meId) / (part?.count ?? 1), 0)
           return (
