@@ -1,6 +1,6 @@
 'use client'
 
-import { ArchiveRestore, CheckCircle2, Cloud, FileUp, Loader2, Lock, Search, ShieldAlert } from 'lucide-react'
+import { ArchiveRestore, CheckCircle2, Cloud, FileUp, Loader2, Lock, Search, ShieldAlert, Trash2 } from 'lucide-react'
 import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
 import { AppHeader } from '@/components/AppHeader'
@@ -19,12 +19,15 @@ const fromName = (name: string) => {
 }
 
 /** Owner-only: bring one account back from a weekly backup, adding only what the account does not have now. */
+/** The source that reads what users deleted from the server now, instead of a backup file. */
+const LIVE = 'deleted-on-server'
+
 export default function RestorePage() {
   const t = useT()
   const { sync, signIn } = useAppState('sync', 'signIn')
   const [owner, setOwner] = useState<boolean | null>(null)
   const [snaps, setSnaps] = useState<Snapshot[] | null>(null)
-  const [source, setSource] = useState<string>('') // snapshot name, or '' for an uploaded file
+  const [source, setSource] = useState<string>('') // snapshot name, LIVE for what users deleted in the app, or '' for an uploaded file
   const [upload, setUpload] = useState<File | null>(null)
   const [password, setPassword] = useState('')
   const [backup, setBackup] = useState<BackupFile | null>(null)
@@ -62,6 +65,13 @@ export default function RestorePage() {
   }
 
   const open = () => run(t('Opening backup…'), async () => {
+    if (source === LIVE) {
+      setBackup(await deletedOnServer())
+      setUserId(null)
+      setPlan(null)
+      setDone(null)
+      return
+    }
     const zip = source ? await downloadSnapshot(source) : upload
     if (!zip) throw new Error(t('Choose a backup first'))
     setBackup(await openBackup(zip, password))
@@ -69,6 +79,25 @@ export default function RestorePage() {
     setPlan(null)
     setDone(null)
   })
+
+  /**
+   * Everything users deleted in the app, read from the server now: a delete only marks a record as deleted and
+   * keeps its content, so it can come back even if it was entered and deleted between two backups.
+   */
+  const deletedOnServer = async (): Promise<BackupFile> => {
+    const users = await listUsers()
+    setLiveUsers(users)
+    const records: BackupFile['records'] = []
+    for (const u of users) {
+      for (const r of await currentRecords(u.id)) {
+        // Only deleted expenses (and the rest of the account, so destinations and categories they use come back).
+        if (r.kind === 'expense' && !r.deleted) continue
+        records.push({ user_id: u.id, id: r.id, kind: r.kind, data: r.data, updated_at: r.updatedAt, deleted: r.kind === 'expense' ? false : !!r.deleted })
+      }
+    }
+    return { app: 'NomadPay', createdAt: new Date().toISOString(), note: LIVE, users, records }
+  }
+  const isLive = backup?.note === LIVE
 
   const accounts = useMemo(() => {
     if (!backup) return []
@@ -159,26 +188,34 @@ export default function RestorePage() {
                     <span className="num text-xs text-muted">{s.size >= 1024 * 1024 ? `${(s.size / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(s.size / 1024))} KB`}</span>
                   </label>
                 ))}
+                <label className={`flex cursor-pointer items-center gap-3 rounded-xl border p-2.5 ${source === LIVE ? 'border-aurora bg-aurora/10' : 'border-line'}`}>
+                  <input type="radio" name="src" className="accent-[var(--accent)]" checked={source === LIVE} onChange={() => setSource(LIVE)} />
+                  <Trash2 className="size-4 text-aurora" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-semibold">{t('Deleted in the app')}</span>
+                    <span className="block text-xs text-muted">{t('Every expense users deleted, kept on the server. No password needed.')}</span>
+                  </span>
+                </label>
                 <label className={`flex cursor-pointer items-center gap-3 rounded-xl border p-2.5 ${source === '' ? 'border-aurora bg-aurora/10' : 'border-line'}`}>
                   <input type="radio" name="src" className="accent-[var(--accent)]" checked={source === ''} onChange={() => setSource('')} />
                   <FileUp className="size-4 text-aurora" />
                   <span className="flex-1 font-semibold">{t('Zip from the email')}</span>
                 </label>
               </div>
-              {source === '' && (
+              {source !== LIVE && source === '' && (
                 <input type="file" accept=".zip,application/zip" className="block w-full text-xs" onChange={(e) => setUpload(e.target.files?.[0] ?? null)} />
               )}
-              <div className="relative">
+              {source !== LIVE && <div className="relative">
                 <Lock className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
                 <input
                   type="password" autoComplete="current-password" className="field py-2 ps-9" placeholder={t('Backup password')}
                   value={password} onChange={(e) => setPassword(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && password && void open()}
                 />
-              </div>
-              <button onClick={() => void open()} disabled={!password || !!busy || (source === '' && !upload)} className="w-full rounded-2xl bg-aurora py-3 font-bold text-on-accent disabled:opacity-40">
+              </div>}
+              <button onClick={() => void open()} disabled={(source !== LIVE && !password) || !!busy || (source === '' && !upload)} className="w-full rounded-2xl bg-aurora py-3 font-bold text-on-accent disabled:opacity-40">
                 {t('Open backup')}
               </button>
-              {backup && <p className="text-xs text-muted">{t('Opened: backup of {date} · {n} accounts', { date: when(backup.createdAt), n: backup.users.length })}</p>}
+              {backup && <p className="text-xs text-muted">{isLive ? t('Opened: deleted expenses of {n} accounts', { n: backup.users.length }) : t('Opened: backup of {date} · {n} accounts', { date: when(backup.createdAt), n: backup.users.length })}</p>}
             </div>
 
             {backup && (
@@ -199,7 +236,7 @@ export default function RestorePage() {
                           <span className="block truncate font-semibold" dir="auto">{u.name ?? u.email}</span>
                           <span className="block truncate text-xs text-muted" dir="ltr">{u.email}</span>
                         </span>
-                        <span className="num shrink-0 text-xs text-muted">{t('{n} expenses', { n: u.expenses })}</span>
+                        <span className="num shrink-0 text-xs text-muted">{isLive ? t('{n} deleted', { n: u.expenses }) : t('{n} expenses', { n: u.expenses })}</span>
                       </button>
                     ))}
                   </div>
@@ -211,7 +248,7 @@ export default function RestorePage() {
               <>
                 <SectionTitle>{t('3 · Restore')}</SectionTitle>
                 <div className={card}>
-                  <div className="text-xs text-muted">{t('From the backup of')} <b className="text-ink" dir="ltr">{account.email}</b></div>
+                  <div className="text-xs text-muted">{isLive ? t('Deleted expenses of') : t('From the backup of')} <b className="text-ink" dir="ltr">{account.email}</b></div>
                   <label className="block space-y-1">
                     <span className="text-xs text-muted">{t('Restore into')}</span>
                     <select className="field py-2" value={targetId ?? ''} disabled={!!busy} onChange={(e) => void pickTarget(e.target.value)} dir="ltr">

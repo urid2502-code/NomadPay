@@ -640,4 +640,9 @@ export const HE: Record<string, string> = {
   'Long-press a category in the expense screen to change the order.': 'לחיצה ארוכה על קטגוריה במסך ההוצאה משנה את הסדר.',
   'avg {amount}/day': 'ממוצע {amount} ליום',
   'Delete expense': 'מחיקת ההוצאה',
+  'Deleted in the app': 'נמחקו באפליקציה',
+  'Every expense users deleted, kept on the server. No password needed.': 'כל הוצאה שמשתמשים מחקו, שמורה בשרת. בלי סיסמה.',
+  'Opened: deleted expenses of {n} accounts': 'נפתח: הוצאות שנמחקו ב-{n} חשבונות',
+  '{n} deleted': '{n} נמחקו',
+  'Deleted expenses of': 'הוצאות שנמחקו של',
 }
